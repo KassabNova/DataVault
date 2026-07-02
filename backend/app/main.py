@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, buylist, cards, dashboard, inventory, orders, prices, products, sales, scan, shop, system, tournaments
+from app.routers import auth, buylist, cards, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, shop, system, tournaments
 from app.workers.price_sync import price_sync_loop
 
 logging.basicConfig(level=logging.INFO)
@@ -39,6 +39,7 @@ app.include_router(sales.router)
 app.include_router(orders.router)
 app.include_router(buylist.router)
 app.include_router(scan.router)
+app.include_router(scan_intake.router)
 app.include_router(shop.router)
 app.include_router(tournaments.router)
 

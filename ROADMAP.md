@@ -58,6 +58,10 @@
 - [x] Auto-detect card in frame (auto-capture mode every 2s)
 - [x] Batch scanning mode (rapid-fire for buylist sessions)
 - [x] Mobile camera support (responsive scanner page, rear camera)
+- [x] OCR-based card recognition (Tesseract.js, client-side)
+- [x] Document scanner integration (Fujitsu fi-8170 folder watcher)
+- [x] Scanner Intake page with WebSocket live feed
+- [x] Session management (start/end/confirm, bulk add to inventory)
 
 ## Deployment & Ops
 - [ ] Dockerize backend + frontend

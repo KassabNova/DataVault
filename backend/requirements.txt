@@ -9,4 +9,5 @@ python-multipart==0.0.20
 pysqlite3-binary==0.5.4
 Pillow==12.2.0
 python-jose[cryptography]==3.3.0
+watchfiles==1.0.4
 passlib[bcrypt]==1.7.4

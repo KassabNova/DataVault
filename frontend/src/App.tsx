@@ -11,6 +11,7 @@ import Inventory from './pages/Inventory'
 import Sales from './pages/Sales'
 import Catalog from './pages/Catalog'
 import Scanner from './pages/Scanner'
+import ScanIntake from './pages/ScanIntake'
 import Kiosk from './pages/Kiosk'
 import ShopLayout from './pages/shop/ShopLayout'
 import { CartProvider } from './pages/shop/ShopCart'
@@ -43,6 +44,7 @@ function Sidebar() {
     ]},
     { items: [
       { to: '/scanner', label: `📷 ${t('nav.scanner')}` },
+      { to: '/scan-intake', label: '📠 Intake' },
       { to: '/tournaments', label: '🏆 Torneos' },
     ]},
   ]
@@ -96,6 +98,7 @@ function StaffLayout() {
           <Route path="/orders" element={<Placeholder title="Pedidos Online" />} />
           <Route path="/buylist" element={<Placeholder title="Compras / Trade-In" />} />
           <Route path="/scanner" element={<Scanner />} />
+          <Route path="/scan-intake" element={<ScanIntake />} />
           <Route path="/tournaments" element={<Placeholder title="Torneos" />} />
         </Routes>
       </main>
