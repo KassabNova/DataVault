@@ -40,6 +40,24 @@ npm install
 
 ## Running
 
+### Docker (recommended for new machines)
+
+```bash
+cd tcg-store
+docker compose up --build
+```
+
+That's it. Open http://localhost — frontend on port 80, API on port 8000.
+
+Scanner files go in `./scans/` folder on your host (mounted into the container).
+
+To stop: `docker compose down`
+
+To back up your database:
+```bash
+docker compose cp backend:/app/data/store.db ./backup-store.db
+```
+
 ### Development (two terminals)
 
 **Terminal 1 — Backend:**

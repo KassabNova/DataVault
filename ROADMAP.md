@@ -64,10 +64,10 @@
 - [x] Session management (start/end/confirm, bulk add to inventory)
 
 ## Deployment & Ops
-- [ ] Dockerize backend + frontend
+- [x] Dockerize backend + frontend (docker-compose)
 - [ ] systemd service for production (auto-start on boot)
 - [ ] Nightly SQLite backup to cloud (Google Drive / S3)
-- [ ] Frontend served as static build from backend (single process)
+- [x] Frontend served as static build from backend (nginx in Docker)
 - [ ] HTTPS via Let's Encrypt / Caddy reverse proxy
 
 ## Multi-Store / SaaS (Phase 2+)
