@@ -69,7 +69,7 @@ Only the shelf price is stored. For `add` SKUs staff may type a pre-tax price an
 
 **`sale_line`**: `id`, `sale_id`, `seq`, `sku_id` (null for custom lines), `description`, `category_id`, `game_id`, `quantity`, `unit_shelf_cents` (price per unit as charged, tax included), `line_discount_cents`, `ticket_discount_cents` (its share of the ticket discount), `total_cents`, `tax_rate_bp`, `net_cents`, `tax_cents`, `unit_cost_cents` (snapshot for margin), `card_id`, `condition`, `finish` (snapshot for singles).
 
-**`sale_payment`**: `id`, `sale_id`, `method` (`cash`, `card`, `transfer`; E2 adds `store_credit`, `points`), `amount_cents`, `tendered_cents` (cash), `reference`, `created_at`.
+**`sale_payment`**: `id`, `sale_id`, `method` (`cash`, `card`, `transfer`; E2 adds `store_credit`; points are a ticket discount, not a payment), `amount_cents`, `tendered_cents` (cash), `reference`, `created_at`.
 
 **`sale_return`** / **`sale_return_line`**: return header (`sale_id`, `shift_id`, `staff`, `refund_method`, `refund_cents`, `reason`, `created_at`) and lines (`sale_line_id`, `quantity`, `restock` bool, `total_cents`, `net_cents`, `tax_cents`), amounts pro-rated from the original line.
 

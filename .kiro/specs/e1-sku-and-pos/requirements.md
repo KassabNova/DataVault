@@ -74,7 +74,7 @@ Decisions referenced: D1, D2, D3 in `../DECISIONS.md`.
 
 ### R6. Payments
 
-1. A ticket SHALL accept one or more payments; methods: cash, card (terminal), transfer, and, in E2, store credit and points.
+1. A ticket SHALL accept one or more payments; methods: cash, card (terminal), transfer, and, in E2, store credit. (E2 redeems points as a ticket discount, not a payment.)
 2. Cash payments SHALL record the amount tendered and the change given.
 3. A ticket SHALL complete only when payments equal the total; card and transfer payments MAY carry a reference (last 4 digits, transfer ID).
 4. Completing a sale SHALL, in one transaction: create the sale, its lines and payments, decrease stock through the inventory service, and record stock movements.

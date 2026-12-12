@@ -16,7 +16,7 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 |---|---|---|
 | E0 | Foundation: accounts and roles, route protection, money in cents, jobs and scheduler, settings, test harness, Pokémon import fix | — |
 | E1 | SKU table, POS for every item type, tax per category, split payments, returns, receipts, cash drawer shifts | E0 (tasks 1–3) |
-| E2 | Customers, store credit and loyalty points | E1 |
+| E2 | Customers, store credit and loyalty points, re-engagement emails, liability report | E0 (tasks 5–7), E1 |
 | E3 | Tournaments linked to customers, fees and prizes | E2 |
 | E4 | Pricing and catalog sync: Scryfall for MTG singles, TCGCSV for sealed and other games, TCGCSV as Riftbound catalog, game enable page (Riftbound first) | E0; E1 for repricing |
 | E5 | Card recognition, scanner intake, drawers and chaos stacks, binder tiers | E0, E7 (recognition); E1, E4 (intake, stacks, tiers) |
@@ -46,6 +46,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - **Nothing expires.** Neither credit nor points.
 - **Re-engagement emails** at 6 months, 3 months, 1 month, 1 week and 1 day of inactivity, only to customers who opted in to marketing, with an unsubscribe link (LFPDPPP).
 - Outstanding credit and points are reported as a liability.
+- (E2) Points are redeemed as a ticket discount, not a payment, so IVA is charged on the reduced amount (LIVA Art. 7); store credit is a payment method. Tournament prize credit is store credit with its own reason, not a separate balance.
 
 ## D5. Prices, catalogs and images
 
