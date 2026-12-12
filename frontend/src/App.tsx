@@ -12,6 +12,7 @@ import Sales from './pages/Sales'
 import Catalog from './pages/Catalog'
 import Scanner from './pages/Scanner'
 import ScanIntake from './pages/ScanIntake'
+import Tournaments from './pages/Tournaments'
 import Kiosk from './pages/Kiosk'
 import ShopLayout from './pages/shop/ShopLayout'
 import { CartProvider } from './pages/shop/ShopCart'
@@ -99,7 +100,7 @@ function StaffLayout() {
           <Route path="/buylist" element={<Placeholder title="Compras / Trade-In" />} />
           <Route path="/scanner" element={<Scanner />} />
           <Route path="/scan-intake" element={<ScanIntake />} />
-          <Route path="/tournaments" element={<Placeholder title="Torneos" />} />
+          <Route path="/tournaments" element={<Tournaments />} />
         </Routes>
       </main>
     </div>
