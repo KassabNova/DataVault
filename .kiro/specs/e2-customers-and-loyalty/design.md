@@ -103,7 +103,7 @@ Cash bonus: 2 % of $1,125 = 22.50 pts. Total 45.38 pts (shown as 45). The same f
 `reengagement_emails` (E0 job, daily 16:00 UTC = 10:00 CDMX):
 
 ```
-steps = [182, 273, 335, 358, 364]   # setting
+steps = [60, 120, 180]   # setting
 for customer in opted-in, active, not anonymized, with last_activity_at:
     days = today - last_activity_at.date()
     due = largest step ≤ days
@@ -128,7 +128,7 @@ Email: subject and body per locale with name, balances, last visit date, store a
 | `points_tournament_attendance` | 10 |
 | `points_birthday` | 50 |
 | `credit_adjust_owner_above_cents` | 50000 |
-| `reengagement_steps_days` | `182,273,335,358,364` |
+| `reengagement_steps_days` | `60,120,180` |
 | `reengagement_require_balance` | false |
 | `privacy_notice_text`, `loyalty_terms_text`, `loyalty_terms_version` | placeholders for the owner |
 
@@ -178,9 +178,9 @@ Email: subject and body per locale with name, balances, last visit date, store a
 | Disagreement between cart display and server points | Shared vectors in Python and TypeScript |
 | Marketing email without consent | Opt-in default off, unsubscribe link, sends recorded |
 
-## Open questions
+## Resolved questions (2026-12-12)
 
-1. **Tax base for points:** points are earned on tax-included amounts (what the customer pays). OK, or on the pre-tax amount?
-2. **Birthday bonus and per-ticket cap:** the research recommends 50 birthday points and a 500-point cap per ticket; D4 didn't mention them. Keep both (defaults above), or turn them off?
-3. **Re-engagement schedule:** with nothing expiring, the design reads "6 months, 3 months, 1 month, 1 week, 1 day" as days of inactivity 182, 273, 335, 358 and 364, then stops. Is that what you meant, or do you prefer something like 60, 120 and 180 days?
-4. **Redemption above 500 points:** ask for a one-time code sent to the customer's email, or just staff confirmation?
+1. **Tax base for points:** tax-included amounts (what the customer pays).
+2. **Birthday bonus and per-ticket cap:** kept (50 points, 500 per ticket).
+3. **Re-engagement schedule:** 60, 120 and 180 days of inactivity (replaces the year countdown in D4).
+4. **Redemption above 500 points:** one-time 6-digit code emailed to the customer.

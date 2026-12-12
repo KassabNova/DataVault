@@ -91,7 +91,7 @@ Decisions referenced: D2, D3, D4, D7 in `../DECISIONS.md`. Research: `docs/resea
 
 ### R9. Re-engagement emails
 
-1. A daily job SHALL email customers who opted in to marketing when the days since their last activity reach each step of the schedule: 182, 273, 335, 358 and 364 days (the "6 months, 3 months, 1 month, 1 week, 1 day" schedule of D4, counted toward one year of inactivity). After the last step no more re-engagement emails are sent until the customer has activity again.
+1. A daily job SHALL email customers who opted in to marketing when the days since their last activity reach each step of the schedule: 60, 120 and 180 days (setting). After the last step no more re-engagement emails are sent until the customer has activity again.
 2. Each email SHALL show the customer's credit and points balances and SHALL include a one-click unsubscribe link that turns off the marketing opt-in.
 3. The same step SHALL never be sent twice for the same period of inactivity; activity resets the schedule.
 4. Customers with no balance SHALL still get the emails if opted in (setting to require a balance, default off).

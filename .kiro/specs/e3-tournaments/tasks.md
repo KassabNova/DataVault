@@ -1,0 +1,45 @@
+# E3 Tournaments — Tasks
+
+Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`. Tasks 1–2 have no dependencies; the rest need E1 and E2.
+
+- [ ] 1. Swiss engine
+  - `app/tournaments/swiss.py`: standings with tiebreak profiles (`mtr`, `pokemon`), Swiss pairing (seeded round 1, score groups, rematch avoidance with DFS and fallback, bye rules), suggested rounds, bracket seeding, final places, prize split.
+  - Tests: hand-worked standings, exhaustive small-case pairing checks, random events 8–64 players.
+  - _R4, R5.3, R5.4, R6, R8.4_
+
+- [ ] 2. Schema and migration
+  - `event_series`, changed `tournament` / `tournament_player` / `tournament_round`, new `tournament_match`, `prize_rule`, `tournament_prize`; migrate the 4 existing events and print record differences.
+  - Rewire the current staff page to the new tables so it keeps working.
+  - _R11_
+
+- [ ] 3. Event management API
+  - Create/edit/cancel events and series, registration (customer or guest), check-in, drop, late registration rule, waiting list; series generation job.
+  - _R1.1, R1.2, R1.4, R2_
+
+- [ ] 4. Rounds and results API
+  - Pair next round (Swiss or bracket), swap, undo pairing, results entry and edit lock, standings with CSV, timer, complete with final places.
+  - _R4, R5, R6, R10.2_
+
+- [ ] 5. Fees through the POS
+  - Entry SKU per event, `sale_line.tournament_player_id`, charge endpoint, paid/unpaid on sale, void and return; waive with reason; fee summary.
+  - _R3_
+
+- [ ] 6. Prizes and attendance points
+  - Prize plan and preview, pay as E2 ledger entries (once), guests handling; attendance points on completion (once per player).
+  - _R8, R9_
+
+- [ ] 7. Staff UI
+  - Torneos page rewrite: calendar list, create (single/recurring), event tabs (players, rounds with keyboard results, standings, prizes).
+  - _R1–R6, R8_
+
+- [ ] 8. Store screen and public pages
+  - Full-screen pairings/timer/standings with QR; public player page by event code; shop calendar with sign-up and waitlist; cancellation emails.
+  - _R1.3, R7, R2.1_
+
+- [ ] 9. Player history
+  - Events on customer detail and "Mi cuenta".
+  - _R10.1_
+
+## Order
+
+1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9. Task 1 can start any time.

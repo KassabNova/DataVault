@@ -17,7 +17,7 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 | E0 | Foundation: accounts and roles, route protection, money in cents, jobs and scheduler, settings, test harness, Pokémon import fix | — |
 | E1 | SKU table, POS for every item type, tax per category, split payments, returns, receipts, cash drawer shifts | E0 (tasks 1–3) |
 | E2 | Customers, store credit and loyalty points, re-engagement emails, liability report | E0 (tasks 5–7), E1 |
-| E3 | Tournaments linked to customers, fees and prizes | E2 |
+| E3 | Event calendar, registration, Swiss pairings with tiebreakers, top cut, fees through the POS, store screen, prize credit and attendance points | E1, E2 |
 | E4 | Pricing and catalog sync: Scryfall for MTG singles, TCGCSV for sealed and other games, TCGCSV as Riftbound catalog, game enable page (Riftbound first) | E0; E1 for repricing |
 | E5 | Card recognition, scanner intake, drawers and chaos stacks, binder tiers | E0, E7 (recognition); E1, E4 (intake, stacks, tiers) |
 | E6 | Remaining staff UI and operations (orders, buylist, settings, backups) | E1 |
@@ -44,9 +44,9 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - **Store credit:** granted by staff when accepting trade-ins (and refunds). Any bonus for taking credit instead of cash is decided manually at the counter. Pays up to 100% of a sale. Earns no points when spent.
 - **Points:** 1 point = $1 MXN. Earn rate per category (from research: board games, accessories, food 5%; sealed TCG 2%; singles 1%), +10 per tournament attended, plus an extra bonus rate on the **cash portion** of a payment (default +2%, configurable). No points on spend paid with credit or points. Redeem up to 50% of a ticket.
 - **Nothing expires.** Neither credit nor points.
-- **Re-engagement emails** at 6 months, 3 months, 1 month, 1 week and 1 day of inactivity, only to customers who opted in to marketing, with an unsubscribe link (LFPDPPP).
+- **Re-engagement emails** at 60, 120 and 180 days of inactivity (changed 2026-12-12 from the 6m/3m/1m/1w/1d expiry countdown), only to customers who opted in to marketing, with an unsubscribe link (LFPDPPP).
 - Outstanding credit and points are reported as a liability.
-- (E2) Points are redeemed as a ticket discount, not a payment, so IVA is charged on the reduced amount (LIVA Art. 7); store credit is a payment method. Tournament prize credit is store credit with its own reason, not a separate balance.
+- (E2) Points are redeemed as a ticket discount, not a payment, so IVA is charged on the reduced amount (LIVA Art. 7); store credit is a payment method. Tournament prize credit is store credit with its own reason, not a separate balance. Points are earned on tax-included amounts; 50 birthday points; 500-point cap per ticket; redemptions above 500 points need a one-time code emailed to the customer.
 
 ## D5. Prices, catalogs and images
 
