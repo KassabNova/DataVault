@@ -41,14 +41,14 @@ Decisions referenced: D5 in `../DECISIONS.md`.
 **User story:** As the owner, I want to download every image once in the background without getting blocked.
 
 1. WHEN a game is enabled, or on owner request, THE system SHALL plan an asset for every subject without a current version, and fetch them in the background.
-2. Fetch order SHALL be: subjects in inventory, then the newest sets, then everything else.
+2. Fetch order SHALL be: subjects in inventory, then the newest sets, then everything else; within each level, games in the order of the `image_mirror_game_order` setting (default Riftbound first).
 3. THE initial mirror of all enabled games SHALL finish within 2 days with default limits, and progress SHALL be visible (done, pending, failed, bytes, estimated time left) per source.
 4. The download SHALL be resumable at any point; a restart continues where it stopped.
 
 ### R3. Politeness and limits
 
 1. Requests SHALL respect a per-host rate limit (defaults: Scryfall 5/s, TCGplayer 2/s, other hosts 2/s) and a global bandwidth cap (default 5 MB/s), all settings.
-2. Requests SHALL send a descriptive User-Agent with a contact address and `Accept` header.
+2. Requests SHALL send the User-Agent `tcg-store-mirror/1.0 (+contact: ckassabandre@gmail.com)` (contact configurable) and an `Accept` header.
 3. WHEN a host returns 429 or 503, THE system SHALL pause that host with exponential backoff (honoring `Retry-After`), without pausing other hosts.
 4. WHEN a host fails 20 requests in a row, THE system SHALL pause it for 1 hour and raise a job alert.
 5. Concurrent connections per host SHALL not exceed 4.
@@ -95,6 +95,10 @@ Decisions referenced: D5 in `../DECISIONS.md`.
 
 1. THE system SHALL write a manifest of every original (path, sha256, bytes) after each run, so a backup can be verified.
 2. Originals SHALL be stored so an incremental file copy (e.g. `rsync`) only transfers new files. Nightly backup scheduling to a second disk is part of E6.
+
+## Deployment note
+
+The full mirror runs only on the store server. Development machines run the tests and small samples.
 
 ## Out of scope
 

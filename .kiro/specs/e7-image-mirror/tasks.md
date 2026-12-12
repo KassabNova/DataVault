@@ -46,8 +46,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Tests: detector threshold; confirmed placeholder rejects future downloads.
   - _R4.2_
 
-- [ ] 9. Full mirror run
-  - Enable MTG and one other game, run the full mirror, and record time, bytes and failures per source in the task notes.
+- [ ] 9. Full mirror run (store server only)
+  - On the store server: enable Riftbound first and let it finish, then MTG and the rest; run the full mirror, and record time, bytes and failures per source in the task notes.
 
 ## Order
 

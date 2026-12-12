@@ -77,7 +77,7 @@ Content addressing by sha256 means:
 | role | `primary` \| `secondary` |
 | source_url | |
 | status | `pending` \| `ok` \| `failed` \| `source_gone` \| `disabled` |
-| priority | 0 inventory, 1 newest sets, 2 rest |
+| priority | 0 inventory, 1 newest sets, 2 rest; ordered within each level by `image_mirror_game_order` |
 | current_version_id | FK |
 | attempts, next_attempt_at, last_error, last_http_status | |
 | last_checked_at, etag, last_modified | for conditional re-checks |
@@ -152,7 +152,7 @@ sequenceDiagram
   end
 ```
 
-- **HTTP client:** one `httpx.AsyncClient` per host with HTTP/2 off, timeouts (connect 10 s, read 60 s), User-Agent `tcg-store-mirror/1.0 (+contact: <owner email setting>)`.
+- **HTTP client:** one `httpx.AsyncClient` per host with HTTP/2 off, timeouts (connect 10 s, read 60 s), User-Agent `tcg-store-mirror/1.0 (+contact: ckassabandre@gmail.com)` (setting `image_mirror_contact`, this value as default).
 - **Bandwidth cap:** a global token bucket in bytes, consumed while streaming chunks; host rate limits use `HostThrottle` from E0.
 - **Circuit breaker (R3.4):** 20 consecutive failures on a host → host paused 1 h, alert raised.
 - **Disk guard (R9.2):** checked before each chunk with `shutil.disk_usage`; below the threshold the run stops with a `disk_low` alert.
@@ -208,7 +208,12 @@ All are staff routes; mutations are owner-only. A **Mirror** section on the Sett
 | Copyright | Images are used for the store's own catalog and shop only; the mirror is never redistributed |
 | Docker volume move loses data | README migration steps; backup before switching to the bind mount |
 
+## Resolved questions
+
+1. **Contact address:** `ckassabandre@gmail.com` in the User-Agent. (2026-12-12)
+2. **Where it runs:** only on the store server. Development machines run the tests and at most the 200-asset sample (task 4); the full mirror (task 9) is started on the store server. (2026-12-12)
+3. **Game order:** Riftbound is mirrored first, before every other game, because it's the store's main TCG (setting `image_mirror_game_order`, default `riftbound, mtg, pokemon, …`). Riftbound is small (~1,800 singles and ~90 sealed products on TCGCSV, ~200–400 MB), so it finishes in about an hour. (2026-12-12)
+
 ## Open questions
 
-1. **Contact address** in the User-Agent: which email should Scryfall and TCGplayer see?
-2. **Store internet speed:** if it's under ~40 Mbps, should the full mirror run only overnight?
+1. **Store internet speed:** if it's under ~40 Mbps, should the full mirror run only overnight?
