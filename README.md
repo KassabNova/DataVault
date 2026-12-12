@@ -20,16 +20,19 @@ python3 -m venv .venv
 source .venv/bin/activate        # bash/zsh
 source .venv/bin/activate.fish   # fish
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # app + test dependencies
 ```
 
 ### Database
 
 ```bash
 cd backend
+cp data/store.db data/store-backup-$(date +%Y%m%d).db   # if you already have a database
 alembic upgrade head
 python -m seed
 ```
+
+`alembic upgrade head` creates or updates `backend/data/store.db`. `seed` adds the game list and skips if it already exists.
 
 ### Frontend
 
@@ -74,6 +77,19 @@ npm run dev
 ```
 
 Open http://localhost:5173
+
+## Running the tests
+
+```bash
+cd backend
+source .venv/bin/activate.fish   # or activate for bash
+python -m pytest -q                       # whole suite
+python -m pytest -q tests/test_migrations.py   # one file
+python -m pytest -q -k games              # tests whose name matches
+python -m pytest -x -vv                   # stop at the first failure, verbose
+```
+
+Tests build a temporary database from the migrations and never touch `data/store.db`. CI (`.github/workflows/ci.yml`) runs the same suite plus the frontend build on every push.
 
 ### Sync Card Catalogs
 

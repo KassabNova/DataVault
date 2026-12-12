@@ -28,11 +28,16 @@ from app.main import app  # noqa: E402
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
-def _migrate(db_path: Path) -> None:
+def alembic_config(db_path: Path) -> Config:
+    """Alembic config pointed at `db_path`, usable from any working directory."""
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
     cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path}")
-    command.upgrade(cfg, "head")
+    return cfg
+
+
+def _migrate(db_path: Path) -> None:
+    command.upgrade(alembic_config(db_path), "head")
 
 
 @pytest.fixture(scope="session", autouse=True)
