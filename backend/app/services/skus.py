@@ -265,3 +265,24 @@ async def price_suggestion(db: AsyncSession, sku: Sku) -> dict:
             "source": eff.source, "stale": eff.stale, "multiplier": str(multiplier), "usd_to_mxn": str(rate),
             "tax_rate_bp": tax.rate_bp, "current_shelf_price_cents": sku.shelf_price_cents}
 
+
+
+async def add_single_stock(db: AsyncSession, card_id: str, quantity: int, *, condition: str = "NM",
+                           language: str = "en", finish: str = "normal", unit_cost_cents: int | None = None,
+                           shelf_price_cents: int | None = None, reason: str = "receive",
+                           ref_type: str | None = None, ref_id=None) -> Sku:
+    """Find or create the single SKU for (card, condition, language, finish) and
+    add `quantity` to it. Used by the inventory page, scanner intake and trade-ins."""
+    condition, language, finish = condition.upper(), language.lower(), finish.lower()
+    sku = (await db.execute(select(Sku).where(Sku.card_id == card_id, Sku.condition == condition,
+                                              Sku.language == language, Sku.finish == finish))).scalar_one_or_none()
+    if sku is None:
+        sku = await create_sku(db, {"source": "card", "card_id": card_id, "condition": condition,
+                                    "language": language, "finish": finish, "shelf_price_cents": shelf_price_cents})
+    elif shelf_price_cents is not None and sku.shelf_price_cents is None:
+        sku.shelf_price_cents = shelf_price_cents
+    if quantity:
+        await inventory.apply(db, sku.id, quantity, reason, unit_cost_cents=unit_cost_cents,
+                              ref_type=ref_type, ref_id=ref_id)
+    await db.refresh(sku)
+    return sku

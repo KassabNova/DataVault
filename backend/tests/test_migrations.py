@@ -5,7 +5,7 @@ from alembic import command
 from sqlalchemy import create_engine, inspect, text
 
 from app.database import Base
-from app.models import audit, card, catalog, job, sku, customer, game, inventory, order, price, product, sale, scan, setting, tournament  # noqa: F401
+from app.models import audit, card, catalog, job, sku, customer, game, order, price, sale, scan, setting, tournament  # noqa: F401
 from app.services.search import CREATE_FTS
 
 from tests.conftest import alembic_config
@@ -84,7 +84,7 @@ def test_catch_up_migration_keeps_existing_rows(tmp_path, table):
         conn.execute(text("INSERT INTO tournament (name, game_id) VALUES ('FNM', 'mtg')"))
     engine.dispose()
 
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "3d1e7a9b4c20")  # the catch-up revision; E1 later deletes POC rows on purpose
 
     engine = create_engine(f"sqlite:///{db_path}")
     with engine.connect() as conn:

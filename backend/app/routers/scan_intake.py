@@ -70,8 +70,8 @@ async def end_session(session_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.post("/sessions/{session_id}/confirm")
 async def confirm_session(session_id: int, body: SessionConfirm, db: AsyncSession = Depends(get_db)):
-    """Confirm scanned cards and add to inventory."""
-    from app.models.inventory import InventoryItem
+    """Confirm scanned cards and add them to stock as single SKUs."""
+    from app.services.skus import add_single_stock
 
     session = (await db.execute(select(ScanSession).where(ScanSession.id == session_id))).scalar_one_or_none()
     if not session:
@@ -79,14 +79,10 @@ async def confirm_session(session_id: int, body: SessionConfirm, db: AsyncSessio
 
     added = 0
     for item in body.items:
-        inv = InventoryItem(
-            card_id=item["card_id"],
-            quantity=item.get("quantity", 1),
-            condition=item.get("condition", "NM"),
-            language="en",
-            is_foil=item.get("is_foil", False),
-        )
-        db.add(inv)
+        await add_single_stock(
+            db, item["card_id"], int(item.get("quantity", 1)), condition=item.get("condition", "NM"),
+            language=item.get("language", "en"), finish="foil" if item.get("is_foil") else "normal",
+            reason="intake", ref_type="scan_session", ref_id=session_id)
         added += 1
 
     session.cards_added = added

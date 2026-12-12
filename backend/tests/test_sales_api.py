@@ -1,0 +1,167 @@
+"""E1 task 5: sales API, void, switch-over and rewired routes."""
+import pytest
+from alembic import command
+from sqlalchemy import create_engine, inspect, text
+
+from tests.conftest import alembic_config
+from tests.test_tcgcsv import riftbound, run_sync, snapshot  # noqa: F401
+
+
+async def sku(client, **body):
+    r = await client.post("/api/v1/skus", json=body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+@pytest.fixture
+async def stock(client):
+    box = await sku(client, category_id="sealed", name="Booster Box", shelf_price_cents=220000, quantity=2, cost_cents=150000)
+    coke = await sku(client, category_id="drink", name="Coca-Cola", shelf_price_cents=2500, quantity=10)
+    sleeving = await sku(client, category_id="service", name="Enfundado", shelf_price_cents=1000)
+    return box, coke, sleeving
+
+
+def pay(amount, method="cash", **kw):
+    return {"method": method, "amount_cents": amount, **kw}
+
+
+async def test_mixed_ticket_split_payment(stock, client):
+    box, coke, sleeving = stock
+    r = await client.post("/api/v1/sales", json={
+        "lines": [{"sku_id": box["id"]}, {"sku_id": coke["id"], "quantity": 2},
+                  {"sku_id": sleeving["id"]}, {"description": "Dados sueltos", "category_id": "accessory", "unit_shelf_cents": 3000}],
+        "ticket_discount_cents": 1000, "expected_total_cents": 228000,
+        "payments": [pay(100000, tendered_cents=100500), pay(128000, "card", reference="1234")]})
+    assert r.status_code == 201, r.text
+    s = r.json()
+    assert (s["number"][5:], s["total_cents"], s["discount_cents"], s["change_cents"]) == ("000001", 228000, 1000, 500)
+    assert s["net_cents"] + s["tax_cents"] == s["total_cents"]
+    assert sum(l["ticket_discount_cents"] for l in s["lines"]) == 1000
+    assert [p["method"] for p in s["payments"]] == ["cash", "card"]
+    stocks = {i["name"]: i["quantity"] for i in (await client.get("/api/v1/skus", params={"active": True})).json()["items"]}
+    assert stocks == {"Booster Box": 1, "Coca-Cola": 8, "Enfundado": 0}
+
+
+async def test_server_rejects_mismatched_total(stock, client):
+    box = stock[0]
+    r = await client.post("/api/v1/sales", json={"lines": [{"sku_id": box["id"]}], "expected_total_cents": 219999,
+                                                 "payments": [pay(219999)]})
+    assert r.status_code == 409 and r.json()["detail"]["actual"] == 220000
+
+
+async def test_payments_must_equal_total_and_oversell_rejected(stock, client):
+    box, coke, _ = stock
+    assert (await client.post("/api/v1/sales", json={"lines": [{"sku_id": coke["id"]}],
+                                                     "payments": [pay(2000)]})).status_code == 422
+    assert (await client.post("/api/v1/sales", json={"lines": [{"sku_id": coke["id"]}],
+                                                     "payments": [pay(2500, "bitcoin")]})).status_code == 422
+    r = await client.post("/api/v1/sales", json={"lines": [{"sku_id": box["id"], "quantity": 3}],
+                                                 "payments": [pay(660000)]})
+    assert r.status_code == 409
+    assert (await client.get(f"/api/v1/skus/{box['id']}")).json()["quantity"] == 2  # nothing taken
+
+
+async def test_percent_discounts_and_price_override(stock, client):
+    coke = stock[1]
+    r = (await client.post("/api/v1/sales", json={
+        "lines": [{"sku_id": coke["id"], "quantity": 4, "line_discount_bp": 1000, "unit_shelf_cents": 2000}],
+        "ticket_discount_bp": 500, "payments": [pay(6840)]})).json()
+    assert r["lines"][0]["line_discount_cents"] == 800 and r["discount_cents"] == 800 + 360 and r["total_cents"] == 6840
+
+
+async def test_void_restores_stock_once(stock, client):
+    box = stock[0]
+    s = (await client.post("/api/v1/sales", json={"lines": [{"sku_id": box["id"]}], "payments": [pay(220000)]})).json()
+    v = await client.post(f"/api/v1/sales/{s['id']}/void", json={"reason": "wrong item"})
+    assert v.json()["status"] == "voided"
+    assert (await client.get(f"/api/v1/skus/{box['id']}")).json()["quantity"] == 2
+    assert (await client.post(f"/api/v1/sales/{s['id']}/void")).status_code == 409
+    report = (await client.get("/api/v1/sales/reports/daily")).json()
+    assert (report["sales_count"], report["voided_count"]) == (0, 1)
+
+
+async def test_receipt_and_history(stock, client):
+    await client.patch("/api/v1/settings/receipt_store_name", json={"value": "Tienda Rift"})
+    coke = stock[1]
+    s = (await client.post("/api/v1/sales", json={"lines": [{"sku_id": coke["id"]}], "payments": [pay(2500)]})).json()
+    rec = (await client.get(f"/api/v1/sales/{s['id']}/receipt")).json()
+    assert rec["store"]["store_name"] == "Tienda Rift"
+    assert rec["sale"]["tax_by_rate"] == [{"rate_bp": 1600, "net_cents": 2155, "tax_cents": 345, "total_cents": 2500}]
+    assert (await client.get("/api/v1/sales")).json()["total"] == 1
+
+
+async def test_custom_line_validation_and_unpriced_sku(client):
+    nopr = await sku(client, category_id="accessory", name="Unpriced", quantity=1)
+    assert (await client.post("/api/v1/sales", json={"lines": [{"sku_id": nopr["id"]}],
+                                                     "payments": [pay(100)]})).status_code == 422
+    assert (await client.post("/api/v1/sales", json={"lines": [{"description": "x", "unit_shelf_cents": 100}],
+                                                     "payments": [pay(100)]})).status_code == 422
+
+
+async def test_inventory_page_routes_on_skus(riftbound, snapshot, tmp_path, client):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+    r = await client.post("/api/v1/inventory", json={"card_id": "riftbound:ogn:001/298", "quantity": 2,
+                                                     "is_foil": True, "listed_price": 45.5, "purchase_price": 20})
+    item = r.json()
+    assert r.status_code == 201 and item["is_foil"] and item["listed_price"] == 45.5 and item["market_price"]
+    again = (await client.post("/api/v1/inventory", json={"card_id": "riftbound:ogn:001/298", "quantity": 1, "is_foil": True})).json()
+    assert again["id"] == item["id"] and again["quantity"] == 3
+    page = (await client.get("/api/v1/inventory", params={"q": "Blazing"})).json()
+    assert page["total"] == 1 and page["items"][0]["card_name"] == "Blazing Scorcher"
+    assert (await client.patch(f"/api/v1/inventory/{item['id']}", json={"quantity": 5, "listed_price": 50})).json()["quantity"] == 5
+    assert (await client.delete(f"/api/v1/inventory/{item['id']}")).status_code == 204
+    assert (await client.get("/api/v1/inventory")).json()["total"] == 0
+    val = (await client.get("/api/v1/inventory/valuation")).json()
+    assert val["totals"]["units"] == 0
+    assert (await client.get("/api/v1/inventory/export/csv")).status_code == 200
+
+
+async def test_barcode_lookup_for_pos(client):
+    s = await sku(client, category_id="snack", name="Takis", shelf_price_cents=1800, barcodes=["757528"])
+    assert (await client.get("/api/v1/products/lookup", params={"barcode": "757528"})).json()["id"] == s["id"]
+    assert (await client.get("/api/v1/products/lookup", params={"barcode": "nope"})).status_code == 404
+
+
+async def test_trade_in_puts_cards_into_stock(riftbound, snapshot, tmp_path, client):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+    r = await client.post("/api/v1/trade-ins", json={"items": [{"card_id": "riftbound:ogn:001/298", "quantity": 4,
+                                                                "condition": "LP", "offered_price_cents": 1500}]})
+    assert r.status_code == 201 and r.json()["total_payout_cents"] == 6000
+    item = (await client.get("/api/v1/inventory")).json()["items"][0]
+    assert (item["condition"], item["quantity"], item["purchase_price"]) == ("LP", 4, 15.0)
+
+
+async def test_shop_lists_online_skus(client, db):
+    s = await sku(client, category_id="sealed", name="Bundle", shelf_price_cents=99900, quantity=3)
+    await client.patch(f"/api/v1/skus/{s['id']}", json={"available_online": True, "online_quantity": 2})
+    items = (await client.get("/api/v1/shop/products")).json()["items"]
+    assert [(i["id"], i["price"], i["available"]) for i in items] == [(s["id"], 999.0, 2)]
+
+
+def test_switch_over_deletes_poc_data_and_keeps_catalog(tmp_path):
+    db = tmp_path / "poc.db"
+    cfg = alembic_config(db)
+    command.upgrade(cfg, "8e5f3b2c1d66")
+    eng = create_engine(f"sqlite:///{db}")
+    with eng.begin() as c:
+        c.execute(text("INSERT INTO game (id, name, enabled, created_at) VALUES ('mtg', 'Magic', 1, CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO card_set (id, game_id, code, name) VALUES ('mtg:x', 'mtg', 'x', 'X')"))
+        c.execute(text("INSERT INTO card (id, game_id, set_id, collector_number, name_en, created_at, updated_at) VALUES ('mtg:x:1', 'mtg', 'mtg:x', '1', 'A', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO inventory_item (card_id, quantity, condition, language, is_foil, available_online, online_quantity, added_at, updated_at) VALUES ('mtg:x:1', 3, 'NM', 'en', 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO customer (email, hashed_password, name, is_active, created_at) VALUES ('a@b', 'x', 'Juan', 1, CURRENT_TIMESTAMP)"))
+        c.execute(text("INSERT INTO tournament (name, game_id) VALUES ('test', 'mtg')"))
+        c.execute(text("INSERT INTO sale (subtotal, discount, tax, total, payment_method, created_at) VALUES (1, 0, 0, 1, 'cash', CURRENT_TIMESTAMP)"))
+    eng.dispose()
+
+    command.upgrade(cfg, "head")
+
+    eng = create_engine(f"sqlite:///{db}")
+    names = set(inspect(eng).get_table_names())
+    assert not {"inventory_item", "product", "sale_item", "order_item"} & names
+    with eng.connect() as c:
+        for t in ("customer", "tournament", "sale", '"order"', "trade_in"):
+            assert c.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar() == 0, t
+        assert c.execute(text("SELECT COUNT(*) FROM card")).scalar() == 1
+        cols = {col["name"] for col in inspect(eng).get_columns("sale")}
+    eng.dispose()
+    assert {"number", "total_cents", "tax_cents", "status"} <= cols

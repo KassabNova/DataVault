@@ -9,14 +9,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from app.catalog.riftbound_fixes import remap_old_inventory_ids
 from app.catalog.sealed_rules import classify
 from app.catalog.tcgcsv_apply import TcgcsvApplier, finish_of, is_single
 from app.database import async_session
 from app.models.card import Card
 from app.models.catalog import CatalogProduct, CurrentPrice
 from app.models.game import CardSet, Game
-from app.models.inventory import InventoryItem
 from app.pricing.effective import pick
 from app.tcgcsv.client import LocalDirTransport, TcgcsvClient
 from app.tcgcsv.files import FileStore
@@ -221,21 +219,6 @@ async def test_missing_group_file_is_reported(riftbound, snapshot, tmp_path):
     result = await run_sync(snapshot, tmp_path)
     assert result.status == "partial"
     assert result.failures[0].group_id == 24819 and result.failures[0].http_status == 404
-
-
-async def test_remap_old_inventory_ids(riftbound, snapshot, tmp_path, db):
-    await run_sync(snapshot, tmp_path)
-    db.add_all([
-        InventoryItem(card_id="riftbound:ogn:1", quantity=2, condition="NM", language="en", is_foil=False),
-        InventoryItem(card_id="riftbound:ogn:9999", quantity=1, condition="NM", language="en", is_foil=False),
-    ])
-    await db.commit()
-
-    remapped, unmatched = await remap_old_inventory_ids(db)
-    await db.commit()
-
-    assert remapped == [("riftbound:ogn:1", "riftbound:ogn:001/298")]
-    assert unmatched == ["riftbound:ogn:9999"]
 
 
 # --- effective price ---------------------------------------------------------

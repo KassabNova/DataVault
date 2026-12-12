@@ -5,7 +5,7 @@ plan:      last-updated.txt (skip the run if nothing new), rotate yesterday's
 process:   download one ProductsAndPrices.csv, validate, apply in one
            transaction, keep it in current/.
 finalize:  mark prices of failed groups stale, delist cards missing from a
-           complete run, record the data date, remap old inventory IDs,
+           complete run, record the data date,
            summary with failed files for the dashboard alert.
 
 Requests are paced evenly over a window (default 60 min) and never faster
@@ -21,7 +21,6 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from app.catalog.riftbound_fixes import remap_old_inventory_ids
 from app.catalog.tcgcsv_apply import TcgcsvApplier
 from app.config import settings
 from app.jobs.runner import ItemSpec, JobHandler, RunContext, SkipRun, register
@@ -255,11 +254,6 @@ class TcgcsvSyncHandler(JobHandler):
                     state.last_status = "partial" if g["failed"] else "ok"
                 await db.commit()
                 store.set_data_date(game_id, g["data_date"])
-                if game_id == "riftbound":
-                    remapped, unmatched = await remap_old_inventory_ids(db)
-                    await db.commit()
-                    if remapped or unmatched:
-                        _merge(ctx.summary["stats"], {"inventory_remapped": len(remapped), "inventory_unmatched": len(unmatched)})
         self._count(ctx)
 
     async def close(self, ctx: RunContext) -> None:

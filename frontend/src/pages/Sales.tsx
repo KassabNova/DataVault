@@ -53,11 +53,11 @@ export default function Sales() {
   const lookupBarcode = async (barcode: string) => {
     try {
       const { data } = await api.get('/products/lookup', { params: { barcode } })
-      if (data) addToCart({ ...data, card_name: data.name, quantity: data.quantity, listed_price: data.listed_price })
+      if (data) addToCart({ ...data, card_name: data.name, quantity: data.tracked ? data.sellable : 999, listed_price: (data.shelf_price_cents ?? 0) / 100 })
     } catch {
       try {
         const { data } = await api.get('/products/lookup', { params: { sku: barcode } })
-        if (data) addToCart({ ...data, card_name: data.name, quantity: data.quantity, listed_price: data.listed_price })
+        if (data) addToCart({ ...data, card_name: data.name, quantity: data.tracked ? data.sellable : 999, listed_price: (data.shelf_price_cents ?? 0) / 100 })
       } catch { /* not found */ }
     }
   }
@@ -133,17 +133,24 @@ export default function Sales() {
     if (cart.length === 0) return
     setLoading(true)
     try {
+      // inventory_item_id is the SKU id since the E1 switch-over. Amounts in cents.
+      const lines = cart.map(c => ({ sku_id: c.inventory_item_id, quantity: c.quantity, unit_shelf_cents: Math.round(c.unit_price * 100) }))
+      const ticketDiscount = Math.round(discount * 100)
+      const totalCents = lines.reduce((s, l) => s + l.unit_shelf_cents * l.quantity, 0) - ticketDiscount
       const { data } = await api.post('/sales', {
-        items: cart.map(c => ({ inventory_item_id: c.inventory_item_id, quantity: c.quantity, unit_price: c.unit_price })),
-        discount,
-        payment_method: payMethod,
+        lines,
+        ticket_discount_cents: ticketDiscount,
+        expected_total_cents: totalCents,
+        payments: [{ method: payMethod, amount_cents: totalCents }],
       })
+      data.total = data.total_cents / 100
+      data.payment_method = payMethod
       setSaleComplete(data)
       setCart([])
       setDiscount(0)
       playSuccess()
     } catch (e: any) {
-      alert(e.response?.data?.detail || 'Error')
+      alert(typeof e.response?.data?.detail === 'string' ? e.response.data.detail : e.response?.data?.detail?.message || 'Error')
     }
     setLoading(false)
   }
@@ -159,7 +166,7 @@ export default function Sales() {
         <div className="text-5xl mb-4">✅</div>
         <h2 className="text-xl font-bold mb-2">{t('sales.complete')}</h2>
         <p className="text-3xl font-bold text-green-600 mb-2">${saleComplete.total.toFixed(2)} MXN</p>
-        <p className="text-gray-500 text-sm mb-6">{saleComplete.payment_method} · #{saleComplete.id}</p>
+        <p className="text-gray-500 text-sm mb-6">{saleComplete.payment_method} · #{saleComplete.number}</p>
         <div className="flex gap-2 justify-center">
           <button onClick={() => setSaleComplete(null)} className="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700">
             {t('sales.new_sale')}

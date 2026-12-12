@@ -116,16 +116,12 @@ def test_find_orphans_groups_by_table_and_parent(tmp_path):
     eng = create_engine(f"sqlite:///{db_path}")
     with eng.begin() as conn:
         for card_id in ("missing-1", "missing-2"):
-            conn.execute(
-                text("INSERT INTO inventory_item (card_id, quantity, condition, language, is_foil) "
-                     "VALUES (:c, 1, 'NM', 'en', 0)"),
-                {"c": card_id},
-            )
+            conn.execute(text("INSERT INTO card_name (card_id, locale, name) VALUES (:c, 'en', 'x')"), {"c": card_id})
     eng.dispose()
 
     groups = find_orphans(db_path)
 
-    assert [(g.table, g.parent, g.count) for g in groups] == [("inventory_item", "card", 2)]
+    assert [(g.table, g.parent, g.count) for g in groups] == [("card_name", "card", 2)]
 
 
 def test_find_orphans_empty_on_clean_db(tmp_path):

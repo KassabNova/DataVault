@@ -70,6 +70,9 @@ register(SettingDef(
     description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",
     group="buylist",
 ))
+for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),
+                     ("rfc", "RFC"), ("footer", "Pie del ticket (política de devoluciones, facturación)")):
+    register(SettingDef(key=f"receipt_{_key}", kind="str", default="", label=_label, group="receipt"))
 register(SettingDef(
     key="currency", kind="choice", default="MXN", choices=("MXN",),
     label="Store currency", group="general",

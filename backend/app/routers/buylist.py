@@ -5,8 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.card import Card
-from app.models.inventory import InventoryItem
 from app.models.scan import TradeIn, TradeInItem
+from app.services.skus import add_single_stock
 from app.services.pricing import calculate_store_prices
 
 router = APIRouter(prefix="/api/v1", tags=["buylist"])
@@ -42,63 +42,42 @@ class TradeInItemCreate(BaseModel):
     condition: str = "NM"
     language: str = "en"
     is_foil: bool = False
-    offered_price: float
+    offered_price_cents: int = Field(..., ge=0)
 
 
 class TradeInCreate(BaseModel):
     items: list[TradeInItemCreate] = Field(min_length=1)
-    payment_method: str = "cash"
+    payout_method: str = Field("cash", pattern="^(cash|credit)$")
     notes: str | None = None
 
 
 @router.post("/trade-ins", status_code=201)
 async def create_trade_in(body: TradeInCreate, db: AsyncSession = Depends(get_db)):
-    """Record a trade-in: pays customer, adds cards to inventory."""
-    total_payout = sum(i.offered_price * i.quantity for i in body.items)
-
-    trade_in = TradeIn(total_payout=total_payout, payment_method=body.payment_method, notes=body.notes)
-    db.add(trade_in)
+    """Record a trade-in and put the cards into stock as single SKUs, with the
+    offer as unit cost. Store-credit payouts are posted by E2; cash payouts are
+    recorded on the shift by E1 task 7."""
+    trade = TradeIn(payout_method=body.payout_method, notes=body.notes,
+                    total_payout_cents=sum(i.offered_price_cents * i.quantity for i in body.items))
+    db.add(trade)
     await db.flush()
-
     for item in body.items:
-        # Verify card exists
-        card = (await db.execute(select(Card).where(Card.id == item.card_id))).scalar_one_or_none()
-        if not card:
-            raise HTTPException(404, f"Card not found: {item.card_id}")
-
-        db.add(TradeInItem(
-            trade_in_id=trade_in.id, card_id=item.card_id, quantity=item.quantity,
-            condition=item.condition, language=item.language, is_foil=item.is_foil,
-            offered_price=item.offered_price,
-        ))
-
-        # Add to inventory (upsert)
-        existing = (await db.execute(
-            select(InventoryItem).where(
-                InventoryItem.card_id == item.card_id,
-                InventoryItem.condition == item.condition,
-                InventoryItem.language == item.language,
-                InventoryItem.is_foil == item.is_foil,
-            )
-        )).scalar_one_or_none()
-
-        if existing:
-            existing.quantity += item.quantity
-        else:
-            db.add(InventoryItem(
-                card_id=item.card_id, quantity=item.quantity, condition=item.condition,
-                language=item.language, is_foil=item.is_foil, purchase_price=item.offered_price,
-            ))
-
+        if await db.get(Card, item.card_id) is None:
+            await db.rollback()
+            raise HTTPException(404, f"card {item.card_id} not found")
+        finish = "foil" if item.is_foil else "normal"
+        sku = await add_single_stock(db, item.card_id, item.quantity, condition=item.condition,
+                                     language=item.language, finish=finish, unit_cost_cents=item.offered_price_cents,
+                                     ref_type="trade_in", ref_id=trade.id)
+        db.add(TradeInItem(trade_in_id=trade.id, card_id=item.card_id, sku_id=sku.id, quantity=item.quantity,
+                           condition=item.condition.upper(), language=item.language.lower(), finish=finish,
+                           offered_price_cents=item.offered_price_cents))
     await db.commit()
-    return {"id": trade_in.id, "total_payout": total_payout, "items_count": len(body.items)}
+    return {"id": trade.id, "total_payout_cents": trade.total_payout_cents, "payout_method": trade.payout_method,
+            "items": len(body.items)}
 
 
 @router.get("/trade-ins")
 async def list_trade_ins(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(TradeIn).order_by(TradeIn.created_at.desc()).limit(50))
-    return [
-        {"id": t.id, "total_payout": t.total_payout, "payment_method": t.payment_method,
-         "created_at": t.created_at.isoformat() if t.created_at else None}
-        for t in result.scalars().all()
-    ]
+    rows = (await db.execute(select(TradeIn).order_by(TradeIn.id.desc()).limit(100))).scalars()
+    return [{"id": t.id, "total_payout_cents": t.total_payout_cents, "payout_method": t.payout_method,
+             "notes": t.notes, "created_at": t.created_at.isoformat() if t.created_at else None} for t in rows]

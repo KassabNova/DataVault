@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -20,12 +20,12 @@ class TradeIn(Base):
     __tablename__ = "trade_in"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    total_payout: Mapped[float] = mapped_column(Float, nullable=False)
-    payment_method: Mapped[str] = mapped_column(String, nullable=False)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customer.id"))
+    payout_method: Mapped[str] = mapped_column(String, nullable=False)  # cash | credit
+    total_payout_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    staff_user_id: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-
-    items: Mapped[list["TradeInItem"]] = relationship(back_populates="trade_in")
 
 
 class TradeInItem(Base):
@@ -34,10 +34,9 @@ class TradeInItem(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     trade_in_id: Mapped[int] = mapped_column(ForeignKey("trade_in.id"), nullable=False)
     card_id: Mapped[str] = mapped_column(ForeignKey("card.id"), nullable=False)
-    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    sku_id: Mapped[int | None] = mapped_column(ForeignKey("sku.id"))
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     condition: Mapped[str] = mapped_column(String, nullable=False)
-    language: Mapped[str] = mapped_column(String, nullable=False, default="en")
-    is_foil: Mapped[bool] = mapped_column(Integer, nullable=False, default=False)
-    offered_price: Mapped[float] = mapped_column(Float, nullable=False)
-
-    trade_in: Mapped["TradeIn"] = relationship(back_populates="items")
+    language: Mapped[str] = mapped_column(String, nullable=False)
+    finish: Mapped[str] = mapped_column(String, nullable=False)
+    offered_price_cents: Mapped[int] = mapped_column(Integer, nullable=False)
