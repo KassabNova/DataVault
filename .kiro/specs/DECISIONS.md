@@ -15,7 +15,7 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 | ID | Epic | Depends on |
 |---|---|---|
 | E0 | Foundation: accounts and roles, route protection, money in cents, jobs and scheduler, settings, test harness, Pokémon import fix | — |
-| E1 | SKU table and POS for every product type | E0 |
+| E1 | SKU table, POS for every item type, tax per category, split payments, returns, receipts, cash drawer shifts | E0 (tasks 1–3) |
 | E2 | Customers, store credit and loyalty points | E1 |
 | E3 | Tournaments linked to customers, fees and prizes | E2 |
 | E4 | Pricing and catalog sync: Scryfall for MTG singles, TCGCSV for sealed and other games, TCGCSV as Riftbound catalog, game enable page (Riftbound first) | E0; E1 for repricing |

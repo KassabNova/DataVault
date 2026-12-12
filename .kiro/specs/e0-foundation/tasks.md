@@ -25,6 +25,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - _R7_
 
 - [ ] 4. Money in integer cents
+  - Scope note (2026-12-12): the E1 migration rebuilds inventory, product, sale, order and trade-in tables in cents, so this task only needs `tournament.entry_fee` and `pricing_rule` multipliers (to basis points). `app/money.py` already exists.
   - `app/money.py` with tests (half-up rounding, rate application).
   - One Alembic migration converting the 15 money columns (design table) with `batch_alter_table`.
   - Update models, schemas and routers to `*_cents` fields; pricing service returns cents.
