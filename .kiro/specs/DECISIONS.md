@@ -52,7 +52,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - **Game support page:** enabling a game queues a one-time full download; disabling hides it and stops syncs but keeps the data.
 - **Daily sync:** starts about 21:00 UTC (TCGCSV publishes about 20:00 UTC), checks `last-updated.txt` first, spreads requests over about one hour, retries failed files with backoff, keeps the last good prices for files that fail, and shows the failed file list with a retry action.
 - **Price tables hold current prices only**, with 8 values per row: low, mid, high, market, and the previous value of each. Each day's raw files are zipped into an archive folder for later jobs; they are not queried by the app.
-- **Image mirror:** local copies are the source of truth. MTG from Scryfall `png` (745×1040). TCGplayer CDN `_in_1000x1000` (largest size it serves; ~600×838 for singles, ~100 KB). Smaller sizes are generated locally. Never overwrite; new versions are added. ETag re-checks. Rate-limited per host.
+- **Image mirror (E7):** local copies are the source of truth, content-addressed by sha256 and never overwritten (a changed image is a new version). MTG from Scryfall `png` (745×1040, ~1.6 MB), other games' singles from the publisher source their adapter uses, sealed from TCGplayer `_in_1000x1000` (largest it serves); singles also get a TCGplayer copy as a backup source. WebP variants generated locally. ~205 GB total, under 2 days with per-host rate limits and a 5 MB/s bandwidth cap. Weekly ETag re-checks of a rotating slice.
 
 ## D6. Scanner intake, drawers and chaos stacks
 
