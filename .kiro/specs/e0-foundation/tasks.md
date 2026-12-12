@@ -1,0 +1,81 @@
+# E0 Foundation — Tasks
+
+Each task leaves the backend tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`.
+
+- [ ] 1. Test harness and CI
+  - Add `pytest`, `pytest-asyncio` to a `requirements-dev.txt`; `backend/tests/conftest.py` with a temp-database fixture that runs `alembic upgrade head` and overrides `get_db`; an `httpx.AsyncClient` fixture.
+  - First test: `/health` and one existing route (e.g. games list) through the fixture.
+  - `.github/workflows/ci.yml`: backend tests + frontend build.
+  - _R9.1, R9.3_
+
+- [ ] 2. Database reliability
+  - Connection pragmas (WAL, busy timeout) via an SQLAlchemy connect event.
+  - Backup before migrations in `alembic/env.py` (SQLite online backup API to `data/backups/`).
+  - `scripts/report_orphans.py` listing rows that break foreign keys. Turning on `foreign_keys=ON` waits until the report is clean (owner decision).
+  - Tests: pragmas applied; backup file created on upgrade.
+  - _R11_
+
+- [ ] 3. Settings store
+  - `setting` table migration, `app/settings_registry.py`, typed `get_setting()`; register `currency`, `usd_to_mxn`, `default_locale`; replace direct uses of `settings.usd_to_mxn` / `settings.currency`.
+  - `GET/PATCH /api/v1/settings` (owner-only wiring comes in task 7; until then mounted with the existing open routers).
+  - Tests: defaults, override, type and range validation, secrets not exposed.
+  - _R7_
+
+- [ ] 4. Money in integer cents
+  - `app/money.py` with tests (half-up rounding, rate application).
+  - One Alembic migration converting the 15 money columns (design table) with `batch_alter_table`.
+  - Update models, schemas and routers to `*_cents` fields; pricing service returns cents.
+  - Frontend `src/services/money.ts`; switch every page that shows or edits money.
+  - `scripts/check_migration.py` (copy of real DB: row counts and money sums before/after); run it on `data/store.db` copy and record the result in the task notes.
+  - Tests: API round-trip in cents for inventory, sale, order, trade-in, tournament.
+  - _R5_
+
+- [ ] 5. Email sending
+  - `app/email/` with `FileSender`, `SmtpSender`, locale templates (ES/EN) for `set_password` and `reset_password`; `email_outbox` table.
+  - Tests: file backend writes the message; failure recorded in the outbox.
+  - _R8_
+
+- [ ] 6. Accounts, login methods and set-password links
+  - Migration: `staff_user`, `login_method`, `password_token`; customer columns (`locale`, `marketing_opt_in`, `token_version`, `email_verified_at`); move each existing `customer.hashed_password` into a `login_method` row, then drop the column.
+  - `app/security/` modules: passwords, tokens (`typ`, `role`, `ver`), set-password tokens, deps.
+  - `TCG_SECRET_KEY` required outside development.
+  - `app/cli.py create-owner` and `reset-staff-password`.
+  - Endpoints: staff login/me/set-password; owner staff-user management (create, deactivate, resend link); customer register/login/me/request-reset/set-password; staff "create customer" (`POST /api/v1/customers`) that emails a set-password link.
+  - Audit log stores `staff_user_id`.
+  - Tests: every R1–R3 criterion, including migrated customer password still works, token rejected after deactivation, expired/used/superseded links rejected, reset response identical for unknown email.
+  - _R1, R2, R3, R8.2_
+
+- [ ] 7. Route split and protection
+  - Move public routes under `/api/v1/public/` (shop, catalog search and price lookup, games list, customer auth, customer orders). Customer order-by-id checks ownership.
+  - Mount every other router with `require_staff`; owner-only on staff users, settings and card sync.
+  - Scan-intake WebSocket ticket endpoint and check.
+  - Login rate limiter with trusted-proxy client IP; `TCG_CORS_ORIGINS`.
+  - Route classification test.
+  - Frontend: `staffApi` / `publicApi`, staff login page and auth guard, set-password page, staff users page; shop, kiosk and scan intake switched to the new paths.
+  - Tests: anonymous and customer tokens get 401/403 on a sample of staff routes; employee gets 403 on owner routes; 429 after 5 failed logins; another customer's order returns 404.
+  - _R4, R1.5, R3.3_
+
+- [ ] 8. Jobs and scheduler
+  - Migration: `job`, `job_run`, `job_item`.
+  - `app/jobs/`: handler base, registry, runner (retries with backoff, concurrency limit), scheduler loop in the lifespan, startup interrupt-and-resume, `HostThrottle`.
+  - Endpoints: list jobs and runs, run now (owner), alerts, retry failed items, dismiss alert.
+  - Replace `price_sync_loop` with a `price_sync` handler (one item per game, every 6 h); remove the in-memory status dict and point `/prices/sync-status` at the job tables.
+  - Frontend: job alert banner on the dashboard.
+  - Tests with a fake handler and frozen clock: daily and interval scheduling, no overlapping runs, retry then fail, interrupted run resumes only unfinished items, alert lists failed keys, retry-failed run contains only those keys.
+  - _R6_
+
+- [ ] 9. Pokémon import fix
+  - Adapter: API key header, pagination, backoff via `HostThrottle`.
+  - `pokemon_catalog_sync` resumable job, one item per set; rebuild search index at the end.
+  - Run it against the real API on the local DB and record the card count in the task notes.
+  - Tests: adapter against recorded HTTP fixtures (pagination, 429 retry); job resumes after a failed set.
+  - _R10_
+
+- [ ] 10. Deployment documentation
+  - README: single-worker requirement, required environment variables, first-owner CLI, Cloudflare Tunnel ingress that forwards only `/api/v1/public/*` and the shop's static pages, hosted static frontend and CORS.
+  - `docker-compose.yml`: pass the new env vars; pin one uvicorn worker.
+  - _R4.6_
+
+## Order and dependencies
+
+1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10. Task 8 only needs 1–2 and could move earlier. Task 9 needs 8; task 7 needs 6.

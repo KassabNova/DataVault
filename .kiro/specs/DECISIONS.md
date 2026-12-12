@@ -1,0 +1,73 @@
+# Design Decision Log
+
+Decisions agreed before writing the epic specs. Every spec under `.kiro/specs/` refers to these by ID (D1–D7). Change a decision here first, then update the specs that depend on it.
+
+Research behind some decisions:
+- `docs/research/loyalty-programs.md`
+- `docs/research/price-sources.md`
+
+## Scope
+
+A simplified BinderPOS-style system for one physical TCG and board game store in Mexico (MXN). It runs on a local server in the store, with customer-facing pages reachable on a public domain.
+
+## Epics
+
+| ID | Epic | Depends on |
+|---|---|---|
+| E0 | Foundation: accounts and roles, route protection, money in cents, jobs and scheduler, settings, test harness, Pokémon import fix | — |
+| E1 | SKU table and POS for every product type | E0 |
+| E2 | Customers, store credit and loyalty points | E1 |
+| E3 | Tournaments linked to customers, fees and prizes | E2 |
+| E4 | Pricing: Scryfall for MTG singles, TCGCSV for sealed and other games, game enable page | E0 |
+| E5 | Scanner intake, drawers and chaos stacks, binder tiers | E1, E4 |
+| E6 | Remaining staff UI and operations (orders, buylist, settings, backups) | E1 |
+| E7 | Image mirror | E0, E4 |
+
+## D1. One SKU table
+
+Everything the store sells is a row in one `sku` table: price, stock, barcode, category, tax category. A single is a SKU pointing to card + condition + language + finish. A product (sealed, board game, accessory, drink, snack, food, service) is a SKU with category metadata. POS, online orders, loyalty, stock counts and reports use only SKUs.
+
+## D2. Money in integer cents
+
+All money is stored and sent over the API as integer centavos (`*_cents`), never floats. The frontend formats for display. Exchange rates and multipliers are not money and use exact decimal strings or basis points.
+
+## D3. Tax per category
+
+Each SKU category has a tax rate setting (IVA 16% by default; the store's contador sets the real rates, including 0% or IEPS where they apply).
+- TCG products and other goods: shelf price = market price × pricing rule, then tax is added.
+- Food catalog: staff enter the tax-inclusive customer price; the system derives the net amount and tax.
+
+## D4. Store credit and loyalty points
+
+- **Store credit:** granted by staff when accepting trade-ins (and refunds). Any bonus for taking credit instead of cash is decided manually at the counter. Pays up to 100% of a sale. Earns no points when spent.
+- **Points:** 1 point = $1 MXN. Earn rate per category (from research: board games, accessories, food 5%; sealed TCG 2%; singles 1%), +10 per tournament attended, plus an extra bonus rate on the **cash portion** of a payment (default +2%, configurable). No points on spend paid with credit or points. Redeem up to 50% of a ticket.
+- **Nothing expires.** Neither credit nor points.
+- **Re-engagement emails** at 6 months, 3 months, 1 month, 1 week and 1 day of inactivity, only to customers who opted in to marketing, with an unsubscribe link (LFPDPPP).
+- Outstanding credit and points are reported as a liability.
+
+## D5. Prices, catalogs and images
+
+- **MTG singles:** card data, images and prices from Scryfall.
+- **Sealed (all games) and other games' prices:** TCGCSV. Its per-set files mix singles and sealed, so all set files of an enabled game are downloaded.
+- **Game support page:** enabling a game queues a one-time full download; disabling hides it and stops syncs but keeps the data.
+- **Daily sync:** starts about 21:00 UTC (TCGCSV publishes about 20:00 UTC), checks `last-updated.txt` first, spreads requests over about one hour, retries failed files with backoff, keeps the last good prices for files that fail, and shows the failed file list with a retry action.
+- **Price tables hold current prices only**, with 8 values per row: low, mid, high, market, and the previous value of each. Each day's raw files are zipped into an archive folder for later jobs; they are not queried by the app.
+- **Image mirror:** local copies are the source of truth. MTG from Scryfall `png` (745×1040). TCGplayer CDN `_in_1000x1000` (largest size it serves; ~600×838 for singles, ~100 KB). Smaller sizes are generated locally. Never overwrite; new versions are added. ETag re-checks. Rate-limited per host.
+
+## D6. Scanner intake, drawers and chaos stacks
+
+- The fi-8170 scanner feed is the only intake input.
+- Physical layout: drawers hold chaos stacks of about 100 cards from one game. Drawers and stacks have unique labeled IDs.
+- Each SKU has a total count, and a per-stack count says how many copies are in which stack. Cards inside a stack are not ordered; staff search the stack by hand.
+- Intake fills stacks below 50 cards first, then opens new stacks. Rebalancing keeps the stack ID and maps the newly added cards to it.
+- Condition is set per card during batch review (default NM).
+- A batch that fails checks (page count mismatch, double-feed) goes to the exception tray as a whole to be rescanned.
+- Stack audits: rescan a stack, review differences, accept corrections.
+- Binder tiers by TCG mid price in MXN: > $200 → special binder; > $1000 → super binder. A weekly report lists cards to move in either direction.
+- Online orders reserve the unit so it can't be sold at the counter while being pulled.
+
+## D7. Accounts and deployment
+
+- Every account has a password. Customers register themselves, or staff create the account and the customer receives a one-time set-password link by email. Google sign-in is added later through a separate login-method table.
+- Staff accounts have roles: owner, employee.
+- Deployment for the MVP: local server with Cloudflare Tunnel on a public domain, plus a hosted static frontend. Only public routes (shop, customer login) are reachable from outside; staff routes are not. The POS must keep working when the internet is down.
