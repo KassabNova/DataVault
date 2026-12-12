@@ -1,0 +1,58 @@
+productId,name,cleanName,imageUrl,categoryId,groupId,url,modifiedOn,imageCount,lowPrice,midPrice,highPrice,marketPrice,directLowPrice,subTypeName,extRarity,extNumber,extDescription,extEnergyCost,extMight,extCardType,extTag,extDomain,extFlavorText,extPowerCost
+716007,T1 Worlds Champion Player Bundle,T1 Worlds Champion Player Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716007_200w.jpg,89,24861,https://cpt.tcgcsv.com/9qL7,2026-09-09T17:33:34.99,1,240.0,259.99,400.0,254.6,,Normal,,,,,,,,,,
+716008,T1 Worlds Champion Signature Edition Bundle,T1 Worlds Champion Signature Edition Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716008_200w.jpg,89,24861,https://cpt.tcgcsv.com/bqL7,2026-09-09T17:34:23.85,1,6000.0,7000.0,12000.0,4563.0,,Normal,,,,,,,,,,
+716010,"Ambessa, The Wolf (T1 Worlds Champion Player Bundle)",Ambessa The Wolf T1 Worlds Champion Player Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716010_200w.jpg,89,24861,https://cpt.tcgcsv.com/dqL7,2026-10-05T17:51:44.423,1,89.98,89.98,89.98,62.33,,Foil,Showcase,T1A 001/005,"[EMPOWER 3 and 1 Body] <em>(3 and 1 Body: Empower me. Use only if not Empowered.)</em><br>
+[EMPOWERED] I have +3 Might and can't be dealt damage unless I'm in combat.",4,4,Champion Unit,Noxus;Ambessa,Body,,
+716012,"Ambessa, The Wolf (T1 Worlds Champion Signature Edition Bundle)",Ambessa The Wolf T1 Worlds Champion Signature Edition Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716012_200w.jpg,89,24861,https://cpt.tcgcsv.com/gqL7,2026-10-05T17:48:46.797,1,297.0,405.0,1250.0,362.0,,Foil,Showcase,T1S 001/005,"[EMPOWER 3 and 1 Body] <em>(3 and 1 Body: Empower me. Use only if not Empowered.)</em><br>
+[EMPOWERED] I have +3 Might and can't be dealt damage unless I'm in combat.",4,4,Champion Unit,Noxus;Ambessa,Body,"<em>""I believe this is only the prologue of my story.""
+<br>—Doran</em>",
+716013,"Ambessa, The Wolf (T1 Worlds Champion Signature Edition Bundle) (Serial Numbered)",Ambessa The Wolf T1 Worlds Champion Signature Edition Bundle Serial Numbered,https://tcgplayer-cdn.tcgplayer.com/product/716013_200w.jpg,89,24861,https://cpt.tcgcsv.com/hqL7,2026-10-05T17:48:54.527,0,5000.0,5000.0,5000.0,,,Foil,Showcase,T1S 001/005,"[EMPOWER 3 and 1 Body] <em>(3 and 1 Body: Empower me. Use only if not Empowered.)</em><br>
+[EMPOWERED] I have +3 Might and can't be dealt damage unless I'm in combat.
+<br>
+<br><span style=""color:red""><em><strong>Please Note: This card is part of a serialized printing that includes cards stamped from 1 to 2025. The number on the card you receive will vary from the number pictured in the listing unless otherwise shown in a Listing with Photo.</strong></em></span>",4,4,Champion Unit,Noxus;Ambessa,Body,"<em>""I believe this is only the prologue of my story.""
+<br>—Doran</em>",
+716015,"Xin Zhao, Vigilant (T1 Worlds Champion Player Bundle)",Xin Zhao Vigilant T1 Worlds Champion Player Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716015_200w.jpg,89,24861,https://cpt.tcgcsv.com/kqL7,2026-10-05T17:51:12.373,1,54.99,60.0,125.0,59.99,,Foil,Showcase,T1A 002/005,"[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I enter ready if you have two or more other units in your base.",3,4,Champion Unit,Demacia;Xin Zhao,Order,,1
+716016,"Xin Zhao, Vigilant (T1 Worlds Champion Signature Edition Bundle)",Xin Zhao Vigilant T1 Worlds Champion Signature Edition Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716016_200w.jpg,89,24861,https://cpt.tcgcsv.com/lqL7,2026-10-05T17:51:28.69,1,388.0,455.0,1200.0,422.66,,Foil,Showcase,T1S 002/005,"[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I enter ready if you have two or more other units in your base.",3,4,Champion Unit,Demacia;Xin Zhao,Order,"<em>""Relax, I will carry you to victory.""
+<br>—Oner</em>",1
+716018,"Xin Zhao, Vigilant (T1 Worlds Champion Signature Edition Bundle) (Serial Numbered)",Xin Zhao Vigilant T1 Worlds Champion Signature Edition Bundle Serial Numbered,https://tcgplayer-cdn.tcgplayer.com/product/716018_200w.jpg,89,24861,https://cpt.tcgcsv.com/nqL7,2026-10-05T17:51:34.77,0,,,,,,,Showcase,T1S 002/005,"[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I enter ready if you have two or more other units in your base.
+<br>
+<br><span style=""color:red""><em><strong>Please Note: This card is part of a serialized printing that includes cards stamped from 1 to 2025. The number on the card you receive will vary from the number pictured in the listing unless otherwise shown in a Listing with Photo.</strong></em></span>",3,4,Champion Unit,Demacia;Xin Zhao,Order,"<em>""Relax, I will carry you to victory.""
+<br>—Oner</em>",1
+716020,"Galio, Indefatigable (T1 Worlds Champion Player Bundle)",Galio Indefatigable T1 Worlds Champion Player Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716020_200w.jpg,89,24861,https://cpt.tcgcsv.com/qqL7,2026-10-05T17:49:11.483,1,55.99,75.0,103.98,,,Foil,Showcase,T1A 003/005,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I don't deal combat damage.",3,6,Unit,Demacia,Order,,1
+716021,"Galio, Indefatigable (T1 Worlds Champion Signature Edition Bundle)",Galio Indefatigable T1 Worlds Champion Signature Edition Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716021_200w.jpg,89,24861,https://cpt.tcgcsv.com/rqL7,2026-10-05T17:49:19.607,1,499.0,974.99,1480.0,1498.0,,Foil,Showcase,T1S 003/005,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I don't deal combat damage.",3,6,Unit,Demacia,Order,"<em>""I have watched the rise and fall of many teams, but the player who stood at the end was always me."" —Faker</em>",1
+716022,"Galio, Indefatigable (T1 Worlds Champion Signature Edition Bundle) (Serial Numbered)",Galio Indefatigable T1 Worlds Champion Signature Edition Bundle Serial Numbered,https://tcgplayer-cdn.tcgplayer.com/product/716022_200w.jpg,89,24861,https://cpt.tcgcsv.com/sqL7,2026-10-05T17:49:26.647,0,14000.0,14000.0,14000.0,,,Foil,Showcase,T1S 003/005,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I don't deal combat damage.
+<br>
+<br><span style=""color:red""><em><strong>Please Note: This card is part of a serialized printing that includes cards stamped from 1 to 2025. The number on the card you receive will vary from the number pictured in the listing unless otherwise shown in a Listing with Photo.</strong></em></span>",3,6,Unit,Demacia,Order,"<em>""I have watched the rise and fall of many teams, but the player who stood at the end was always me."" —Faker</em>",1
+716024,"Miss Fortune, Buccaneer (T1 Worlds Champion Player Bundle)",Miss Fortune Buccaneer T1 Worlds Champion Player Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716024_200w.jpg,89,24861,https://cpt.tcgcsv.com/vqL7,2026-10-05T17:49:39.977,1,,,,,,,Showcase,T1A 004/005,"You may play me to an open battlefield.<br>
+Friendly units may be played to open battlefields.",4,4,Champion Unit,Bilgewater;Miss Fortune;Pirate,Chaos,,1
+716026,"Miss Fortune, Buccaneer (T1 Worlds Champion Signature Edition Bundle)",Miss Fortune Buccaneer T1 Worlds Champion Signature Edition Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716026_200w.jpg,89,24861,https://cpt.tcgcsv.com/xqL7,2026-10-05T17:49:55.74,1,749.0,899.99,6199.99,1201.66,,Foil,Showcase,T1S 004/005,"You may play me to an open battlefield.<br>
+Friendly units may be played to open battlefields.",4,4,Champion Unit,Bilgewater;Miss Fortune;Pirate,Chaos,"<em>""Now I can say it out loud: I am the best AD carry in the world.""
+<br>—Gumayusi</em>",1
+716028,"Miss Fortune, Buccaneer (T1 Worlds Champion Signature Edition Bundle) (Serial Numbered)",Miss Fortune Buccaneer T1 Worlds Champion Signature Edition Bundle Serial Numbered,https://tcgplayer-cdn.tcgplayer.com/product/716028_200w.jpg,89,24861,https://cpt.tcgcsv.com/BqL7,2026-11-30T19:33:23.257,1,8468.1,8468.1,8468.1,,,Foil,Showcase,T1S 004/005,"You may play me to an open battlefield.<br>
+Friendly units may be played to open battlefields.
+<br>
+<br><span style=""color:red""><em><strong>Please Note: This card is part of a serialized printing that includes cards stamped from 1 to 2025. The number on the card you receive will vary from the number pictured in the listing unless otherwise shown in a Listing with Photo.</strong></em></span>",4,4,Champion Unit,Bilgewater;Miss Fortune;Pirate,Chaos,"<em>""Now I can say it out loud: I am the best AD carry in the world.""
+<br>—Gumayusi</em>",1
+716034,"Seraphine, Not Alone (T1 Worlds Champion Player Bundle)",Seraphine Not Alone T1 Worlds Champion Player Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716034_200w.jpg,89,24861,https://cpt.tcgcsv.com/JqL7,2026-10-05T17:50:39.43,1,,,,,,,Showcase,T1A 005/005,"When you play me or when I become exhausted, play a 1 Might Recruit unit token to your base. I have +1 Might for each other exhausted unit you control.",5,1,Champion Unit,Piltover;Seraphine,Order,,1
+716035,"Seraphine, Not Alone (T1 Worlds Champion Signature Edition Bundle)",Seraphine Not Alone T1 Worlds Champion Signature Edition Bundle,https://tcgplayer-cdn.tcgplayer.com/product/716035_200w.jpg,89,24861,https://cpt.tcgcsv.com/KqL7,2026-10-05T17:50:47.967,1,499.0,600.0,1325.0,897.36,,Foil,Showcase,T1S 005/005,"When you play me or when I become exhausted, play a 1 Might Recruit unit token to your base. I have +1 Might for each other exhausted unit you control.",5,1,Champion Unit,Piltover;Seraphine,Order,"<em>""Feel free to look up to me—just don't think it will be easy to follow."" —Keria</em>",1
+716036,"Seraphine, Not Alone (T1 Worlds Champion Signature Edition Bundle) (Serial Numbered)",Seraphine Not Alone T1 Worlds Champion Signature Edition Bundle Serial Numbered,https://tcgplayer-cdn.tcgplayer.com/product/716036_200w.jpg,89,24861,https://cpt.tcgcsv.com/LqL7,2026-10-05T17:51:02.977,0,,,,,,,Showcase,T1S 005/005,"When you play me or when I become exhausted, play a 1 Might Recruit unit token to your base. I have +1 Might for each other exhausted unit you control.
+<br>
+<br><span style=""color:red""><em><strong>Please Note: This card is part of a serialized printing that includes cards stamped from 1 to 2025. The number on the card you receive will vary from the number pictured in the listing unless otherwise shown in a Listing with Photo.</strong></em></span>",5,1,Champion Unit,Piltover;Seraphine,Order,"<em>""Feel free to look up to me—just don't think it will be easy to follow."" —Keria</em>",1

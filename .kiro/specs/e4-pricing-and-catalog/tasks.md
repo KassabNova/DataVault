@@ -14,24 +14,26 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: on a copy of the real DB, 1,198 of 1,198 Riftbound cards got `tcgplayer_id`. 96 existing Riftbound "cards" are really sealed products (e.g. "Origins - Booster Display") imported by the old adapter; none are in inventory. Task 3 delists them as cards and task 4 creates them as catalog products.
   - _R4.1, R4.5, R6.2_
 
-- [ ] 2. TCGCSV client, file store and archive
+- [x] 2. TCGCSV client, file store and archive
   - `app/tcgcsv/client.py` (User-Agent, timeouts, `last-updated.txt`), CSV validation (header, row ratio), tmp → `current/` rename, daily zip rotation, `tcgcsv_file` state.
   - `python -m scripts.tcgcsv_sync --game riftbound` runs plan + all files sequentially with pacing (no scheduler yet).
   - Commit the 2026-12-11 Riftbound files as test fixtures.
   - Tests: validation rejects bad header and truncated file; rotation zips the previous day only once; skipped when `last-updated` is unchanged.
   - _R2.1–R2.3, R2.7, R3_
 
-- [ ] 3. Riftbound catalog import
+- [x] 3. Riftbound catalog import
   - Apply step for `catalog_source = tcgcsv`: set matching by product IDs, new sets, card upsert by `tcgplayer_id`, ID generation, `delisted_at`, FTS update; disable the old Riftbound adapter sync.
   - Orphan remap of the 3 inventory items.
   - Run on a copy of the real DB; record set and card counts (expected ≈ 16 sets, ≈ 1,812 cards) in the task notes.
   - Tests: existing IDs unchanged; new IDs follow the rule and handle collisions; renamed product updates the card; disappeared product delisted.
+  - Notes (copy of the real DB, 2026-12-11 files): 16 sets (7 new: Radiance, Legacy, Secret Garden, T1 2025, K/DA, Gift of the Rift, Riftbound Bundles), 665 cards added, 1,149 updated, 1,814 live Riftbound cards, 49 old sealed-as-card rows delisted, 3 orphan inventory items remapped (`riftbound:ogn:160` → `riftbound:origins:160/298` etc.), 0 unmatched. Re-run without `--force`: 1 request, skipped. Forced same-day re-run: no changes.
   - _R6_
 
-- [ ] 4. Prices and sealed catalog
+- [x] 4. Prices and sealed catalog
   - Price upsert with `prev_*` and finish mapping; sealed rows to `catalog_product` with Riftbound classification rules and overrides; failed group → stale.
   - `app/pricing/effective.py` and `v_effective_price`; `usd_to_mxn` from the setting (or config until E0 task 3).
   - Tests: two-day sequence moves values to `prev_*`; foil and normal kept apart; stale on failure; effective price fallbacks (market → mid → none); classification of all 88 Riftbound sealed rows (unclassified listed).
+  - Notes: 2,509 price rows (1,640 foil, 784 normal, 85 sealed). Sealed types: box 16, bundle 17, case 12, deck 13, event kit 10, pack 16, other 1 (Bulk Runes), 0 unclassified. Applying one file uses a fixed number of bulk queries; the full Riftbound run takes ~1 s locally.
   - _R4.2, R4.3, R5.1, R5.2, R7_
 
 - [ ] 5. Riftbound in the UI

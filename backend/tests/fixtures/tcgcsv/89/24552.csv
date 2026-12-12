@@ -1,0 +1,14 @@
+productId,name,cleanName,imageUrl,categoryId,groupId,url,modifiedOn,imageCount,extRarity,extNumber,extDescription,extEnergyCost,extPowerCost,extMight,extCardType,extTag,extDomain,extFlavorText,lowPrice,midPrice,highPrice,marketPrice,directLowPrice,subTypeName
+668439,"Heimerdinger, Inventor",Heimerdinger Inventor,https://tcgplayer-cdn.tcgplayer.com/product/668439_200w.jpg,89,24552,https://cpt.tcgcsv.com/Pnm7,2026-10-02T12:45:49.813,1,Promo,111/298,"I have all exhaust abilities of all friendly legends, units and gear.",3,1,3,Champion Unit,Heimerdinger;Piltover;Yordle,Mind,"<em>""I do love a good conundrum.""</em>",275.0,280.11,300.99,380.55,,Foil
+692372,Svellsongur,Svellsongur,https://tcgplayer-cdn.tcgplayer.com/product/692372_200w.jpg,89,24552,https://cpt.tcgcsv.com/sZx7,2026-04-27T20:26:59.887,1,Promo,059/221,"[EQUIP1, Calm]  <em>(1, Calm: Attach this to a unit you control.)</em>
+<br>
+As this is attached to a unit, copy that unit's text to this Equipment's effect text for as long as this is attached to it.
+<br>
+Might +0",3,1,0,Gear,Equipment,Calm,"<em>""Only the greatest Freljord heroes have weapons made of True Ice!"" — Nunu</em>",194.97,243.01,399.99,195.21,,Foil
+702632,Blue Sentinel,Blue Sentinel,https://tcgplayer-cdn.tcgplayer.com/product/702632_200w.jpg,89,24552,https://cpt.tcgcsv.com/G3F7,2026-06-26T11:36:52.87,1,Promo,087/219,"SHIELD 2 <em>(+2 Might while I'm a defender.)</em>
+<br>
+Your hold effects for holding here trigger an additional time.
+<br>
+When I hold, Add 1 Rune at the start of your next Main Phase. <em>(Abilities that add resources can't be reacted to.)</em>",4,1,4,Unit,Mount Targon,Mind,,224.99,334.31,8999.99,323.56,,Foil
+721871,"Gangplank, Naval",Gangplank Naval,https://tcgplayer-cdn.tcgplayer.com/product/721871_200w.jpg,89,24552,https://cpt.tcgcsv.com/rMN7,2026-10-02T12:45:34.98,1,Promo,086/166,"[EMPOWER] BodyBody <em>(2 Body: Empower me. Use only if not Empowered.)</em><br>
+[EMPOWERED] If a spell or ability that chooses me would stun me, give me -Might, or return me to hand, give me +3 Might instead.",6,,6,Champion Unit,Bilgewater;Pirate;Gangplank,Body,"<em>""Death spit me out.""</em>",199.99,254.0,400.0,240.4,,Foil

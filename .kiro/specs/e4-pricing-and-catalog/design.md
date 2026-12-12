@@ -166,9 +166,13 @@ flowchart TD
 | `extDescription`, `extFlavorText` | `metadata` (rules text, flavor) |
 | `imageUrl` (`_200w`) | `image_url_small`; `_400w` → `normal`; `_in_1000x1000` → `large` |
 
-**Sets:** each group maps to a `card_set`. Existing sets are matched by the set of their cards' product IDs (e.g. group 24344 `OGN` ↔ `riftbound:origins`), and get `tcgcsv_group_id` and `abbreviation`. New groups create `riftbound:<abbr>` where the abbreviation is lowercased and non-alphanumerics become `-` (`RXK/DA` → `riftbound:rxk-da`). Groups with only sealed products (e.g. `RFTB`) create a set with no cards.
+**Sets:** each group maps to a `card_set`. Existing sets are matched by exact name (TCGTracking used TCGplayer's set names, so all 9 existing Riftbound sets match; e.g. group 24344 `OGN` ↔ `riftbound:origins`), then by `tcgcsv_group_id` on later runs; they get `tcgcsv_group_id` and `abbreviation`. New groups create `riftbound:<abbr>` where the abbreviation is lowercased and non-alphanumerics become `-` (`RXK/DA` → `riftbound:rxk-da`). Groups with only sealed products (e.g. `RFTB`) create a set with no cards.
 
-**Card IDs:** matched by `tcgplayer_id`, so all 1,198 existing IDs are kept. New cards: `riftbound:<abbr>:<extNumber>`; on collision, `riftbound:<abbr>:<extNumber>:<productId>`.
+**Card IDs:** matched by `tcgplayer_id`, so all 1,198 existing IDs are kept. New cards: `<set id>:<extNumber>` (e.g. `riftbound:rad:001/221` in a new set, `riftbound:origins:299/298` in an existing one); a number already used in the set becomes `<number>#<productId>`. Rows with a rarity but no number (tokens like Buff) are singles numbered by product ID. A card whose product moved set or was renumbered follows TCGCSV unless the target number is taken; its ID never changes.
+
+**Sealed stored as cards:** the old adapter stored 96 Riftbound products as cards, 49 of them sealed ("Origins - Booster Display"…); those card rows get `delisted_at` and the products become `catalog_product` rows. None were in inventory.
+
+**Delisting (R6.5)** happens only at the end of a run in which every file succeeded, for cards whose product appeared in none of the files, so a failed download never delists anything.
 
 **Orphan remap (R6.4):** a one-time migration step maps `riftbound:ogn:<n>` to the card in group `OGN` whose number starts with `<n zero-padded to 3>/`. It updates the 3 `inventory_item` rows; the 592 `price_record` orphans are dropped with `price_record` (R4.4). Unmatched IDs are printed and left for the owner.
 

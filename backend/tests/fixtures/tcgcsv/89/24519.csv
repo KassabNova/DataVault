@@ -1,0 +1,935 @@
+productId,name,cleanName,imageUrl,categoryId,groupId,url,modifiedOn,imageCount,lowPrice,midPrice,highPrice,marketPrice,directLowPrice,subTypeName,extRarity,extNumber,extDescription,extEnergyCost,extPowerCost,extMight,extCardType,extTag,extDomain,extFlavorText
+661934,Spiritforged - Booster Display,Spiritforged Booster Display,https://tcgplayer-cdn.tcgplayer.com/product/661934_200w.jpg,89,24519,https://cpt.tcgcsv.com/JNj7,2026-10-22T19:57:34.533,1,149.0,195.0,324.99,158.21,,Normal,,,,,,,,,,
+661937,Spiritforged - Booster Display Case,Spiritforged Booster Display Case,https://tcgplayer-cdn.tcgplayer.com/product/661937_200w.jpg,89,24519,https://cpt.tcgcsv.com/MNj7,2026-02-13T05:10:19.82,1,824.99,1167.5,1999.99,917.69,,Normal,,,,,,,,,,
+661939,Spiritforged - Champion Deck (Rumble),Spiritforged Champion Deck Rumble,https://tcgplayer-cdn.tcgplayer.com/product/661939_200w.jpg,89,24519,https://cpt.tcgcsv.com/PNj7,2026-02-13T05:10:19.82,1,19.99,26.63,59.99,23.58,,Normal,,,,,,,,,,
+661942,Spiritforged - Champion Deck (Fiora),Spiritforged Champion Deck Fiora,https://tcgplayer-cdn.tcgplayer.com/product/661942_200w.jpg,89,24519,https://cpt.tcgcsv.com/SNj7,2026-02-13T05:10:19.82,1,30.0,39.74,55.0,34.47,,Normal,,,,,,,,,,
+661948,Spiritforged - Champion Deck (Rumble) Display,Spiritforged Champion Deck Rumble Display,https://tcgplayer-cdn.tcgplayer.com/product/661948_200w.jpg,89,24519,https://cpt.tcgcsv.com/-Nj7,2026-02-13T05:10:19.82,1,53.83,75.69,110.0,54.1,,Normal,,,,,,,,,,
+661949,Spiritforged - Champion Deck (Fiora) Display,Spiritforged Champion Deck Fiora Display,https://tcgplayer-cdn.tcgplayer.com/product/661949_200w.jpg,89,24519,https://cpt.tcgcsv.com/_Nj7,2026-02-13T05:10:19.82,1,91.33,98.83,118.58,92.22,,Normal,,,,,,,,,,
+661954,Spiritforged - Booster Pack,Spiritforged Booster Pack,https://tcgplayer-cdn.tcgplayer.com/product/661954_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Pj7,2026-02-13T05:10:19.82,1,6.0,8.72,555.0,6.75,,Normal,,,,,,,,,,
+663430,Trinity Force,Trinity Force,https://tcgplayer-cdn.tcgplayer.com/product/663430_200w.jpg,89,24519,https://cpt.tcgcsv.com/Dnk7,2026-02-13T05:10:19.82,1,0.09,0.38,99.0,0.32,,Foil,Rare,115/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>
+When I hold, score 1 point. +2 Might",4,0,0,Gear,Equipment,Body,
+663431,Spinning Axe,Spinning Axe,https://tcgplayer-cdn.tcgplayer.com/product/663431_200w.jpg,89,24519,https://cpt.tcgcsv.com/Fnk7,2026-02-13T05:10:19.82,1,0.32,2.53,89.99,0.95,,Foil,Epic,186/221,"[QUICK-DRAW] <em>(This has REACTION. When you play it, attach it to a unit you control.)</em>
+<br>
+[EQUIP 1 Rune] <em>(1 Rune: Attach this to a unit you control.)</em>
+<br>
+TEMPORARY <em>(If this is unattached, kill it at the start of its controller's Beginning Phase, before scoring.)</em>",2,1,0,Signature Gear,Draven;Equipment,Fury;Chaos,"<em>""Got axes, need victims.""<br>—Draven</em>"
+663432,Blade of the Ruined King,Blade of the Ruined King,https://tcgplayer-cdn.tcgplayer.com/product/663432_200w.jpg,89,24519,https://cpt.tcgcsv.com/Gnk7,2026-02-13T05:10:19.82,1,1.99,3.43,24.99,2.49,,Foil,Epic,178/221,"[EQUIP] — Order, Kill a friendly unit <em>(Pay the cost: Attach this to a unit you control.)</em>
+<br>
++4 Might",3,1,0,Gear,Equipment,Order,"<em>""You are not the hero of this tale.""<br>—Viego</em>"
+663433,Svellsongur,Svellsongur,https://tcgplayer-cdn.tcgplayer.com/product/663433_200w.jpg,89,24519,https://cpt.tcgcsv.com/Hnk7,2026-02-13T05:10:19.82,1,2.34,12.18,513.72,9.13,,Foil,Epic,059/221,"[EQUIP1, Calm]  <em>(1, Calm: Attach this to a unit you control.)</em>
+<br>
+As this is attached to a unit, copy that unit's text to this Equipment's effect text for as long as this is attached to it.
+<br>
+Might +0",3,1,0,Gear,Equipment,Calm,"<em>""Only the greatest Freljord heroes have weapons made of True Ice!"" — Nunu</em>"
+663434,Sterak's Gage,Steraks Gage,https://tcgplayer-cdn.tcgplayer.com/product/663434_200w.jpg,89,24519,https://cpt.tcgcsv.com/Jnk7,2026-02-13T05:10:19.82,1,0.2,0.59,20.0,0.55,,Foil,Rare,056/221,"[QUICK-DRAW] <em>(This has REACTION. When you play it, attach it to a unit you control.)</em>
+<br>
+[EQUIP Calm] <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+Might +3",3,2,0,Gear,Equipment,Calm,<em>Claws for concern.</em>
+663435,Guardian Angel,Guardian Angel,https://tcgplayer-cdn.tcgplayer.com/product/663435_200w.jpg,89,24519,https://cpt.tcgcsv.com/Knk7,2026-02-13T05:10:19.82,1,1.49,3.74,20.0,3.12,,Foil,Rare,051/221,"[EQUIP Calm] <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+If I would die, kill Guardian Angel instead. Heal me, Exhaust me, and recall me.
+<br>
+Might +1",2,0,0,Gear,Equipment,Calm,
+663436,Long Sword,Long Sword,https://tcgplayer-cdn.tcgplayer.com/product/663436_200w.jpg,89,24519,https://cpt.tcgcsv.com/Lnk7,2026-02-13T05:10:19.82,1,0.21,0.66,9999.0,0.54,,Foil,Rare,022/221,"[QUICK-DRAW] <em>(This has REACTION. When you play it, attach it to a unit you control.)</em>
+[EQUIP Fury] <em>(Fury: Attach this to a unit you control.)</em>
+<br>
+Might +2",2,1,0,Gear,Equipment,Fury,<em>Efforts to create the Longer Sword quickly ran into diminishing returns.</em>
+663437,Doran's Shield,Dorans Shield,https://tcgplayer-cdn.tcgplayer.com/product/663437_200w.jpg,89,24519,https://cpt.tcgcsv.com/Mnk7,2026-02-13T05:10:19.82,1,0.03,0.2,3.0,0.1,,Normal,Common,033/221,"[EQUIP Calm] <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+TANK <em>(I must be assigned combat damage first.)</em> +1 Might",1,0,0,Gear,Equipment,Calm,
+663437,Doran's Shield,Dorans Shield,https://tcgplayer-cdn.tcgplayer.com/product/663437_200w.jpg,89,24519,https://cpt.tcgcsv.com/Mnk7,2026-02-13T05:10:19.82,1,0.05,0.29,99.0,0.25,,Foil,Common,033/221,"[EQUIP Calm] <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+TANK <em>(I must be assigned combat damage first.)</em> +1 Might",1,0,0,Gear,Equipment,Calm,
+663438,"Sivir, Battle Mistress",Sivir Battle Mistress,https://tcgplayer-cdn.tcgplayer.com/product/663438_200w.jpg,89,24519,https://cpt.tcgcsv.com/Nnk7,2026-08-12T20:27:07.633,1,0.01,0.24,20.0,0.16,,Foil,Rare,203/221,"When you recycle a rune, you may exhaust me to play a Gold gear token exhausted.
+<br>
+When one or more enemy units die, ready me.",0,0,0,Legend,Sivir,Body;Chaos,
+663439,"Renata Glasc, Chem-Baroness",Renata Glasc Chem Baroness,https://tcgplayer-cdn.tcgplayer.com/product/663439_200w.jpg,89,24519,https://cpt.tcgcsv.com/Pnk7,2026-08-12T20:27:07.803,1,0.05,0.25,20.0,0.13,,Foil,Rare,201/221,"When you or an ally hold, you may exhaust me to play a Gold gear token exhausted.
+<br>
+While your score is within 3 points of the Victory Score, your Gold ADD an additional 1.",0,0,0,Legend,Renata Glasc,Mind;Order,
+663440,"Azir, Emperor of the Sands",Azir Emperor of the Sands,https://tcgplayer-cdn.tcgplayer.com/product/663440_200w.jpg,89,24519,https://cpt.tcgcsv.com/Qnk7,2026-08-12T20:27:08.073,1,0.07,0.25,20.0,0.25,,Foil,Rare,197/221,"Your Sand Soldiers have [WEAPONMASTER].
+<br>
+1, Exhaust: Play a 2 Might Sand Soldier unit token to your base. Use only if you've played an Equipment this turn.",0,0,0,Legend,Azir,Calm;Order,
+663441,"Irelia, Blade Dancer",Irelia Blade Dancer,https://tcgplayer-cdn.tcgplayer.com/product/663441_200w.jpg,89,24519,https://cpt.tcgcsv.com/Rnk7,2026-08-12T20:27:08.25,1,0.06,0.25,9999.0,0.17,,Foil,Rare,195/221,"When you choose a friendly unit, you may exhaust me and pay 1 Rune to ready it.
+<br>
+When you conquer, you may pay 1 to ready me.",0,0,0,Legend,Irelia,Calm;Chaos,
+663442,"Draven, Glorious Executioner",Draven Glorious Executioner,https://tcgplayer-cdn.tcgplayer.com/product/663442_200w.jpg,89,24519,https://cpt.tcgcsv.com/Snk7,2026-08-12T20:27:08.423,1,0.03,0.25,20.0,0.17,,Foil,Rare,185/221,"When you win a combat, draw 1. <em>(You win if only your units remain after combat.)</em>",0,0,0,Legend,Draven,Fury;Chaos,
+663443,Overzealous Fan,Overzealous Fan,https://tcgplayer-cdn.tcgplayer.com/product/663443_200w.jpg,89,24519,https://cpt.tcgcsv.com/Tnk7,2026-02-13T05:10:19.82,1,0.01,0.31,99.0,0.25,,Foil,Common,128/221,"When I defend, you may kill me to move an attacking unit to its base.",2,0,2,Unit,Noxus,Chaos,"<em>""Like Draven says... Hit 'em where it hurts!""</em>"
+663443,Overzealous Fan,Overzealous Fan,https://tcgplayer-cdn.tcgplayer.com/product/663443_200w.jpg,89,24519,https://cpt.tcgcsv.com/Tnk7,2026-02-13T05:10:19.82,1,0.03,0.2,6.0,0.07,,Normal,Common,128/221,"When I defend, you may kill me to move an attacking unit to its base.",2,0,2,Unit,Noxus,Chaos,"<em>""Like Draven says... Hit 'em where it hurts!""</em>"
+663444,"Lucian, Merciless",Lucian Merciless,https://tcgplayer-cdn.tcgplayer.com/product/663444_200w.jpg,89,24519,https://cpt.tcgcsv.com/Vnk7,2026-08-12T20:27:08.503,1,0.1,0.35,9999.0,0.29,,Foil,Rare,113/221,"[WEAPONMASTER] <em>(When you play me, you may [Equip] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>
+<br>
+The first time I conquer each turn, ready me.",3,0,3,Champion Unit,Demacia;Lucian;Sentinel,Body,"<em>""One of us finds peace. One of us walks away.""</e>"
+663445,"Draven, Vanquisher",Draven Vanquisher,https://tcgplayer-cdn.tcgplayer.com/product/663445_200w.jpg,89,24519,https://cpt.tcgcsv.com/Wnk7,2026-08-12T20:27:08.677,1,0.01,0.25,99.0,0.2,,Foil,Rare,020/221,"When I win a combat, play a Gold gear token exhausted.
+<br>
+When I attack or defend, you may pay Fury. If you do, give me +2 Might this turn.",4,0,4,Champion Unit,Noxus;Draven,Fury,"<em>""Man, I'm good.""</em>"
+663446,Feral Strength,Feral Strength,https://tcgplayer-cdn.tcgplayer.com/product/663446_200w.jpg,89,24519,https://cpt.tcgcsv.com/Xnk7,2026-02-13T05:10:19.82,1,0.02,0.25,99.0,0.16,,Foil,Common,034/221,"REACTION <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give a unit +2 Might this turn.",2,0,0,Spell,,Calm,
+663446,Feral Strength,Feral Strength,https://tcgplayer-cdn.tcgplayer.com/product/663446_200w.jpg,89,24519,https://cpt.tcgcsv.com/Xnk7,2026-02-13T05:10:19.82,1,0.01,0.19,5.88,0.06,,Normal,Common,034/221,"REACTION <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give a unit +2 Might this turn.",2,0,0,Spell,,Calm,
+664881,"Ahri, Inquisitive (Overnumbered)",Ahri Inquisitive Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664881_200w.jpg,89,24519,https://cpt.tcgcsv.com/FZk7,2026-08-12T20:27:08.787,1,488.99,613.55,2000.0,529.1,,Foil,Showcase,227/221,"When I attack or defend, give an enemy unit here -2 Might this turn, to a minimum of 1 Might.",3,1,3,Champion Unit,Ahri;Ionia,Mind,"<em>""Just remember...to follow the fox.""</em>"
+664882,"Irelia, Blade Dancer (Overnumbered)",Irelia Blade Dancer Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664882_200w.jpg,89,24519,https://cpt.tcgcsv.com/GZk7,2026-08-12T20:27:08.88,1,114.94,135.99,400.0,115.03,,Foil,Showcase,246/221,"When you choose a friendly unit, you may exhaust me and pay 1 Rune to ready it.
+<br>
+When you conquer, you may pay 1 to ready me.",0,0,0,Legend,Irelia,Calm;Chaos,
+664883,"Renata Glasc, Chem-Baroness (Overnumbered)",Renata Glasc Chem Baroness Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664883_200w.jpg,89,24519,https://cpt.tcgcsv.com/HZk7,2026-08-12T20:27:08.973,1,28.82,36.25,350.0,30.47,,Foil,Showcase,249/221,"When you or an ally hold, you may exhaust me to play a Gold gear token exhausted.
+While your score is within 3 points of the Victory Score, your Gold [ADD] an additional 1.",0,0,0,Legend,Renata Glasc,Mind;Order,
+664884,"Draven, Vanquisher (Alternate Art)",Draven Vanquisher Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/664884_200w.jpg,89,24519,https://cpt.tcgcsv.com/JZk7,2026-08-12T20:27:09.077,1,0.4,1.5,62.99,0.75,,Foil,Showcase,020a/221,"When I win a combat, play a Gold gear token exhausted.
+<br>
+When I attack or defend, you may pay Fury. If you do, give me +2 Might this turn.",4,0,4,Champion Unit,Noxus;Draven,Fury,"<em>""Man, I'm good.""</em>"
+664885,"Irelia, Fervent",Irelia Fervent,https://tcgplayer-cdn.tcgplayer.com/product/664885_200w.jpg,89,24519,https://cpt.tcgcsv.com/KZk7,2026-08-12T20:27:09.193,1,33.47,36.99,507.44,32.92,,Foil,Epic,057/221,"DEFLECT <em>(Opponents must pay Rune to choose me with a spell or ability)</em>
+<br>When you choose or ready me, give me +1 Might this turn.",5,0,4,Champion Unit,Ionia;Irelia,Calm,"<em>""Do we want to be safe, or free? The choice is ours.""</em>"
+664886,"Irelia, Fervent (Alternate Art)",Irelia Fervent Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/664886_200w.jpg,89,24519,https://cpt.tcgcsv.com/LZk7,2026-08-12T20:27:09.307,1,35.95,45.7,50.0,35.32,,Foil,Showcase,057a/221,"DEFLECT <em>(Opponents must pay Rune to choose me with a spell or ability)</em>
+<br>When you choose or ready me, give me +1 Might this turn.",5,0,4,Champion Unit,Noxus;Draven,Calm,"<em>""Do we want to be safe, or free? The choice is ours.""</em>"
+664887,Doran's Blade,Dorans Blade,https://tcgplayer-cdn.tcgplayer.com/product/664887_200w.jpg,89,24519,https://cpt.tcgcsv.com/MZk7,2026-02-13T05:10:19.82,1,0.01,0.2,3.0,0.09,,Normal,Common,095/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>+2 Might",2,0,2,Gear,Equipment,,"<em>""I guess I could...throw it at someone<br>—Miss Fortune""</em>"
+664887,Doran's Blade,Dorans Blade,https://tcgplayer-cdn.tcgplayer.com/product/664887_200w.jpg,89,24519,https://cpt.tcgcsv.com/MZk7,2026-02-13T05:10:19.82,1,0.05,0.25,4.99,0.25,,Foil,Common,095/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>+2 Might",2,0,2,Gear,Equipment,,"<em>""I guess I could...throw it at someone<br>—Miss Fortune""</em>"
+664888,Here to Help,Here to Help,https://tcgplayer-cdn.tcgplayer.com/product/664888_200w.jpg,89,24519,https://cpt.tcgcsv.com/NZk7,2026-02-13T05:10:19.82,1,0.1,0.3,99.0,0.24,,Foil,Rare,111/221,"[HIDDEN] <em>(Hide now for Rune to react with later for 0.)</em>
+<br>[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>You may play a unit from hand to a battlefield you control, reducing its cost by 3.",2,1,0,Spell,,Body,
+664889,"Lucian, Merciless (Alternate Art)",Lucian Merciless Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/664889_200w.jpg,89,24519,https://cpt.tcgcsv.com/PZk7,2026-08-12T20:27:09.367,1,1.48,4.1,29.99,2.39,,Foil,Showcase,113a/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>
+<br>
+The first time I conquer each turn, ready me.",3,0,3,Champion Unit,Demacia;Lucian;Sentinel,Body,"<em>""One of us finds peace. One of us walks away.""</e>"
+664890,Doran's Ring,Dorans Ring,https://tcgplayer-cdn.tcgplayer.com/product/664890_200w.jpg,89,24519,https://cpt.tcgcsv.com/QZk7,2026-02-13T05:10:19.82,1,0.01,0.18,3.79,0.07,,Normal,Common,124/221,"[EQUIP Chaos] <em>(Chaos: Attach this to a unit you control.)</em>
+<br>When I conquer, discard 1, then draw 1. +1 Might",1,0,1,Gear,Equipment,Chaos,
+664890,Doran's Ring,Dorans Ring,https://tcgplayer-cdn.tcgplayer.com/product/664890_200w.jpg,89,24519,https://cpt.tcgcsv.com/QZk7,2026-02-13T05:10:19.82,1,0.01,0.25,4.99,0.23,,Foil,Common,124/221,"[EQUIP Chaos] <em>(Chaos: Attach this to a unit you control.)</em>
+<br>When I conquer, discard 1, then draw 1. +1 Might",1,0,1,Gear,Equipment,Chaos,
+664891,"Irelia, Graceful",Irelia Graceful,https://tcgplayer-cdn.tcgplayer.com/product/664891_200w.jpg,89,24519,https://cpt.tcgcsv.com/RZk7,2026-08-12T20:27:09.447,1,0.01,0.25,99.0,0.15,,Foil,Rare,141/221,Your spells that choose me cost 1 or Rune less.,4,1,4,Champion Unit,Ionia;Irelia,Chaos,"<em>""None can do what I do; so I will do it.""</em>"
+664892,"Irelia, Graceful (Alternate Art)",Irelia Graceful Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/664892_200w.jpg,89,24519,https://cpt.tcgcsv.com/SZk7,2026-08-12T20:27:09.567,1,0.89,1.31,39.99,1.12,,Foil,Showcase,141a/221,Your spells that choose me cost 1 or Rune less.,4,1,4,Champion Unit,Irelia,Chaos,"<em>""None can do what I do; so I will do it.""</em>"
+664913,"Ahri, Inquisitive (Signature)",Ahri Inquisitive Signature,https://tcgplayer-cdn.tcgplayer.com/product/664913_200w.jpg,89,24519,https://cpt.tcgcsv.com/h-k7,2026-08-12T20:27:09.697,1,4700.0,4999.95,20000.0,5708.2,,Foil,Showcase,227*/221,"When I attack or defend, give an enemy unit here -2 Might this turn, to a minimum of 1 Might.",3,1,3,Champion Unit,Ahri;Ionia,Mind,"<em>""Just remember...to follow the fox.""</em>"
+664915,"Rumble, Mechanized Menace",Rumble Mechanized Menace,https://tcgplayer-cdn.tcgplayer.com/product/664915_200w.jpg,89,24519,https://cpt.tcgcsv.com/k-k7,2026-08-12T20:27:09.837,1,0.01,0.25,20.0,0.12,,Foil,Rare,181/221,Your Mechs have [SHIELD]. <em>+1 Might while they're defenders.)</em>,0,0,0,Legend,Rumble,Fury;Mind,
+664918,Danger Zone,Danger Zone,https://tcgplayer-cdn.tcgplayer.com/product/664918_200w.jpg,89,24519,https://cpt.tcgcsv.com/n-k7,2026-02-13T05:10:19.82,1,0.09,0.5,9.99,0.38,,Foil,Epic,182/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>[REPEAT] 1 Rune <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>Give your Mechs +1 Might this turn",1,1,0,Signature Spell,Rumble,Fury;Mind,
+664920,"Lucian, Purifier",Lucian Purifier,https://tcgplayer-cdn.tcgplayer.com/product/664920_200w.jpg,89,24519,https://cpt.tcgcsv.com/q-k7,2026-08-12T20:27:09.993,1,0.01,0.25,20.0,0.13,,Foil,Rare,183/221,Your Equipment each give [ASSAULT]. <em>(+1 Might while equipped unit is an attacker.)</em>,0,0,0,Legend,Lucian,Fury;Body,
+664921,Relentless Pursuit,Relentless Pursuit,https://tcgplayer-cdn.tcgplayer.com/product/664921_200w.jpg,89,24519,https://cpt.tcgcsv.com/r-k7,2026-02-13T05:10:19.82,1,0.39,1.41,34.99,0.86,,Foil,Epic,184/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Move a friendly unit. You may attach an Equipment with the same controller to it. This turn, that unit has ""When I conquer, you may move me to my base.""",2,1,0,Signature Spell,Lucian,Fury;Body,
+664922,"Rek'sai, Void Burrower",Reksai Void Burrower,https://tcgplayer-cdn.tcgplayer.com/product/664922_200w.jpg,89,24519,https://cpt.tcgcsv.com/s-k7,2026-08-12T20:27:10.107,1,0.05,0.25,20.0,0.14,,Foil,Rare,187/221,"When you conquer, you may exhaust me to reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest.",0,0,0,Legend,Rek'Sai,Fury;Order,
+664923,Void Rush,Void Rush,https://tcgplayer-cdn.tcgplayer.com/product/664923_200w.jpg,89,24519,https://cpt.tcgcsv.com/t-k7,2026-02-13T05:10:19.82,1,2.4,5.0,30.0,2.54,,Foil,Epic,188/221,"Reveal the top 2 cards of your Main Deck. You may play one of them, reducing its cost by 2. Draw any you did not play this way.",2,1,0,Signature Spell,Rek'Sai,Fury;Order,
+664924,"Ornn, Fire Below the Mountain",Ornn Fire Below the Mountain,https://tcgplayer-cdn.tcgplayer.com/product/664924_200w.jpg,89,24519,https://cpt.tcgcsv.com/v-k7,2026-08-12T20:27:10.187,1,0.01,0.25,20.0,0.19,,Foil,Rare,189/221,Exhaust: [REACTION] ‚Äî [ADD] Rune. Use only to play gear or use gear abilities. <em>(Abilities that add resources can't be reacted to.)</em>,2,1,0,Legend,Ornn,Calm;Mind,
+664925,"Jax, Grandmaster At Arms",Jax Grandmaster At Arms,https://tcgplayer-cdn.tcgplayer.com/product/664925_200w.jpg,89,24519,https://cpt.tcgcsv.com/w-k7,2026-08-12T20:27:10.263,1,0.01,0.25,99.0,0.15,,Foil,Rare,193/221,"1, Exhaust: Attach a detached Equipment you control to a unit you control.
+<br>Exhaust: Attach an attached Equipment you control to a unit you control.",0,0,0,Legend,Jax,Calm;Body,
+664926,Defiant Dance,Defiant Dance,https://tcgplayer-cdn.tcgplayer.com/product/664926_200w.jpg,89,24519,https://cpt.tcgcsv.com/x-k7,2026-02-13T05:10:19.82,1,10.0,18.86,84.95,12.08,,Foil,Epic,196/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Give a unit +2 Might this turn and another unit -2 Might this turn.",1,1,0,Signature Spell,Irelia,Calm;Chaos,"<em>""I am both the tranquil sea and the tempst.""<br>—Irelia</em>"
+664927,"Ezreal, Prodigal Explorer",Ezreal Prodigal Explorer,https://tcgplayer-cdn.tcgplayer.com/product/664927_200w.jpg,89,24519,https://cpt.tcgcsv.com/z-k7,2026-08-12T20:27:10.36,1,0.01,0.25,49.0,0.1,,Foil,Rare,199/221,Exhaust: [REACTION] ‚Äî Draw 1. Use only if you've chosen enemy units and/or gear twice this turn with spells or unit abilities.,0,0,0,Legend,Ezreal,Mind;Chaos,
+664928,"Fiora, Grand Duelist",Fiora Grand Duelist,https://tcgplayer-cdn.tcgplayer.com/product/664928_200w.jpg,89,24519,https://cpt.tcgcsv.com/B-k7,2026-08-12T20:27:10.453,1,0.01,0.25,9999.0,0.17,,Foil,Rare,205/221,"When one of your units becomes [MIGHTY], you may exhaust me to channel 1 rune exhausted. <em>(A unit is Mighty while it has 5+ Might.)</em>",0,0,0,Legend,Fiora,Body;Order,
+664929,"Irelia, Fervent (Overnumbered)",Irelia Fervent Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664929_200w.jpg,89,24519,https://cpt.tcgcsv.com/C-k7,2026-08-12T20:27:10.563,1,250.0,365.99,599.99,211.9,,Foil,Showcase,225/221,"DEFLECT <em>(Opponents must pay Rune to choose me with a spell or ability)</em>
+<br>When you choose or ready me, give me +1 Might this turn.",5,0,4,Champion Unit,Ionia;Irelia,Calm,"<em>""Everyone has purpose.""</em>"
+664930,"Irelia, Fervent (Signature)",Irelia Fervent Signature,https://tcgplayer-cdn.tcgplayer.com/product/664930_200w.jpg,89,24519,https://cpt.tcgcsv.com/D-k7,2026-08-12T20:27:10.657,1,1291.01,1399.98,2650.0,1776.8,,Foil,Showcase,225*/221,"DEFLECT <em>(Opponents must pay Rune to choose me with a spell or ability)</em>
+<br>When you choose or ready me, give me +1 Might this turn.",5,0,4,Champion Unit,Ionia;Irelia,Calm,"<em>""Everyone has purpose.""</em>"
+664931,Seal of Discord (Overnumbered),Seal of Discord Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664931_200w.jpg,89,24519,https://cpt.tcgcsv.com/F-k7,2026-02-13T05:10:19.82,1,60.0,74.6,10000.0,70.63,,Foil,Showcase,234/221,Exhaust: REACTION - ADD chaos. <em>(Abilities that add resources can't be reacted to.)</em>,0,1,0,Gear,,Chaos,
+664932,"Rumble, Mechanized Menace (Overnumbered)",Rumble Mechanized Menace Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664932_200w.jpg,89,24519,https://cpt.tcgcsv.com/G-k7,2026-08-12T20:27:10.767,1,30.0,37.81,350.0,33.34,,Foil,Showcase,240/221,Your Mechs have [SHIELD]. <em>+1 Might while they're defenders.)</em>,0,0,0,Legend,Rumble,Fury;Mind,
+664933,"Ornn, Fire Below the Mountain (Overnumbered)",Ornn Fire Below the Mountain Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664933_200w.jpg,89,24519,https://cpt.tcgcsv.com/H-k7,2026-08-12T20:27:10.86,1,68.0,82.5,224.98,70.49,,Foil,Showcase,244/221,Exhaust: [REACTION] ‚Äî [ADD] Rune. Use only to play gear or use gear abilities. <em>(Abilities that add resources can't be reacted to.)</em>,2,1,0,Legend,Ornn,Calm;Mind,
+664934,Plundering Poro,Plundering Poro,https://tcgplayer-cdn.tcgplayer.com/product/664934_200w.jpg,89,24519,https://cpt.tcgcsv.com/J-k7,2026-02-13T05:10:19.82,1,0.1,0.58,420.69,0.55,,Foil,Common,069/221,"When I conquer, play a Gold gear token exhausted.",2,0,2,Unit,Bilgewater;Pirate;Poro,Mind,<em>Piracy is the universal language.</em>
+664934,Plundering Poro,Plundering Poro,https://tcgplayer-cdn.tcgplayer.com/product/664934_200w.jpg,89,24519,https://cpt.tcgcsv.com/J-k7,2026-02-13T05:10:19.82,1,0.05,0.2,99.0,0.14,,Normal,Common,069/221,"When I conquer, play a Gold gear token exhausted.",2,0,2,Unit,Bilgewater;Pirate;Poro,Mind,<em>Piracy is the universal language.</em>
+664937,"Vayne, Hunter (Overnumbered)",Vayne Hunter Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664937_200w.jpg,89,24519,https://cpt.tcgcsv.com/M-k7,2026-08-12T20:27:10.94,1,125.0,162.0,469.69,141.64,,Foil,Showcase,223/221,"ASSAULT 3 <em>(+3 Might while I'm an attacker.)</em><br><br>
+If an opponent controls a battlefield, I enter ready.<br><br>
+When I conquer, you may pay 1 to return me to my owner's hand.",4,1,2,Champion Unit,Demacia;Vayne,Fury,"<em>""On wings of night.""</em>"
+664938,"Vayne, Hunter (Signature)",Vayne Hunter Signature,https://tcgplayer-cdn.tcgplayer.com/product/664938_200w.jpg,89,24519,https://cpt.tcgcsv.com/N-k7,2026-08-12T20:27:11.047,1,1290.0,1500.0,2700.0,1334.54,,Foil,Showcase,223*/221,"ASSAULT 3 <em>(+3 Might while I'm an attacker.)</em><br><br>
+If an opponent controls a battlefield, I enter ready.<br><br>
+When I conquer, you may pay 1 to return me to my owner's hand.",4,1,2,Champion Unit,Demacia;Vayne,Fury,"<em>""On wings of night.""</em>"
+664940,"Sett, Brawler (Overnumbered)",Sett Brawler Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664940_200w.jpg,89,24519,https://cpt.tcgcsv.com/Q-k7,2026-08-12T20:27:11.13,1,44.36,52.35,350.0,47.01,,Foil,Showcase,232/221,"When I'm played and when I conquer, buff me. <em>(If I don't have a buff, I get a +1 Might buff.)</em><br><br>
+Spend my buff: Give me +4 Might this turn.",5,1,4,Champion Unit,Ionia;Sett,Body,"<em>""Kings or beggars‚Äîall the same to me.""</em>"
+664941,"Sett, Brawler (Signature)",Sett Brawler Signature,https://tcgplayer-cdn.tcgplayer.com/product/664941_200w.jpg,89,24519,https://cpt.tcgcsv.com/R-k7,2026-08-12T20:27:11.217,1,443.96,515.0,824.99,497.65,,Foil,Showcase,232*/221,"When I'm played and when I conquer, buff me. <em>(If I don't have a buff, I get a +1 Might buff.)</em><br><br>
+Spend my buff: Give me +4 Might this turn.",5,1,4,Champion Unit,Ionia;Sett,Body,"<em>""Kings or beggars‚Äîall the same to me.""</em>"
+664942,Seal of Focus (Overnumbered),Seal of Focus Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664942_200w.jpg,89,24519,https://cpt.tcgcsv.com/S-k7,2026-02-13T05:10:19.82,1,42.18,60.49,200.0,42.19,,Foil,Showcase,226/221,Exhaust: REACTION - ADD calm. <em>(Abilities that add resources can't be reacted to.)</em>,0,1,0,Gear,,Calm,
+664944,Seal of Strength (Overnumbered),Seal of Strength Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/664944_200w.jpg,89,24519,https://cpt.tcgcsv.com/V-k7,2026-02-13T05:10:19.82,1,24.0,31.1,250.0,26.19,,Foil,Showcase,231/221,Exhaust: REACTION - ADD body. <em>(Abilities that add resources can't be reacted to.)</em>,0,1,0,Gear,,Body,
+664945,Treasure Hunter,Treasure Hunter,https://tcgplayer-cdn.tcgplayer.com/product/664945_200w.jpg,89,24519,https://cpt.tcgcsv.com/W-k7,2026-02-13T05:10:19.82,1,0.04,0.2,99.0,0.15,,Normal,Common,130/221,"When I move, play a Gold gear token exhausted.",2,,1,Unit,Shurima,Chaos,"<em>""I'm sure they won't miss it.""</em>"
+664945,Treasure Hunter,Treasure Hunter,https://tcgplayer-cdn.tcgplayer.com/product/664945_200w.jpg,89,24519,https://cpt.tcgcsv.com/W-k7,2026-02-13T05:10:19.82,1,0.05,0.35,99.0,0.34,,Foil,Common,130/221,"When I move, play a Gold gear token exhausted.",2,,1,Unit,Shurima,Chaos,"<em>""I'm sure they won't miss it.""</em>"
+664946,Honest Broker,Honest Broker,https://tcgplayer-cdn.tcgplayer.com/product/664946_200w.jpg,89,24519,https://cpt.tcgcsv.com/X-k7,2026-02-13T05:10:19.82,1,0.15,0.45,3.0,0.44,,Foil,Common,155/221,"[DEATHKNELL] — Play a gold gear token exhausted. <em>(When I die, get the effect.)</em>",2,,2,Unit,Ionia,Order,"<em>Among criminals, gangsters, and thieves, she trades in the most valuable currency: trust.</em>"
+664946,Honest Broker,Honest Broker,https://tcgplayer-cdn.tcgplayer.com/product/664946_200w.jpg,89,24519,https://cpt.tcgcsv.com/X-k7,2026-02-13T05:10:19.82,1,0.07,0.25,99.0,0.14,,Normal,Common,155/221,"[DEATHKNELL] — Play a gold gear token exhausted. <em>(When I die, get the effect.)</em>",2,,2,Unit,Ionia,Order,"<em>Among criminals, gangsters, and thieves, she trades in the most valuable currency: trust.</em>"
+664948,Kato the Arm,Kato the Arm,https://tcgplayer-cdn.tcgplayer.com/product/664948_200w.jpg,89,24519,https://cpt.tcgcsv.com/--k7,2026-02-13T05:10:19.82,1,0.02,0.24,99.0,0.18,,Foil,Rare,112/221,"[DEFLECT] <em>(Opponents must pay Rune to choose me with a spell or ability.)</em>
+<br>When I move to a battlefield, give a friendly unit my keywords and +Might equal to my Might this turn.",4,1,3,Unit,Noxus,Body,"<em>""Let's give ""em a good show!.""</em>"
+664950,Unsung Hero,Unsung Hero,https://tcgplayer-cdn.tcgplayer.com/product/664950_200w.jpg,89,24519,https://cpt.tcgcsv.com/0_k7,2026-02-13T05:10:19.82,1,0.14,0.33,6.0,0.29,,Foil,Uncommon,167/221,"[DEATHKNELL] — If I was [MIGHTY], draw 2. <em>(When I die, get the effect. I'm Mighty while I have 5+ Might.)</em>",2,0,2,Unit,Demacia;Elite,Order,<em>She gave everything she had for the cause—even her legacy.</em>
+664950,Unsung Hero,Unsung Hero,https://tcgplayer-cdn.tcgplayer.com/product/664950_200w.jpg,89,24519,https://cpt.tcgcsv.com/0_k7,2026-02-13T05:10:19.82,1,0.01,0.23,3.0,0.15,,Normal,Uncommon,167/221,"[DEATHKNELL] — If I was [MIGHTY], draw 2. <em>(When I die, get the effect. I'm Mighty while I have 5+ Might.)</em>",2,0,2,Unit,Demacia;Elite,Order,<em>She gave everything she had for the cause—even her legacy.</em>
+664951,Veteran Poro,Veteran Poro,https://tcgplayer-cdn.tcgplayer.com/product/664951_200w.jpg,89,24519,https://cpt.tcgcsv.com/2_k7,2026-02-13T05:10:19.82,1,0.01,0.15,15.0,0.09,,Normal,Common,099/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for Rune less, even if it's already attached.)",2,0,2,Unit,Freljord;Poro,Body,"<em>Train hard, little poro, and one day you will be strong.""<br>—Braum</em>"
+664951,Veteran Poro,Veteran Poro,https://tcgplayer-cdn.tcgplayer.com/product/664951_200w.jpg,89,24519,https://cpt.tcgcsv.com/2_k7,2026-02-13T05:10:19.82,1,0.01,0.25,420.69,0.25,,Foil,Common,099/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for Rune less, even if it's already attached.)",2,0,2,Unit,Freljord;Poro,Body,"<em>Train hard, little poro, and one day you will be strong.""<br>—Braum</em>"
+664952,Dauntless Vanguard,Dauntless Vanguard,https://tcgplayer-cdn.tcgplayer.com/product/664952_200w.jpg,89,24519,https://cpt.tcgcsv.com/3_k7,2026-02-13T05:10:19.82,1,0.01,0.25,49.0,0.14,,Foil,Common,093/221,You may play me to an occupied enemy battlefield.,4,0,4,Unit,Demacia;Elite,Body,"<em>When the Demacian Elite receive an order, their commander considers the mission complete.</em>"
+664952,Dauntless Vanguard,Dauntless Vanguard,https://tcgplayer-cdn.tcgplayer.com/product/664952_200w.jpg,89,24519,https://cpt.tcgcsv.com/3_k7,2026-02-13T05:10:19.82,1,0.01,0.16,3.0,0.04,,Normal,Common,093/221,You may play me to an occupied enemy battlefield.,4,0,4,Unit,Demacia;Elite,Body,"<em>When the Demacian Elite receive an order, their commander considers the mission complete.</em>"
+664953,Buhru Captain,Buhru Captain,https://tcgplayer-cdn.tcgplayer.com/product/664953_200w.jpg,89,24519,https://cpt.tcgcsv.com/5_k7,2026-02-13T05:10:19.82,1,0.02,0.25,99.0,0.16,,Foil,Common,091/221,"When you play me, you may draw 1 or buff me. <em>(To buff a unit, give it a +1 Might buff if it doesn't already have one.)</em>",3,1,3,Unit,Bilgewater,Body,"<em>""The Buhru knew these waters long before the flotsam of Bilgewater washed up on our shores. We know them still.""</em>"
+664953,Buhru Captain,Buhru Captain,https://tcgplayer-cdn.tcgplayer.com/product/664953_200w.jpg,89,24519,https://cpt.tcgcsv.com/5_k7,2026-02-13T05:10:19.82,1,0.01,0.16,3.0,0.05,,Normal,Common,091/221,"When you play me, you may draw 1 or buff me. <em>(To buff a unit, give it a +1 Might buff if it doesn't already have one.)</em>",3,1,3,Unit,Bilgewater,Body,"<em>""The Buhru knew these waters long before the flotsam of Bilgewater washed up on our shores. We know them still.""</em>"
+664956,Jaull-Fish,Jaull Fish,https://tcgplayer-cdn.tcgplayer.com/product/664956_200w.jpg,89,24519,https://cpt.tcgcsv.com/8_k7,2026-02-13T05:10:19.82,1,0.01,0.2,4.0,0.07,,Normal,Uncommon,103/221,"[ACCELERATE] <em>(You may pay 1 Body as an additional cost to have me enter ready.)</em>
+<br>I cost 2 less for each of your [MIGHTY] units.<em> A unit is Mighty while it has 5+ Might.)</em>",7,2,6,Unit,Bilgewater,Body,<em>It's not hungry. It's not territorial. It just really hates boats.</em>
+664956,Jaull-Fish,Jaull Fish,https://tcgplayer-cdn.tcgplayer.com/product/664956_200w.jpg,89,24519,https://cpt.tcgcsv.com/8_k7,2026-02-13T05:10:19.82,1,0.05,0.25,6.0,0.19,,Foil,Uncommon,103/221,"[ACCELERATE] <em>(You may pay 1 Body as an additional cost to have me enter ready.)</em>
+<br>I cost 2 less for each of your [MIGHTY] units.<em> A unit is Mighty while it has 5+ Might.)</em>",7,2,6,Unit,Bilgewater,Body,<em>It's not hungry. It's not territorial. It just really hates boats.</em>
+664961,Called Shot,Called Shot,https://tcgplayer-cdn.tcgplayer.com/product/664961_200w.jpg,89,24519,https://cpt.tcgcsv.com/f_k7,2026-02-13T05:10:19.82,1,0.01,0.2,4.99,0.09,,Normal,Common,122/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>[REPEAT Chaos] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>Look at the top 2 cards of your Main Deck. Draw one and recycle the other.",0,1,0,Spell,,Chaos,
+664961,Called Shot,Called Shot,https://tcgplayer-cdn.tcgplayer.com/product/664961_200w.jpg,89,24519,https://cpt.tcgcsv.com/f_k7,2026-02-13T05:10:19.82,1,0.01,0.35,99.0,0.27,,Foil,Common,122/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>[REPEAT Chaos] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>Look at the top 2 cards of your Main Deck. Draw one and recycle the other.",0,1,0,Spell,,Chaos,
+664963,World Atlas,World Atlas,https://tcgplayer-cdn.tcgplayer.com/product/664963_200w.jpg,89,24519,https://cpt.tcgcsv.com/h_k7,2026-02-13T05:10:19.82,1,0.03,0.25,20.0,0.22,,Foil,Rare,086/221,"[EQUIP Mind] <em>(Mind: Attach this to a unit you control.)</em>
+<br>When I hold, play two Gold gear tokens exhausted. +2 Might",0,1,0,Gear,Equipment,Mind,
+664966,Altar of Memories,Altar of Memories,https://tcgplayer-cdn.tcgplayer.com/product/664966_200w.jpg,89,24519,https://cpt.tcgcsv.com/l_k7,2026-02-13T05:10:19.82,1,0.01,0.25,9.99,0.17,,Foil,Rare,169/221,"When a friendly unit dies, you may exhaust me to draw 1, then put a card from your hand on the top or bottom of your Main Deck.",2,0,0,Gear,,Order,"<em>""The spider demands sacrifice.""<br>—Elise</em>"
+664969,Warmog's Armor,Warmogs Armor,https://tcgplayer-cdn.tcgplayer.com/product/664969_200w.jpg,89,24519,https://cpt.tcgcsv.com/p_k7,2026-02-13T05:10:19.82,1,0.08,0.3,99.0,0.25,,Foil,Uncommon,108/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>When I conquer, buff me. <em>(If I don't have a buff, I get a +1 Might buff.)</em>+1 Might",1,0,0,Gear,,Body,
+664969,Warmog's Armor,Warmogs Armor,https://tcgplayer-cdn.tcgplayer.com/product/664969_200w.jpg,89,24519,https://cpt.tcgcsv.com/p_k7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.1,,Normal,Uncommon,108/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>When I conquer, buff me. <em>(If I don't have a buff, I get a +1 Might buff.)</em>+1 Might",1,0,0,Gear,,Body,
+664970,B.F. Sword,BF Sword,https://tcgplayer-cdn.tcgplayer.com/product/664970_200w.jpg,89,24519,https://cpt.tcgcsv.com/q_k7,2026-02-13T05:10:19.82,1,0.1,0.37,99.0,0.27,,Normal,Uncommon,161/221,"[EQUIP Order] <em>(Order: Attach this to a unit you control.)</em>
+<br>+3 Might",4,0,0,Gear,Equipment,Order,<em>It certainly is big.</em>
+664970,B.F. Sword,BF Sword,https://tcgplayer-cdn.tcgplayer.com/product/664970_200w.jpg,89,24519,https://cpt.tcgcsv.com/q_k7,2026-02-13T05:10:19.82,1,0.6,1.35,9.99,1.02,,Foil,Uncommon,161/221,"[EQUIP Order] <em>(Order: Attach this to a unit you control.)</em>
+<br>+3 Might",4,0,0,Gear,Equipment,Order,<em>It certainly is big.</em>
+664972,"Yone, Blademaster",Yone Blademaster,https://tcgplayer-cdn.tcgplayer.com/product/664972_200w.jpg,89,24519,https://cpt.tcgcsv.com/s_k7,2026-08-12T20:27:11.32,1,0.01,0.25,20.0,0.14,,Foil,Rare,116/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for Rune less, even if it's already attached.)</em>
+<br>When I conquer an open battlefield, deal damage equal to my Might to an enemy unit in a base.",5,1,5,Champion Unit,Ionia;Yone;Demon,Body,
+665009,Bellows Breath,Bellows Breath,https://tcgplayer-cdn.tcgplayer.com/product/665009_200w.jpg,89,24519,https://cpt.tcgcsv.com/c0l7,2026-02-13T05:10:19.82,1,3.25,5.0,20.0,3.7,,Foil,Rare,080/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+[REPEAT 1, Mind]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Deal 1 to up to three units at the same location.",1,1,,Spell,,Mind,"<em>""My work speaks in the roar of flame and the ringing of steel.""—Ornn</em>"
+665011,"Jax, Unrelenting",Jax Unrelenting,https://tcgplayer-cdn.tcgplayer.com/product/665011_200w.jpg,89,24519,https://cpt.tcgcsv.com/f0l7,2026-08-12T20:27:11.43,1,0.2,0.99,29.99,0.57,,Foil,Epic,119/221,"[WEAPONMASTER] <em>(When you play me, you may [Equip] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>
+<br>
+When you attach an Equipment to me, you may pay 1 to draw 1.",4,1,3,Champion Unit,Jax;Icathia,Body,
+665012,Piercing Light,Piercing Light,https://tcgplayer-cdn.tcgplayer.com/product/665012_200w.jpg,89,24519,https://cpt.tcgcsv.com/g0l7,2026-02-13T05:10:19.82,1,0.07,0.35,99.0,0.27,,Foil,Rare,023/221,"[REPEAT 2, Fury]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Deal 2 to a unit at a battlefield, then deal 2 to up to one other unit.",2,1,,Spell,,Fury,"<em>""I got two good reasons for your to turn back.""—Lucian</em>"
+665013,"Rell, Magnetic",Rell Magnetic,https://tcgplayer-cdn.tcgplayer.com/product/665013_200w.jpg,89,24519,https://cpt.tcgcsv.com/h0l7,2026-08-12T20:27:11.553,1,0.02,0.25,99.0,0.23,,Foil,Rare,024/221,"[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+When I attack, you may play an Equipment with Energy cost no more than 2, ignoring its cost, and attach it to me.",4,4,,Champion Unit,Noxus,Fury,"<em>""Bones shatter and people lie, but I can always count on iron.""</em>"
+665014,Premonition,Premonition,https://tcgplayer-cdn.tcgplayer.com/product/665014_200w.jpg,89,24519,https://cpt.tcgcsv.com/j0l7,2026-02-13T05:10:19.82,1,1.0,3.49,39.99,2.09,,Foil,Epic,087/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+Draw 3.",2,3,,Spell,,Mind,"<em>Wisdom through power, power through wisdom.</em>"
+665015,Strike Down,Strike Down,https://tcgplayer-cdn.tcgplayer.com/product/665015_200w.jpg,89,24519,https://cpt.tcgcsv.com/k0l7,2026-02-13T05:10:19.82,1,0.01,0.19,4.0,0.06,,Normal,Uncommon,107/221,Choose an equipped friendly unit. It deals damage equal to its Might to an enemy unit. Then detach an Equipment from it.,3,1,,Spell,,Body,"<em>""Is that all it takes?""</em>"
+665015,Strike Down,Strike Down,https://tcgplayer-cdn.tcgplayer.com/product/665015_200w.jpg,89,24519,https://cpt.tcgcsv.com/k0l7,2026-02-13T05:10:19.82,1,0.08,0.28,99.0,0.23,,Foil,Uncommon,107/221,Choose an equipped friendly unit. It deals damage equal to its Might to an enemy unit. Then detach an Equipment from it.,3,1,,Spell,,Body,"<em>""Is that all it takes?""</em>"
+665016,"Jax, Unrelenting (Alternate Art)",Jax Unrelenting Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/665016_200w.jpg,89,24519,https://cpt.tcgcsv.com/l0l7,2026-08-12T20:27:11.64,1,0.3,1.12,49.99,0.77,,Foil,Showcase,119a/221,"[WEAPONMASTER] <em>(When you play me, you may [Equip] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>
+<br>
+When you attach an Equipment to me, you may pay 1 to draw 1.",4,1,3,Champion Unit,Jax;Icathia,Body,
+665017,Loyal Pup,Loyal Pup,https://tcgplayer-cdn.tcgplayer.com/product/665017_200w.jpg,89,24519,https://cpt.tcgcsv.com/m0l7,2026-02-13T05:10:19.82,1,0.01,0.17,15.0,0.08,,Normal,Common,126/221,"When you defend at a battlefield, you may move me there.",3,,3,Unit,Bandle City;Dog,Chaos,"<em>""Arf!""</em>"
+665017,Loyal Pup,Loyal Pup,https://tcgplayer-cdn.tcgplayer.com/product/665017_200w.jpg,89,24519,https://cpt.tcgcsv.com/m0l7,2026-02-13T05:10:19.82,1,0.01,0.25,18.74,0.2,,Foil,Common,126/221,"When you defend at a battlefield, you may move me there.",3,,3,Unit,Bandle City;Dog,Chaos,"<em>""Arf!""</em>"
+665019,Boots of Swiftness,Boots of Swiftness,https://tcgplayer-cdn.tcgplayer.com/product/665019_200w.jpg,89,24519,https://cpt.tcgcsv.com/p0l7,2026-02-13T05:10:19.82,1,0.41,0.88,7.0,0.83,,Normal,Uncommon,133/221,"[EQUIP Chaos]  <em>(Chaos: Attach this to a unit you control.)</em>
+<br>
+[GANKING] <em>(I can move from battlefield to battlefield)</em>",3,,2,Gear,Equipment,Chaos,
+665019,Boots of Swiftness,Boots of Swiftness,https://tcgplayer-cdn.tcgplayer.com/product/665019_200w.jpg,89,24519,https://cpt.tcgcsv.com/p0l7,2026-02-13T05:10:19.82,1,4.15,5.45,19.99,4.19,,Foil,Uncommon,133/221,"[EQUIP Chaos]  <em>(Chaos: Attach this to a unit you control.)</em>
+<br>
+[GANKING] <em>(I can move from battlefield to battlefield)</em>",3,,2,Gear,Equipment,Chaos,
+665020,Windsinger,Windsinger,https://tcgplayer-cdn.tcgplayer.com/product/665020_200w.jpg,89,24519,https://cpt.tcgcsv.com/q0l7,2026-02-13T05:10:19.82,1,0.01,0.21,3.86,0.15,,Normal,Uncommon,138/221,"[HIDDEN]  <em>(Hide now for 1 Rune to reach later for 0.)</em>
+<br>
+When you play me, you may return another unit at a battlefield with 3 Might or less to its owner's hand.",2,,1,Unit,Ionia,Chaos,<em>She never sticks around for encores.</em>
+665020,Windsinger,Windsinger,https://tcgplayer-cdn.tcgplayer.com/product/665020_200w.jpg,89,24519,https://cpt.tcgcsv.com/q0l7,2026-02-13T05:10:19.82,1,0.1,0.4,6.0,0.35,,Foil,Uncommon,138/221,"[HIDDEN]  <em>(Hide now for 1 Rune to reach later for 0.)</em>
+<br>
+When you play me, you may return another unit at a battlefield with 3 Might or less to its owner's hand.",2,,1,Unit,Ionia,Chaos,<em>She never sticks around for encores.</em>
+665023,Switcheroo,Switcheroo,https://tcgplayer-cdn.tcgplayer.com/product/665023_200w.jpg,89,24519,https://cpt.tcgcsv.com/t0l7,2026-02-13T05:10:19.82,1,3.0,5.0,20.0,4.05,,Foil,Rare,145/221,"[HIDDEN]  <em>(Hide now for 1 Rune to reach later for 0.)</em>
+<br>
+[ACTION] <em>{Play on your turn or in showdowns.)</em>
+<br>
+Swap the Might of two units at the same battlefield this turn.",2,2,,Spell,,Chaos,<em>Always look out for the little guy.</em>
+665027,"Draven, Audacious",Draven Audacious,https://tcgplayer-cdn.tcgplayer.com/product/665027_200w.jpg,89,24519,https://cpt.tcgcsv.com/z0l7,2026-08-12T20:27:11.733,1,0.2,1.4,40.0,0.75,,Foil,Epic,148/221,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+The first time I win a combat each turn, you score 1 point.
+<br>
+When I die in combat, choose an opponent. They score 1 point.",6,1,6,Champion Unit,Noxus;Draven,Chaos,
+665028,"Draven, Audacious (Alternate Art)",Draven Audacious Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/665028_200w.jpg,89,24519,https://cpt.tcgcsv.com/B0l7,2026-08-12T20:27:11.857,1,0.98,2.1,40.0,1.38,,Foil,Showcase,148a/221,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+The first time I win a combat each turn, you score 1 point.
+<br>
+When I die in combat, choose an opponent. They score 1 point.",6,1,6,Champion Unit,Noxus;Draven,Chaos,
+665029,Last Rites,Last Rites,https://tcgplayer-cdn.tcgplayer.com/product/665029_200w.jpg,89,24519,https://cpt.tcgcsv.com/C0l7,2026-02-13T05:10:19.82,1,13.85,19.99,80.0,15.45,,Foil,Epic,150/221,"[EQUIP] — Chaos, Recycle 2 cards from your trash. <em>(Pay the cost: Attach this to a unit you control.)</em>
+<br>
+When I conquer or hold, you may play a unit from your trash. <em>(You still pay its costs.)</em>",3,,2,Gear,Equipment,Chaos,
+665031,"Rek'Sai, Swarm Queen",RekSai Swarm Queen,https://tcgplayer-cdn.tcgplayer.com/product/665031_200w.jpg,89,24519,https://cpt.tcgcsv.com/F0l7,2026-08-12T20:27:11.937,1,0.01,0.25,9999.0,0.13,,Foil,Rare,170/221,"When I attack, you may reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest. If the played card is a unit, you may play it here.",5,1,5,Champion Unit,The Void;Rek'Sai,Order,"<em>""KKRRKRKRRKKRKK!""</em>"
+665032,"Rek'Sai, Swarm Queen (Alternate Art)",RekSai Swarm Queen Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/665032_200w.jpg,89,24519,https://cpt.tcgcsv.com/G0l7,2026-08-12T20:27:12.03,1,0.39,1.0,40.0,0.7,,Foil,Showcase,170a/221,"When I attack, you may reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest. If the played card is a unit, you may play it here.",5,1,5,Champion Unit,The Void;Rek'Sai,Order,"<em>""KKRRKRKRRKKRKK!""</em>"
+665033,"Fiora, Worthy",Fiora Worthy,https://tcgplayer-cdn.tcgplayer.com/product/665033_200w.jpg,89,24519,https://cpt.tcgcsv.com/H0l7,2026-08-12T20:27:12.223,1,0.15,0.82,5.92,0.51,,Foil,Epic,180/221,"When a unit you control becomes [MIGHTY], you may pay Order to ready it. <em>(A unit is Mighty while it has 5+ Might.)</em>",3,,3,Champion Unit,Demacia;Fiora,Order,"<em>""Strike quickly. Strike deftly.""</em>"
+665034,"Fiora, Worthy (Alternate Art)",Fiora Worthy Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/665034_200w.jpg,89,24519,https://cpt.tcgcsv.com/J0l7,2026-08-12T20:27:12.417,1,1.45,4.02,39.99,2.68,,Foil,Showcase,180a/221,"When a unit you control becomes [MIGHTY], you may pay Order to ready it. <em>(A unit is Mighty while it has 5+ Might.)</em>",3,,3,Champion Unit,Demacia;Fiora,Order,"<em>""Strike quickly. Strike deftly.""</em>"
+665035,Treasure Hoard,Treasure Hoard,https://tcgplayer-cdn.tcgplayer.com/product/665035_200w.jpg,89,24519,https://cpt.tcgcsv.com/K0l7,2026-02-13T05:10:19.82,1,0.03,0.2,99.0,0.14,,Normal,Uncommon,220/221,"When you conquer here, you may pay 1 to play a Gold gear token exhausted.",,,,Battlefield,,None,
+665035,Treasure Hoard,Treasure Hoard,https://tcgplayer-cdn.tcgplayer.com/product/665035_200w.jpg,89,24519,https://cpt.tcgcsv.com/K0l7,2026-02-13T05:10:19.82,1,0.09,0.35,99.0,0.28,,Foil,Uncommon,220/221,"When you conquer here, you may pay 1 to play a Gold gear token exhausted.",,,,Battlefield,,None,
+665133,"Draven, Glorious Executioner (Overnumbered)",Draven Glorious Executioner Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/665133_200w.jpg,89,24519,https://cpt.tcgcsv.com/H3l7,2026-08-12T20:27:12.527,1,43.75,68.0,350.0,47.27,,Foil,Showcase,242/221,"When you win a combat, draw 1. <em>(You win if only your units remain after combat.)</em>",0,0,0,Legend,Draven,Fury;Chaos,
+665134,"Fiora, Grand Duelist (Overnumbered)",Fiora Grand Duelist Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/665134_200w.jpg,89,24519,https://cpt.tcgcsv.com/J3l7,2026-08-12T20:27:12.66,1,199.99,350.0,499.99,96.27,,Foil,Showcase,251/221,"When one of your units becomes [MIGHTY], you may exhaust me to channel 1 rune exhausted. <em>(A unit is Mighty while it has 5+ Might.)</em>",0,0,0,Legend,Fiora,Body;Order,
+665136,Void Drone,Void Drone,https://tcgplayer-cdn.tcgplayer.com/product/665136_200w.jpg,89,24519,https://cpt.tcgcsv.com/L3l7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.07,,Normal,Common,010/221,I cost 2 less to play from anywhere other than your hand.,3,0,3,Unit,The Void,Fury,"<em>Rek'Sai's children appear without warning, ambushing their prey from beneath the shuriman sands.</em>"
+665136,Void Drone,Void Drone,https://tcgplayer-cdn.tcgplayer.com/product/665136_200w.jpg,89,24519,https://cpt.tcgcsv.com/L3l7,2026-02-13T05:10:19.82,1,0.01,0.25,3.0,0.19,,Foil,Common,010/221,I cost 2 less to play from anywhere other than your hand.,3,0,3,Unit,The Void,Fury,"<em>Rek'Sai's children appear without warning, ambushing their prey from beneath the shuriman sands.</em>"
+665138,Boneshiver,Boneshiver,https://tcgplayer-cdn.tcgplayer.com/product/665138_200w.jpg,89,24519,https://cpt.tcgcsv.com/N3l7,2026-02-13T05:10:19.82,1,1.0,3.22,503.22,1.31,,Foil,Epic,118/221,"[EQUIP 1 Body] <em>(1 Body: Attach this to a unit you control.)</em>
+<br>When I conquer, channel 1 rune exhausted. Might +2.",3,0,0,Gear,Equipment,Body,
+665139,"Renata Glasc, Industrialist",Renata Glasc Industrialist,https://tcgplayer-cdn.tcgplayer.com/product/665139_200w.jpg,89,24519,https://cpt.tcgcsv.com/P3l7,2026-08-12T20:27:12.74,1,0.02,0.25,99.0,0.2,,Foil,Rare,171/221,Your tokens enter ready.,4,1,4,Champion Unit,Zaun;Renata Glasc,Order,"<em>""Nothing's free. All I ask is your loyalty.""</em>"
+665140,Against the Odds,Against the Odds,https://tcgplayer-cdn.tcgplayer.com/product/665140_200w.jpg,89,24519,https://cpt.tcgcsv.com/Q3l7,2026-02-13T05:10:19.82,1,0.03,0.26,99.0,0.18,,Foil,Common,001/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Give a friendly unit at a battlefield +2 Might this turn for each enemy unit there.",2,0,0,Spell,,Fury,"<em>""We are what we overcome.""<br>—Pantheon</em>"
+665140,Against the Odds,Against the Odds,https://tcgplayer-cdn.tcgplayer.com/product/665140_200w.jpg,89,24519,https://cpt.tcgcsv.com/Q3l7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.07,,Normal,Common,001/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Give a friendly unit at a battlefield +2 Might this turn for each enemy unit there.",2,0,0,Spell,,Fury,"<em>""We are what we overcome.""<br>—Pantheon</em>"
+665141,Stellacorn Herder,Stellacorn Herder,https://tcgplayer-cdn.tcgplayer.com/product/665141_200w.jpg,89,24519,https://cpt.tcgcsv.com/R3l7,2026-02-13T05:10:19.82,1,0.45,1.93,99.0,1.77,,Foil,Uncommon,048/221,"When I move, draw 1.",4,0,3,Unit,Mount Targon,Calm,"<em>""Finding lost stellacorns is easy! It's catching them that's the hard part.""</em>"
+665141,Stellacorn Herder,Stellacorn Herder,https://tcgplayer-cdn.tcgplayer.com/product/665141_200w.jpg,89,24519,https://cpt.tcgcsv.com/R3l7,2026-02-13T05:10:19.82,1,0.01,0.49,99.0,0.27,,Normal,Uncommon,048/221,"When I move, draw 1.",4,0,3,Unit,Mount Targon,Calm,"<em>""Finding lost stellacorns is easy! It's catching them that's the hard part.""</em>"
+665142,Void Hatchling,Void Hatchling,https://tcgplayer-cdn.tcgplayer.com/product/665142_200w.jpg,89,24519,https://cpt.tcgcsv.com/S3l7,2026-02-13T05:10:19.82,1,0.09,0.29,6.0,0.24,,Foil,Uncommon,018/221,"If you would reveal cards from a deck, look at the top card first. You may recycle it. Then reveal those cards.",2,0,2,Unit,The Void,Fury,"<em>From the moment of hatching, xer'sai serve their queen.</em>"
+665142,Void Hatchling,Void Hatchling,https://tcgplayer-cdn.tcgplayer.com/product/665142_200w.jpg,89,24519,https://cpt.tcgcsv.com/S3l7,2026-02-13T05:10:19.82,1,0.01,0.2,15.0,0.06,,Normal,Uncommon,018/221,"If you would reveal cards from a deck, look at the top card first. You may recycle it. Then reveal those cards.",2,0,2,Unit,The Void,Fury,"<em>From the moment of hatching, xer'sai serve their queen.</em>"
+665143,"Aphelios, Exalted",Aphelios Exalted,https://tcgplayer-cdn.tcgplayer.com/product/665143_200w.jpg,89,24519,https://cpt.tcgcsv.com/T3l7,2026-08-12T20:27:12.817,1,0.04,0.25,99.0,0.18,,Foil,Rare,049/221,"When you attach an Equipment to me, choose one that hasn't been chosen this turn ‚Äî
+<br>‚Ä¢Ready 2 runes.
+<br>‚Ä¢Channel 1 rune exhausted.
+<br>‚Ä¢Buff a friendly unit.",4,1,4,Champion Unit,Mount Targon;Aphelios,Calm,
+665144,Power Nexus,Power Nexus,https://tcgplayer-cdn.tcgplayer.com/product/665144_200w.jpg,89,24519,https://cpt.tcgcsv.com/V3l7,2026-02-13T05:10:19.82,1,0.1,0.3,9.99,0.24,,Foil,Uncommon,214/221,"When you hold here, you may pay Rune Rune Rune Rune to score 1 point.",0,0,0,Battlefield,,None,
+665144,Power Nexus,Power Nexus,https://tcgplayer-cdn.tcgplayer.com/product/665144_200w.jpg,89,24519,https://cpt.tcgcsv.com/V3l7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.1,,Normal,Uncommon,214/221,"When you hold here, you may pay Rune Rune Rune Rune to score 1 point.",0,0,0,Battlefield,,None,
+665486,"Vex, Cheerless",Vex Cheerless,https://tcgplayer-cdn.tcgplayer.com/product/665486_200w.jpg,89,24519,https://cpt.tcgcsv.com/Lcl7,2026-08-12T20:27:12.88,1,0.07,0.36,99.0,0.18,,Foil,Rare,146/221,"While I'm in combat, friendly spells cost 1 Rune less to a minium of 1, and enemy spells cost 1 Rune more.",5,1,5,Champion Unit,Shadow Isles;Yordle;Vex,Chaos,"<em>""Let's turn these smiles upside down.""</em>"
+665487,"Ezreal, Dashing",Ezreal Dashing,https://tcgplayer-cdn.tcgplayer.com/product/665487_200w.jpg,89,24519,https://cpt.tcgcsv.com/Mcl7,2026-08-12T20:27:12.957,1,0.02,0.25,9.99,0.14,,Foil,Rare,082/221,"When I attack or defend, deal damage equal to my Might to an enemy unit here.
+<br>I don't deal combat damage.
+<br>Mind: [ACTION] ‚Äî Move me to your base.",4,1,3,Champion Unit,Piltover;Ezreal,Mind,"<em>""Time for a true display of skill.""</em>"
+665590,Royal Entourage,Royal Entourage,https://tcgplayer-cdn.tcgplayer.com/product/665590_200w.jpg,89,24519,https://cpt.tcgcsv.com/Qfl7,2026-02-13T05:10:19.82,1,0.01,0.22,99.0,0.17,,Foil,Common,039/221,"When you play me, ready or exhaust a legend.",3,1,4,Unit,Shurima,Calm,"<em>After the seat of the ancient Shuriman Empire rose from the sands and its immortal emperor stepped out of myth to lead it, those who first embraced his rule were richly rewarded.</em>"
+665590,Royal Entourage,Royal Entourage,https://tcgplayer-cdn.tcgplayer.com/product/665590_200w.jpg,89,24519,https://cpt.tcgcsv.com/Qfl7,2026-02-13T05:10:19.82,1,0.01,0.16,3.0,0.05,,Normal,Common,039/221,"When you play me, ready or exhaust a legend.",3,1,4,Unit,Shurima,Calm,"<em>After the seat of the ancient Shuriman Empire rose from the sands and its immortal emperor stepped out of myth to lead it, those who first embraced his rule were richly rewarded.</em>"
+665591,Gem Jammer,Gem Jammer,https://tcgplayer-cdn.tcgplayer.com/product/665591_200w.jpg,89,24519,https://cpt.tcgcsv.com/Rfl7,2026-02-13T05:10:19.82,1,0.02,0.25,99.0,0.2,,Foil,Common,007/221,"When you play me, give a unit [GANKING] this turn. <em>(It can move from battlefield to battlefield)</em>",2,0,2,Unit,Bandle City;Mech,Fury,"<em>""You have GOT to see this.""</em>"
+665591,Gem Jammer,Gem Jammer,https://tcgplayer-cdn.tcgplayer.com/product/665591_200w.jpg,89,24519,https://cpt.tcgcsv.com/Rfl7,2026-02-13T05:10:19.82,1,0.01,0.2,3.8,0.1,,Normal,Common,007/221,"When you play me, give a unit [GANKING] this turn. <em>(It can move from battlefield to battlefield)</em>",2,0,2,Unit,Bandle City;Mech,Fury,"<em>""You have GOT to see this.""</em>"
+665592,Not So Fast,Not So Fast,https://tcgplayer-cdn.tcgplayer.com/product/665592_200w.jpg,89,24519,https://cpt.tcgcsv.com/Sfl7,2026-02-13T05:10:19.82,1,1.8,4.2,50.0,3.89,,Foil,Uncommon,045/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Counter an enemy spell or ability that chooses a friendly unit or gear.",2,1,0,Spell,,Calm,
+665592,Not So Fast,Not So Fast,https://tcgplayer-cdn.tcgplayer.com/product/665592_200w.jpg,89,24519,https://cpt.tcgcsv.com/Sfl7,2026-02-13T05:10:19.82,1,0.99,1.66,5.0,1.39,,Normal,Uncommon,045/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Counter an enemy spell or ability that chooses a friendly unit or gear.",2,1,0,Spell,,Calm,
+665593,Ravenbloom Conservatory,Ravenbloom Conservatory,https://tcgplayer-cdn.tcgplayer.com/product/665593_200w.jpg,89,24519,https://cpt.tcgcsv.com/Tfl7,2026-02-13T05:10:19.82,1,0.19,0.43,99.0,0.34,,Foil,Uncommon,215/221,"When you defend here, reveal the top card of your Main Deck. If it's a spell, put it in your hand. Otherwise, recycle it.",,,,Battlefield,,None,
+665593,Ravenbloom Conservatory,Ravenbloom Conservatory,https://tcgplayer-cdn.tcgplayer.com/product/665593_200w.jpg,89,24519,https://cpt.tcgcsv.com/Tfl7,2026-02-13T05:10:19.82,1,0.04,0.2,99.0,0.11,,Normal,Uncommon,215/221,"When you defend here, reveal the top card of your Main Deck. If it's a spell, put it in your hand. Otherwise, recycle it.",,,,Battlefield,,None,
+665644,"Darius, Executioner (Overnumbered)",Darius Executioner Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/665644_200w.jpg,89,24519,https://cpt.tcgcsv.com/Vgl7,2026-08-12T20:27:13.053,1,24.61,30.0,570.0,25.73,,Foil,Showcase,236/221,"LEGION - When you play me, ready me. <em>(Get the effect if you've played another card this turn)</em><br><br>
+Other friendly units have +1 might here.",6,1,6,Champion Unit,Noxus;Darius;Trifarian,Order,"<em>""Even in death, I cannot lay down my axe.""</em>"
+665645,"Darius, Executioner (Signature)",Darius Executioner Signature,https://tcgplayer-cdn.tcgplayer.com/product/665645_200w.jpg,89,24519,https://cpt.tcgcsv.com/Wgl7,2026-08-12T20:27:13.127,1,335.0,401.35,599.94,402.7,,Foil,Showcase,236*/221,"LEGION - When you play me, ready me. <em>(Get the effect if you've played another card this turn)</em><br><br>
+Other friendly units have +1 might here.",6,1,6,Champion Unit,Noxus;Darius;Trifarian,Order,"<em>""Even in death, I cannot lay down my axe.""</em>"
+666363,Frostcoat Cub,Frostcoat Cub,https://tcgplayer-cdn.tcgplayer.com/product/666363_200w.jpg,89,24519,https://cpt.tcgcsv.com/hzl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.04,,Normal,Common,067/221,"You may pay Mind as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, give a unit -2 Might this turn.",3,,3,Unit,Dog;Freljord,Mind,"<em>In the Freljord, cuteness is just another survival tactic.</em>"
+666363,Frostcoat Cub,Frostcoat Cub,https://tcgplayer-cdn.tcgplayer.com/product/666363_200w.jpg,89,24519,https://cpt.tcgcsv.com/hzl7,2026-02-13T05:10:19.82,1,0.01,0.24,99.0,0.14,,Foil,Common,067/221,"You may pay Mind as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, give a unit -2 Might this turn.",3,,3,Unit,Dog;Freljord,Mind,"<em>In the Freljord, cuteness is just another survival tactic.</em>"
+666364,Ferrous Forerunner,Ferrous Forerunner,https://tcgplayer-cdn.tcgplayer.com/product/666364_200w.jpg,89,24519,https://cpt.tcgcsv.com/jzl7,2026-02-13T05:10:19.82,1,2.49,3.66,22.44,3.1,,Foil,Rare,021/221,"[DEATHKNELL] — Play two 3 Might Mech unit tokens to your base. <em>(When I die, get the effect.)</em>",6,1,6,Unit,Bandle City;Mech;Yordle,Fury,"<em>""You see a wreck waiting to happen. I just see parts that aren't spare yet.""</em>"
+666365,"Rengar, Pouncing",Rengar Pouncing,https://tcgplayer-cdn.tcgplayer.com/product/666365_200w.jpg,89,24519,https://cpt.tcgcsv.com/kzl7,2026-08-12T20:27:13.19,1,0.39,0.78,20.0,0.7,,Foil,Rare,025/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve, including to a battlefield you control.)</em>
+<br>
+[ASSAULT 2] <em>(+2 Might while I'm an attacker.)</em>
+<br>
+I can be played to a battlefield you're attacking.",3,1,3,Champion Unit,Cat;Ixtal;Rengar,Fury,"<em>""Tonight, we hunt!""</em>"
+666368,Dunebreaker,Dunebreaker,https://tcgplayer-cdn.tcgplayer.com/product/666368_200w.jpg,89,24519,https://cpt.tcgcsv.com/nzl7,2026-02-13T05:10:19.82,1,1.0,1.75,26.0,1.47,,Foil,Epic,027/221,"If you have two or fewer cards in your hand, I enter ready.
+<br>
+When I hold, draw 2.",7,1,7,Unit,The Void,Fury,<em>Dunes don't break like branches. They break like waves.</em>
+666369,Thwonk!,Thwonk,https://tcgplayer-cdn.tcgplayer.com/product/666369_200w.jpg,89,24519,https://cpt.tcgcsv.com/pzl7,2026-02-13T05:10:19.82,1,0.05,0.28,99.0,0.27,,Foil,Common,040/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+[REPEAT]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Stun an attacking unit. <em>(It doesn't deal combat damage this turn.)</em>",2,,,Spell,,Calm,
+666369,Thwonk!,Thwonk,https://tcgplayer-cdn.tcgplayer.com/product/666369_200w.jpg,89,24519,https://cpt.tcgcsv.com/pzl7,2026-02-13T05:10:19.82,1,0.01,0.2,3.8,0.09,,Normal,Common,040/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+[REPEAT]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Stun an attacking unit. <em>(It doesn't deal combat damage this turn.)</em>",2,,,Spell,,Calm,
+666373,Brutalizer,Brutalizer,https://tcgplayer-cdn.tcgplayer.com/product/666373_200w.jpg,89,24519,https://cpt.tcgcsv.com/tzl7,2026-02-13T05:10:19.82,1,0.72,2.06,99.0,2.01,,Foil,Uncommon,042/221,"[EQUIP Calm]  <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+If this was attached to me this turn, I have an additional +2 Might. 
+<br>
++1 Might.",2,,,Gear,Equipment,,
+666373,Brutalizer,Brutalizer,https://tcgplayer-cdn.tcgplayer.com/product/666373_200w.jpg,89,24519,https://cpt.tcgcsv.com/tzl7,2026-02-13T05:10:19.82,1,0.12,0.51,9.0,0.51,,Normal,Uncommon,042/221,"[EQUIP Calm]  <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+If this was attached to me this turn, I have an additional +2 Might. 
+<br>
++1 Might.",2,,,Gear,Equipment,,
+666395,"Azir, Ascendant (Alternate Art)",Azir Ascendant Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666395_200w.jpg,89,24519,https://cpt.tcgcsv.com/Wzl7,2026-08-12T20:27:13.283,1,0.1,0.88,9999.0,0.63,,Foil,Showcase,050a/221,"Calm: [ACTION] ‚Äî Choose a unit you control. Move me to its location and it to my original location. If it's equipped, you may attach one of its Equipment to me. Use only once per turn.",6,1,6,Champion Unit,Bird;Shurima;Azir,Calm,"<em>""Challenge Shurima, challenge fate.""</em>"
+666398,"Azir, Ascendant",Azir Ascendant,https://tcgplayer-cdn.tcgplayer.com/product/666398_200w.jpg,89,24519,https://cpt.tcgcsv.com/-zl7,2026-08-12T20:27:13.363,1,0.02,0.25,5.99,0.16,,Foil,Rare,050/221,"Calm: [ACTION] ‚Äî Choose a unit you control. Move me to its location and it to my original location. If it's equipped, you may attach one of its Equipment to me. Use only once per turn.",6,1,6,Champion Unit,Bird;Shurima;Azir,Calm,"<em>""Challenge Shurima, challenge fate.""</em>"
+666402,"Jax, Unmatched",Jax Unmatched,https://tcgplayer-cdn.tcgplayer.com/product/666402_200w.jpg,89,24519,https://cpt.tcgcsv.com/3Bl7,2026-08-12T20:27:13.52,1,0.03,0.25,99.0,0.18,,Foil,Rare,054/221,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+Each Equipment in your hand has [QUICK-DRAW]. <em>(It gains [REACTION]. When you play it, attach it to a unit you control.)</em>",5,1,5,Champion Unit,Jax;Icathia,Calm,"<em>""Fighting Words! My favorite kind.""</em>"
+666406,"Jax, Unmatched (Alternate Art)",Jax Unmatched Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666406_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Bl7,2026-08-12T20:27:13.63,1,0.5,1.25,21.97,0.88,,Foil,Showcase,054a/221,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+Each Equipment in your hand has [QUICK-DRAW]. <em>(It gains [REACTION]. When you play it, attach it to a unit you control.)</em>",5,1,5,Champion Unit,Jax;Icathia,Calm,"<em>""Fighting Words! My favorite kind.""</em>"
+666410,Needlessly Large Yordle,Needlessly Large Yordle,https://tcgplayer-cdn.tcgplayer.com/product/666410_200w.jpg,89,24519,https://cpt.tcgcsv.com/dBl7,2026-02-13T05:10:19.82,1,0.01,0.25,9.99,0.21,,Foil,Rare,055/221,"[SHIELD 5] <em>(+5 Might while I'm a defender.)</em>
+<br>
+[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I cost 2 and 1 Calm less for each point you scored from holding this turn.",10,3,5,Unit,Bandle City;Yordle,Calm,<em>How did a yordle get so big? You're welcome to ask him.</em>
+666414,"Ornn, Blacksmith",Ornn Blacksmith,https://tcgplayer-cdn.tcgplayer.com/product/666414_200w.jpg,89,24519,https://cpt.tcgcsv.com/jBl7,2026-08-12T20:27:13.817,1,0.45,2.3,20.0,1.97,,Foil,Epic,058/221,"When you play me or when I hold, look at the top 4 cards of your Main Deck. You may reveal a gear from among them and draw it. Then recycle the rest.",5,1,5,Champion Unit,Freljord;Ornn,Calm,"<em>""Gods do not need followers. Followers need gods.""</em>"
+666415,"Ornn, Blacksmith (Alternate Art)",Ornn Blacksmith Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666415_200w.jpg,89,24519,https://cpt.tcgcsv.com/kBl7,2026-08-12T20:27:13.897,1,0.99,3.14,29.99,2.45,,Foil,Showcase,058a/221,"When you play me or when I hold, look at the top 4 cards of your Main Deck. You may reveal a gear from among them and draw it. Then recycle the rest.",5,1,5,,,,"<em>""Gods do not need followers. Followers need gods.""</em>"
+666425,Tianna Crownguard,Tianna Crownguard,https://tcgplayer-cdn.tcgplayer.com/product/666425_200w.jpg,89,24519,https://cpt.tcgcsv.com/wBl7,2026-02-13T05:10:19.82,1,0.6,1.72,52.5,1.13,,Foil,Epic,060/221,"[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br>
+While I'm at a battlefield, opponents can't score points.",7,2,4,Unit,Demacia;Elite,Calm,"<em>""I will stand for my country, my family, and nothing else.""</em>"
+666429,Bubble Bot,Bubble Bot,https://tcgplayer-cdn.tcgplayer.com/product/666429_200w.jpg,89,24519,https://cpt.tcgcsv.com/CBl7,2026-02-13T05:10:19.82,1,0.01,0.18,3.79,0.07,,Normal,Common,062/221,"When you play me, ready another friendly Mech.",3,,3,Unit,Bandle City;Mech;Yordle,Mind,"<em>The first Bubble Bot started as a practical joke in the scrapyard, but the Mark II soon replaced the morning wake-up bell.</em>"
+666429,Bubble Bot,Bubble Bot,https://tcgplayer-cdn.tcgplayer.com/product/666429_200w.jpg,89,24519,https://cpt.tcgcsv.com/CBl7,2026-02-13T05:10:19.82,1,0.05,0.25,4.99,0.21,,Foil,Common,062/221,"When you play me, ready another friendly Mech.",3,,3,Unit,Bandle City;Mech;Yordle,Mind,"<em>The first Bubble Bot started as a practical joke in the scrapyard, but the Mark II soon replaced the morning wake-up bell.</em>"
+666430,Chemtech Cask,Chemtech Cask,https://tcgplayer-cdn.tcgplayer.com/product/666430_200w.jpg,89,24519,https://cpt.tcgcsv.com/DBl7,2026-02-13T05:10:19.82,1,0.01,0.16,3.0,0.04,,Normal,Common,063/221,"When you play a spell on an opponent's turn, you may exhaust me to play a Gold gear token exhausted.",1,,,Gear,,Calm,"<em>""Piltover coos over perfumes while Zaun struggles to breathe.""
+<br>
+—Renata Glasc</em>"
+666430,Chemtech Cask,Chemtech Cask,https://tcgplayer-cdn.tcgplayer.com/product/666430_200w.jpg,89,24519,https://cpt.tcgcsv.com/DBl7,2026-02-13T05:10:19.82,1,0.01,0.25,5.0,0.2,,Foil,Common,063/221,"When you play a spell on an opponent's turn, you may exhaust me to play a Gold gear token exhausted.",1,,,Gear,,Calm,"<em>""Piltover coos over perfumes while Zaun struggles to breathe.""
+<br>
+—Renata Glasc</em>"
+666434,Breakneck Mech,Breakneck Mech,https://tcgplayer-cdn.tcgplayer.com/product/666434_200w.jpg,89,24519,https://cpt.tcgcsv.com/JBl7,2026-02-13T05:10:19.82,1,0.1,0.3,6.0,0.27,,Foil,Uncommon,071/221,"Your Mechs have [DEFLECT] and [GANKING]. <em>(Opponents must pay 1 Rune to choose us with a spell or ability. We can move from battlefield to battlefield.)</em>
+<br>
+I enter ready if you control another Mech.",8,2,7,Unit,Bandle City;Mech;Yordle,Calm,
+666434,Breakneck Mech,Breakneck Mech,https://tcgplayer-cdn.tcgplayer.com/product/666434_200w.jpg,89,24519,https://cpt.tcgcsv.com/JBl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.13,,Normal,Uncommon,071/221,"Your Mechs have [DEFLECT] and [GANKING]. <em>(Opponents must pay 1 Rune to choose us with a spell or ability. We can move from battlefield to battlefield.)</em>
+<br>
+I enter ready if you control another Mech.",8,2,7,Unit,Bandle City;Mech;Yordle,Calm,
+666437,Experimental Hexplate,Experimental Hexplate,https://tcgplayer-cdn.tcgplayer.com/product/666437_200w.jpg,89,24519,https://cpt.tcgcsv.com/MBl7,2026-02-13T05:10:19.82,1,0.05,0.25,99.0,0.21,,Foil,Uncommon,073/221,"[EQUIP Calm]  <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+I am a mech.
+<br>
++1 Might",1,,,Gear,Equipment,,
+666437,Experimental Hexplate,Experimental Hexplate,https://tcgplayer-cdn.tcgplayer.com/product/666437_200w.jpg,89,24519,https://cpt.tcgcsv.com/MBl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.08,,Normal,Uncommon,073/221,"[EQUIP Calm]  <em>(Calm: Attach this to a unit you control.)</em>
+<br>
+I am a mech.
+<br>
++1 Might",1,,,Gear,Equipment,,
+666440,Prize of Progress,Prize of Progress,https://tcgplayer-cdn.tcgplayer.com/product/666440_200w.jpg,89,24519,https://cpt.tcgcsv.com/QBl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.08,,Normal,Uncommon,075/221,"When you use an activated ability of a gear, give me +1 Might this turn.",4,1,3,Unit,Mech;Piltover,Mind,"<em>In Piltover's Progress Day parade, even the floats are groundbreaking innovations.</em>"
+666440,Prize of Progress,Prize of Progress,https://tcgplayer-cdn.tcgplayer.com/product/666440_200w.jpg,89,24519,https://cpt.tcgcsv.com/QBl7,2026-02-13T05:10:19.82,1,0.03,0.25,99.0,0.22,,Foil,Uncommon,075/221,"When you use an activated ability of a gear, give me +1 Might this turn.",4,1,3,Unit,Mech;Piltover,Mind,"<em>In Piltover's Progress Day parade, even the floats are groundbreaking innovations.</em>"
+666442,"Bard, Mercurial",Bard Mercurial,https://tcgplayer-cdn.tcgplayer.com/product/666442_200w.jpg,89,24519,https://cpt.tcgcsv.com/SBl7,2026-08-12T20:27:13.983,1,0.08,0.25,4.99,0.14,,Foil,Rare,079/221,"You may exhaust your legend as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, move any number of your units to an open battlefield.",4,1,4,Champion Unit,Bard,Mind,<em>(Mysterious chiming noises intensify.)</em>
+666446,"Ezreal, Dashing (Alternate Art)",Ezreal Dashing Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666446_200w.jpg,89,24519,https://cpt.tcgcsv.com/XBl7,2026-08-12T20:27:14.093,1,0.44,1.02,26.17,0.66,,Foil,Showcase,082a/221,"When I attack or defend, deal damage equal to my Might to an enemy unit here.
+<br>I don't deal combat damage.
+<br>Mind: [ACTION] ‚Äî Move me to your base.",4,1,3,Champion Unit,Piltover;Ezreal,Mind,"<em>""Time for a true display of skill.""</em>"
+666454,"Jayce, Man of Progress",Jayce Man of Progress,https://tcgplayer-cdn.tcgplayer.com/product/666454_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Cl7,2026-08-12T20:27:14.18,1,0.2,0.49,28.88,0.34,,Foil,Rare,084/221,"When you play me, you may kill a friendly gear. If you do, you may play a gear with Energy cost no more than 7 from hand this turn, ignoring its Energy cost. <em>(You must still pay its Power cost.)</em>",4,,4,Champion Unit,Piltover;Jayce,Mind,"<em>""This is what the future looks like.""</em>"
+666459,"Ornn, Forge God",Ornn Forge God,https://tcgplayer-cdn.tcgplayer.com/product/666459_200w.jpg,89,24519,https://cpt.tcgcsv.com/cCl7,2026-08-12T20:27:14.257,1,0.09,0.29,99.0,0.23,,Foil,Rare,085/221,"[DEFLECT 2] <em>(Opponents must pay 2 Runes to choose me with a spell or ability.)</em>
+[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune  less, even if it's already attached.)</em>
+<br>
+I have +1 Might for each friendly gear.",6,,4,Champion Unit,Freljord;Ornn,,
+666461,"Ornn, Forge God (Alternate Art)",Ornn Forge God Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666461_200w.jpg,89,24519,https://cpt.tcgcsv.com/fCl7,2026-08-12T20:27:14.337,1,0.75,1.88,20.0,1.13,,Foil,Showcase,085a/221,"[DEFLECT 2] <em>(Opponents must pay 2 Runes to choose me with a spell or ability.)</em>
+[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune  less, even if it's already attached.)</em>
+<br>
+I have +1 Might for each friendly gear.",6,,4,Champion Unit,Freljord;Ornn,Mind,
+666463,Yordle Explorer,Yordle Explorer,https://tcgplayer-cdn.tcgplayer.com/product/666463_200w.jpg,89,24519,https://cpt.tcgcsv.com/hCl7,2026-02-13T05:10:19.82,1,0.01,0.16,3.77,0.04,,Normal,Common,100/221,"When you play a card with Power cost 2 Runes or more, draw 1.",4,,4,Unit,Bandle City;Yordle,Body,"<em>""We can't stop yet! We're just getting started!""</em>"
+666463,Yordle Explorer,Yordle Explorer,https://tcgplayer-cdn.tcgplayer.com/product/666463_200w.jpg,89,24519,https://cpt.tcgcsv.com/hCl7,2026-02-13T05:10:19.82,1,0.01,0.21,99.0,0.17,,Foil,Common,100/221,"When you play a card with Power cost 2 Runes or more, draw 1.",4,,4,Unit,Bandle City;Yordle,Body,"<em>""We can't stop yet! We're just getting started!""</em>"
+666465,"Rek'sai, Void Burrower (Overnumbered)",Reksai Void Burrower Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666465_200w.jpg,89,24519,https://cpt.tcgcsv.com/kCl7,2026-08-12T20:27:14.417,1,73.93,93.77,350.0,74.2,,Foil,Showcase,243/221,"When you conquer, you may exhaust me to reveal the top 2 cards of your Main Deck. You may play one. Then recycle the rest.",0,0,0,Legend,Rek'Sai,Fury;Order,
+666467,"Lucian, Purifier (Overnumbered)",Lucian Purifier Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666467_200w.jpg,89,24519,https://cpt.tcgcsv.com/mCl7,2026-08-12T20:27:14.48,1,36.59,42.25,350.0,38.19,,Foil,Showcase,241/221,Your Equipment each give [ASSAULT]. <em>(+1 Might while equipped unit is an attacker.)</em>,0,0,0,Legend,Lucian,Fury;Body,
+666468,"Yone, Blademaster (Overnumbered)",Yone Blademaster Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666468_200w.jpg,89,24519,https://cpt.tcgcsv.com/nCl7,2026-08-12T20:27:14.63,1,42.4,51.95,150.0,48.56,,Foil,Showcase,233/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for Rune less, even if it's already attached.)</em>
+<br>When I conquer an open battlefield, deal damage equal to my Might to an enemy unit in a base.",5,1,5,Champion Unit,Ionia;Yone;Demon,Body,
+666469,"Yone, Blademaster (Signature)",Yone Blademaster Signature,https://tcgplayer-cdn.tcgplayer.com/product/666469_200w.jpg,89,24519,https://cpt.tcgcsv.com/pCl7,2026-08-12T20:27:14.753,1,500.0,559.85,850.0,619.39,,Foil,Showcase,233*/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for Rune less, even if it's already attached.)</em>
+<br>When I conquer an open battlefield, deal damage equal to my Might to an enemy unit in a base.",5,1,5,Champion Unit,Ionia;Yone;Demon,Body,
+666471,Corina Veraza,Corina Veraza,https://tcgplayer-cdn.tcgplayer.com/product/666471_200w.jpg,89,24519,https://cpt.tcgcsv.com/rCl7,2026-02-13T05:10:19.82,1,1.0,3.0,13.98,2.19,,Foil,Epic,179/221,"[ACCELERATE] <em>(You may pay 1 and Order as an additional cost to have me enter ready.)</em>
+<br>
+When I move to a battlefield, play three 1 Might Recruit unit tokens here.",7,1,6,Unit,Zaun,Order,"<em>""I told them that every achievement has its cost. I didn't tell them who would pay it.""</em>"
+666473,"Azir, Sovereign",Azir Sovereign,https://tcgplayer-cdn.tcgplayer.com/product/666473_200w.jpg,89,24519,https://cpt.tcgcsv.com/tCl7,2026-08-12T20:27:14.863,1,3.0,5.27,19.99,4.06,,Foil,Epic,177/221,"[ACCELERATE] <em>(You may pay 1 and Order as an additional cost to have me enter ready.)</em>
+<br>
+When I attack, you may move any number of your token units to this battlefield.",4,,4,Champion Unit,Bird;Shurima;Azir,Order,"<em>""You need not follow, but you must witness.""</em>"
+666474,"Azir, Sovereign (Alternate Art)",Azir Sovereign Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666474_200w.jpg,89,24519,https://cpt.tcgcsv.com/vCl7,2026-08-12T20:27:14.94,1,3.73,5.21,149.99,4.05,,Foil,Showcase,177a/221,"[ACCELERATE] <em>(You may pay 1 and Order as an additional cost to have me enter ready.)</em>
+<br>
+When I attack, you may move any number of your token units to this battlefield.",4,,4,Champion Unit,Bird;Shurima;Azir,Order,"<em>""You need not follow, but you must witness.""</em>"
+666476,"Renata Glasc, Industrialist (Alternate Art)",Renata Glasc Industrialist Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666476_200w.jpg,89,24519,https://cpt.tcgcsv.com/xCl7,2026-08-12T20:27:15.02,1,0.52,1.25,20.77,0.91,,Foil,Showcase,171a/221,Your tokens enter ready.,4,1,4,Champion Unit,Zaun;Renata Glasc,Order,"<em>""Nothing's free. All I ask is your loyalty.""</em>"
+666477,Downwell,Downwell,https://tcgplayer-cdn.tcgplayer.com/product/666477_200w.jpg,89,24519,https://cpt.tcgcsv.com/zCl7,2026-02-13T05:10:19.82,1,2.0,3.86,29.99,2.47,,Foil,Epic,147/221,Return all units and gear to their owners' hands.,8,2,,Spell,,Chaos,<em>Sunk costs have a very painful definition in Bilgewater Bay</em>
+666478,"Sivir, Ambitious",Sivir Ambitious,https://tcgplayer-cdn.tcgplayer.com/product/666478_200w.jpg,89,24519,https://cpt.tcgcsv.com/BCl7,2026-08-12T20:27:15.13,1,0.15,0.55,21.94,0.39,,Foil,Epic,120/221,"[DEFLECT 2] <em>(Opponents must pay  to choose me with a spell or Ability.)</em>
+<br>
+When I conquer after an attack, if you assigned 5 or more excess damage to enemy units, you may deal that much to an enemy unit.",6,3,7,Champion Unit,Shurima;Sivir,Body,"<em>""Honor is the rust on a dull blade.""</em>"
+666480,"Sivir, Ambitious (Alternate Art)",Sivir Ambitious Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666480_200w.jpg,89,24519,https://cpt.tcgcsv.com/DCl7,2026-08-12T20:27:15.207,1,0.25,1.49,88.75,1.14,,Foil,Showcase,120a/221,"[DEFLECT 2] <em>(Opponents must pay  to choose me with a spell or Ability.)</em>
+<br>
+When I conquer after an attack, if you assigned 5 or more excess damage to enemy units, you may deal that much to an enemy unit.",6,3,7,Champion Unit,Shurima;Sivir,Body,"<em>""Honor is the rust on a dull blade.""</em>"
+666481,Ancient Henge,Ancient Henge,https://tcgplayer-cdn.tcgplayer.com/product/666481_200w.jpg,89,24519,https://cpt.tcgcsv.com/FCl7,2026-02-13T05:10:19.82,1,0.25,0.99,39.99,0.56,,Foil,Epic,117/221,Exhaust: [REACTION] — Pay any amount of Energy to [ADD] that much Rune. <em>(Abilities that add resources can't be reacted to.)</em>,2,1,,Gear,,Body,"<em>""It's not enough to protect a pile of ice and stone. We must protect each other, and build a community on the foundations our ancestors left us."" —Ashe</em>"
+666483,"Xin Zhao, Vigilant",Xin Zhao Vigilant,https://tcgplayer-cdn.tcgplayer.com/product/666483_200w.jpg,89,24519,https://cpt.tcgcsv.com/HCl7,2026-08-12T20:27:15.287,1,0.2,0.51,99.0,0.3,,Foil,Rare,176/221,"[TANK] <em>(I must be assigned combat damage first.)</em>
+<br>
+I enter ready if you have two or more other units in your base.",3,1,4,Champion Unit,Demacia;Xin Zhao,Order,"<em>""A Demacian does not retreat!""</em>"
+666484,Undertitan,Undertitan,https://tcgplayer-cdn.tcgplayer.com/product/666484_200w.jpg,89,24519,https://cpt.tcgcsv.com/JCl7,2026-02-13T05:10:19.82,1,0.2,0.4,99.0,0.29,,Foil,Rare,175/221,"When you play me, give your other units +2 Might this turn.
+<br>
+As I'm revealed from your deck, [ADD] 2.",6,1,5,Unit,The Void,Order,"<em>If it stayed under, it would be less of a problem.</em>"
+666485,Trove Golem,Trove Golem,https://tcgplayer-cdn.tcgplayer.com/product/666485_200w.jpg,89,24519,https://cpt.tcgcsv.com/KCl7,2026-02-13T05:10:19.82,1,0.02,0.25,9.99,0.17,,Foil,Rare,174/221,"When you play me, play four Gold gear tokens exhausted.",8,2,9,Unit,Freljord,,<em>As expensive as it is expansive.</em>
+666486,"Soraka, Wanderer",Soraka Wanderer,https://tcgplayer-cdn.tcgplayer.com/product/666486_200w.jpg,89,24519,https://cpt.tcgcsv.com/LCl7,2026-08-12T20:27:15.383,1,0.05,0.29,20.0,0.27,,Foil,Rare,173/221,"I must be assigned combat damage last.
+<br>
+If another unit you control here would die, if it has less Might than me, instead heal it, exhaust it, and recall it. <em>(Send it to base. This isn't a move.)</em>",4,1,4,Champion Unit,Mount Targon;Soraka,Order,"<em>""Never waste a breath.""</em>"
+666487,Sacred Shears,Sacred Shears,https://tcgplayer-cdn.tcgplayer.com/product/666487_200w.jpg,89,24519,https://cpt.tcgcsv.com/MCl7,2026-02-13T05:10:19.82,1,0.02,0.25,99.0,0.17,,Foil,Rare,172/221,"[EQUIP Order] <em>(Order: Attach this to a unit you control.)</em>
+<br>
+[DEATHKNELL] - Draw 1. <em>(When I die, get the effect.)</em>
+<br>
++1 Might",2,1,,Gear,Equipment,,
+666488,Jae Medarda,Jae Medarda,https://tcgplayer-cdn.tcgplayer.com/product/666488_200w.jpg,89,24519,https://cpt.tcgcsv.com/NCl7,2026-02-13T05:10:19.82,1,0.01,0.23,99.0,0.13,,Foil,Rare,142/221,"When you choose me with a spell, draw 1.",5,2,5,Unit,Noxus,Chaos,"<em>A scion of the militant Medarda family, Jae seeks enchanted treasure rather than power or glory.</em>"
+666489,"Fizz, Trickster",Fizz Trickster,https://tcgplayer-cdn.tcgplayer.com/product/666489_200w.jpg,89,24519,https://cpt.tcgcsv.com/PCl7,2026-08-12T20:27:15.443,1,0.8,5.5,503.85,3.58,,Foil,Rare,140/221,"When you play me, you may play a spell from your trash with Energy cost no more than 3, ignoring its Energy cost. Recycle that spell after you play it. <em>(You must still pay its Power cost.)</em>",3,1,3,Champion Unit,Bilgewater;Yordle;Fizz,Chaos,"<em>""One jump ahead of you.""</em>"
+666490,Marching Orders,Marching Orders,https://tcgplayer-cdn.tcgplayer.com/product/666490_200w.jpg,89,24519,https://cpt.tcgcsv.com/QCl7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.19,,Foil,Rare,114/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+[REPEAT 3]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Choose a friendly unit anywhere and an enemy unit at a battlefield. They deal damage equal to their Mights to each other.",3,,,Spell,,Body,
+666491,Aspiring Engineer,Aspiring Engineer,https://tcgplayer-cdn.tcgplayer.com/product/666491_200w.jpg,89,24519,https://cpt.tcgcsv.com/RCl7,2026-02-13T05:10:19.82,1,0.01,0.19,6.0,0.09,,Normal,Common,061/221,"When you play me, return a gear from your trash to your hand.",3,1,3,Unit,Piltover,Mind,"<em>""Before you know it, I'll be running this place.""</em>"
+666491,Aspiring Engineer,Aspiring Engineer,https://tcgplayer-cdn.tcgplayer.com/product/666491_200w.jpg,89,24519,https://cpt.tcgcsv.com/RCl7,2026-02-13T05:10:19.82,1,0.01,0.26,4.99,0.23,,Foil,Common,061/221,"When you play me, return a gear from your trash to your hand.",3,1,3,Unit,Piltover,Mind,"<em>""Before you know it, I'll be running this place.""</em>"
+666492,Ornn's Forge,Ornns Forge,https://tcgplayer-cdn.tcgplayer.com/product/666492_200w.jpg,89,24519,https://cpt.tcgcsv.com/SCl7,2026-02-13T05:10:19.82,1,0.1,0.34,99.0,0.26,,Foil,Uncommon,213/221,"While you control this battlefield, the first friendly non-token gear played each turn costs 1 less.",,,,Battlefield,,None,
+666492,Ornn's Forge,Ornns Forge,https://tcgplayer-cdn.tcgplayer.com/product/666492_200w.jpg,89,24519,https://cpt.tcgcsv.com/SCl7,2026-02-13T05:10:19.82,1,0.03,0.2,99.0,0.12,,Normal,Uncommon,213/221,"While you control this battlefield, the first friendly non-token gear played each turn costs 1 less.",,,,Battlefield,,None,
+666493,"Rek'Sai, Breacher",RekSai Breacher,https://tcgplayer-cdn.tcgplayer.com/product/666493_200w.jpg,89,24519,https://cpt.tcgcsv.com/TCl7,2026-08-12T20:27:15.523,1,4.0,7.87,511.53,5.98,,Foil,Epic,029/221,"[ACCELERATE] <em>(You may pay 1 Fury as an additional cost to have me enter ready.)</em>
+<br>[ASSAULT] <em>(+1 Might while I'm an attacker.)</em>
+<br>Friendly units played from anywhere other than a player's hand have [ACCELERATE].",3,0,3,Champion Unit,The Void;Rek'Sai,Fury,
+666494,Vanguard Armory,Vanguard Armory,https://tcgplayer-cdn.tcgplayer.com/product/666494_200w.jpg,89,24519,https://cpt.tcgcsv.com/VCl7,2026-02-13T05:10:19.82,1,0.32,0.9,10.5,0.75,,Foil,Uncommon,168/221,Exhaust: Play three 1 Might Recruit unit tokens. <em>(You may play them to different locations.)</em>,7,1,,Gear,,Order,<em>It takes more than a sword and shield to make a soldier. But it's a good start.</em>
+666494,Vanguard Armory,Vanguard Armory,https://tcgplayer-cdn.tcgplayer.com/product/666494_200w.jpg,89,24519,https://cpt.tcgcsv.com/VCl7,2026-02-13T05:10:19.82,1,0.04,0.29,3.0,0.2,,Normal,Uncommon,168/221,Exhaust: Play three 1 Might Recruit unit tokens. <em>(You may play them to different locations.)</em>,7,1,,Gear,,Order,<em>It takes more than a sword and shield to make a soldier. But it's a good start.</em>
+666495,Glasc Mixologist,Glasc Mixologist,https://tcgplayer-cdn.tcgplayer.com/product/666495_200w.jpg,89,24519,https://cpt.tcgcsv.com/WCl7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.2,,Normal,Uncommon,165/221,"[DEATHKNELL] — You may play a unit with cost no more than 3 and no more than  from your trash, ignoring its cost. <em>(When I die, get the effect.)</em>",5,1,5,Unit,Zaun,Order,"<em>""The difference between medicine and poison is the dosage.""—Renata Glasc</em>"
+666495,Glasc Mixologist,Glasc Mixologist,https://tcgplayer-cdn.tcgplayer.com/product/666495_200w.jpg,89,24519,https://cpt.tcgcsv.com/WCl7,2026-02-13T05:10:19.82,1,0.79,1.5,99.0,1.35,,Foil,Uncommon,165/221,"[DEATHKNELL] — You may play a unit with cost no more than 3 and no more than  from your trash, ignoring its cost. <em>(When I die, get the effect.)</em>",5,1,5,Unit,Zaun,Order,"<em>""The difference between medicine and poison is the dosage.""—Renata Glasc</em>"
+666497,Drag Under,Drag Under,https://tcgplayer-cdn.tcgplayer.com/product/666497_200w.jpg,89,24519,https://cpt.tcgcsv.com/ZCl7,2026-02-13T05:10:19.82,1,0.01,0.21,99.0,0.15,,Normal,Uncommon,164/221,"[Action] (Play on your turn or in showdowns.)</em>
+<br>
+I cost  less to play from anywhere other than your hand.
+<br>
+Kill a unit at a battlefield.",5,1,,Spell,,Order,"<em>""If we hurry, we can reach the oasis by nightfall.""—Common last words</em>"
+666497,Drag Under,Drag Under,https://tcgplayer-cdn.tcgplayer.com/product/666497_200w.jpg,89,24519,https://cpt.tcgcsv.com/ZCl7,2026-02-13T05:10:19.82,1,0.18,0.39,5.25,0.31,,Foil,Uncommon,164/221,"[Action] (Play on your turn or in showdowns.)</em>
+<br>
+I cost  less to play from anywhere other than your hand.
+<br>
+Kill a unit at a battlefield.",5,1,,Spell,,Order,"<em>""If we hurry, we can reach the oasis by nightfall.""—Common last words</em>"
+666498,Royal Guard,Royal Guard,https://tcgplayer-cdn.tcgplayer.com/product/666498_200w.jpg,89,24519,https://cpt.tcgcsv.com/-Cl7,2026-02-13T05:10:19.82,1,0.01,0.18,3.77,0.03,,Normal,Common,157/221,"When you play me, play a 2 Might Sand Soldier unit token here.",4,,2,Unit,Shurima,Order,<em>A ruler's true power is in the loyalty they inspire.</em>
+666498,Royal Guard,Royal Guard,https://tcgplayer-cdn.tcgplayer.com/product/666498_200w.jpg,89,24519,https://cpt.tcgcsv.com/-Cl7,2026-02-13T05:10:19.82,1,0.01,0.24,99.0,0.13,,Foil,Common,157/221,"When you play me, play a 2 Might Sand Soldier unit token here.",4,,2,Unit,Shurima,Order,<em>A ruler's true power is in the loyalty they inspire.</em>
+666500,Bonds of Strength,Bonds of Strength,https://tcgplayer-cdn.tcgplayer.com/product/666500_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Dl7,2026-02-13T12:23:09.687,1,0.01,0.18,3.78,0.05,,Normal,Common,151/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give two friendly units each +1 Might this turn.",2,,,Spell,,Order,<em>A vow is stronger than the words that make it.</em>
+666500,Bonds of Strength,Bonds of Strength,https://tcgplayer-cdn.tcgplayer.com/product/666500_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Dl7,2026-02-13T12:23:09.687,1,0.01,0.25,99.0,0.19,,Foil,Common,151/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give two friendly units each +1 Might this turn.",2,,,Spell,,Order,<em>A vow is stronger than the words that make it.</em>
+666501,Hard Bargain,Hard Bargain,https://tcgplayer-cdn.tcgplayer.com/product/666501_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Dl7,2026-02-13T05:10:19.82,1,0.26,0.84,9999.0,0.57,,Normal,Uncommon,136/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Counter a spell unless its controller pays 2.",2,,,Spell,,Chaos,
+666501,Hard Bargain,Hard Bargain,https://tcgplayer-cdn.tcgplayer.com/product/666501_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Dl7,2026-02-13T05:10:19.82,1,1.72,2.95,20.0,2.42,,Foil,Uncommon,136/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Counter a spell unless its controller pays 2.",2,,,Spell,,Chaos,
+666504,Punch First,Punch First,https://tcgplayer-cdn.tcgplayer.com/product/666504_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Dl7,2026-02-13T05:10:19.82,1,0.5,2.39,99.0,1.77,,Foil,Common,097/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Give a unit +5 Might this turn.",1,2,0,Spell,,Body,<em>It's not for the inquisitive.</em>
+666504,Punch First,Punch First,https://tcgplayer-cdn.tcgplayer.com/product/666504_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Dl7,2026-02-13T05:10:19.82,1,0.07,0.26,99.0,0.22,,Normal,Common,097/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Give a unit +5 Might this turn.",1,2,0,Spell,,Body,<em>It's not for the inquisitive.</em>
+666505,Production Surge,Production Surge,https://tcgplayer-cdn.tcgplayer.com/product/666505_200w.jpg,89,24519,https://cpt.tcgcsv.com/7Dl7,2026-02-13T05:10:19.82,1,0.01,0.2,99.0,0.11,,Normal,Uncommon,076/221,"This costs 2 less if you control a Mech.
+<br>Play a 3 Might Mech unit token to your base.
+<br>Draw 1.",4,1,0,Spell,,Mind,"<em>When in doubt, make more mechs.</em>"
+666505,Production Surge,Production Surge,https://tcgplayer-cdn.tcgplayer.com/product/666505_200w.jpg,89,24519,https://cpt.tcgcsv.com/7Dl7,2026-02-13T05:10:19.82,1,0.09,0.3,4.99,0.28,,Foil,Uncommon,076/221,"This costs 2 less if you control a Mech.
+<br>Play a 3 Might Mech unit token to your base.
+<br>Draw 1.",4,1,0,Spell,,Mind,"<em>When in doubt, make more mechs.</em>"
+666506,Rocket Barrage,Rocket Barrage,https://tcgplayer-cdn.tcgplayer.com/product/666506_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Dl7,2026-02-13T05:10:19.82,1,0.15,0.69,6.0,0.43,,Foil,Uncommon,077/221,"[REPEAT 4 Mind] <em>(You may pay the additional cost to repeat this spell's effect, and may make different choices.)</em>
+<br>Choose one —
+<br>• Deal 4 to a unit in a base.
+<br>• Kill a gear.",4,1,0,Spell,,Mind,
+666506,Rocket Barrage,Rocket Barrage,https://tcgplayer-cdn.tcgplayer.com/product/666506_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Dl7,2026-02-13T05:10:19.82,1,0.05,0.24,9.0,0.17,,Normal,Uncommon,077/221,"[REPEAT 4 Mind] <em>(You may pay the additional cost to repeat this spell's effect, and may make different choices.)</em>
+<br>Choose one —
+<br>• Deal 4 to a unit in a base.
+<br>• Kill a gear.",4,1,0,Spell,,Mind,
+666580,Disarming Rake,Disarming Rake,https://tcgplayer-cdn.tcgplayer.com/product/666580_200w.jpg,89,24519,https://cpt.tcgcsv.com/DFl7,2026-02-13T05:10:19.82,1,0.19,0.43,14.8,0.4,,Foil,Common,032/221,"When you play me, you may kill a gear.",3,1,2,Unit,Demacia,Calm,"<em>""I like to break things: swords, arms, hearts...""</em>"
+666580,Disarming Rake,Disarming Rake,https://tcgplayer-cdn.tcgplayer.com/product/666580_200w.jpg,89,24519,https://cpt.tcgcsv.com/DFl7,2026-02-13T05:10:19.82,1,0.04,0.24,3.0,0.15,,Normal,Common,032/221,"When you play me, you may kill a gear.",3,1,2,Unit,Demacia,Calm,"<em>""I like to break things: swords, arms, hearts...""</em>"
+666581,Guardian of the Passage,Guardian of the Passage,https://tcgplayer-cdn.tcgplayer.com/product/666581_200w.jpg,89,24519,https://cpt.tcgcsv.com/FFl7,2026-02-13T05:10:19.82,1,0.01,0.17,12.0,0.04,,Normal,Common,035/221,"When I hold, you may return a unit or gear from your trash to your hand.",6,,6,Unit,Shadow Isles;Spirit,Calm,"<em>In the Shadow Isles, the veil between life and death is thin indeed.</em>"
+666581,Guardian of the Passage,Guardian of the Passage,https://tcgplayer-cdn.tcgplayer.com/product/666581_200w.jpg,89,24519,https://cpt.tcgcsv.com/FFl7,2026-02-13T05:10:19.82,1,0.07,0.25,2.0,0.19,,Foil,Common,035/221,"When I hold, you may return a unit or gear from your trash to your hand.",6,,6,Unit,Shadow Isles;Spirit,Calm,"<em>In the Shadow Isles, the veil between life and death is thin indeed.</em>"
+666582,Lonely Poro,Lonely Poro,https://tcgplayer-cdn.tcgplayer.com/product/666582_200w.jpg,89,24519,https://cpt.tcgcsv.com/GFl7,2026-02-13T05:10:19.82,1,0.05,0.25,99.0,0.16,,Normal,Common,036/221,"[DEATHKNELL] — If I died alone, draw 1. <em>(When I die, get the effect. I'm alone if there are no other friendly units here.)</em>",2,,2,Unit,Freljord;Poro,Calm,<em>Far from fluft and all alone<br>None to mourn but ice and stone<br>—Ode to a Lonely Poro</em>
+666582,Lonely Poro,Lonely Poro,https://tcgplayer-cdn.tcgplayer.com/product/666582_200w.jpg,89,24519,https://cpt.tcgcsv.com/GFl7,2026-02-13T05:10:19.82,1,0.1,0.63,4.99,0.63,,Foil,Common,036/221,"[DEATHKNELL] — If I died alone, draw 1. <em>(When I die, get the effect. I'm alone if there are no other friendly units here.)</em>",2,,2,Unit,Freljord;Poro,Calm,<em>Far from fluft and all alone<br>None to mourn but ice and stone<br>—Ode to a Lonely Poro</em>
+666583,Apprentice Smith,Apprentice Smith,https://tcgplayer-cdn.tcgplayer.com/product/666583_200w.jpg,89,24519,https://cpt.tcgcsv.com/HFl7,2026-02-13T05:10:19.82,1,0.09,0.29,9.99,0.23,,Foil,Uncommon,041/221,"When I move, reveal the top card of your Main Deck. If it's a gear, draw it. Otherwise, recycle it.",2,,2,Unit,Freljord,Calm,"<em>""My mentor says every failed project is a lesson. Me, I use 'em as paperweights.""</em>"
+666583,Apprentice Smith,Apprentice Smith,https://tcgplayer-cdn.tcgplayer.com/product/666583_200w.jpg,89,24519,https://cpt.tcgcsv.com/HFl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.1,,Normal,Uncommon,041/221,"When I move, reveal the top card of your Main Deck. If it's a gear, draw it. Otherwise, recycle it.",2,,2,Unit,Freljord,Calm,"<em>""My mentor says every failed project is a lesson. Me, I use 'em as paperweights.""</em>"
+666584,Legion Quartermaster,Legion Quartermaster,https://tcgplayer-cdn.tcgplayer.com/product/666584_200w.jpg,89,24519,https://cpt.tcgcsv.com/JFl7,2026-02-13T05:10:19.82,1,0.05,0.25,6.0,0.22,,Foil,Uncommon,044/221,"As an additional cost to play me, return a friendly gear to its owner's hand.",3,,4,Unit,Noxus;Trifarian,Calm,"<em>""An ancient runeblade! Very rare. Take it to Tent 3 for processing.""</em>"
+666584,Legion Quartermaster,Legion Quartermaster,https://tcgplayer-cdn.tcgplayer.com/product/666584_200w.jpg,89,24519,https://cpt.tcgcsv.com/JFl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.09,,Normal,Uncommon,044/221,"As an additional cost to play me, return a friendly gear to its owner's hand.",3,,4,Unit,Noxus;Trifarian,Calm,"<em>""An ancient runeblade! Very rare. Take it to Tent 3 for processing.""</em>"
+666585,"Janna, Savior",Janna Savior,https://tcgplayer-cdn.tcgplayer.com/product/666585_200w.jpg,89,24519,https://cpt.tcgcsv.com/KFl7,2026-08-12T20:27:15.617,1,0.18,0.5,4.99,0.36,,Foil,Rare,053/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve, including to a battlefield you control.)</em>
+<br>
+When you play me, heal your units here, then move an enemy unit from here to its base.",3,1,3,Champion Unit,Zaun;Janna,Calm,"<em>""Gale winds unleashed!""</em>"
+666586,Ruin Runner,Ruin Runner,https://tcgplayer-cdn.tcgplayer.com/product/666586_200w.jpg,89,24519,https://cpt.tcgcsv.com/LFl7,2026-02-13T05:10:19.82,1,2.0,2.99,19.99,2.86,,Foil,Uncommon,105/221,I can't be chosen by enemy spells and abilities.,6,,5,Unit,Shurima,Body,"<em>""Catch me if you can.""</em>"
+666586,Ruin Runner,Ruin Runner,https://tcgplayer-cdn.tcgplayer.com/product/666586_200w.jpg,89,24519,https://cpt.tcgcsv.com/LFl7,2026-02-13T05:10:19.82,1,0.25,0.51,4.09,0.47,,Normal,Uncommon,105/221,I can't be chosen by enemy spells and abilities.,6,,5,Unit,Shurima,Body,"<em>""Catch me if you can.""</em>"
+666587,Card Sharp,Card Sharp,https://tcgplayer-cdn.tcgplayer.com/product/666587_200w.jpg,89,24519,https://cpt.tcgcsv.com/MFl7,2026-02-13T05:10:19.82,1,0.15,0.35,99.0,0.31,,Foil,Rare,081/221,"When you play me, you and each opponent may play a Gold gear token exhausted. For each opponent who did, you play a Gold gear token exhausted.",3,,3,Unit,Bilgewater,Mind,"<em>""Call.""</em>"
+666588,Hextech Anomaly,Hextech Anomaly,https://tcgplayer-cdn.tcgplayer.com/product/666588_200w.jpg,89,24519,https://cpt.tcgcsv.com/NFl7,2026-02-13T05:10:19.82,1,0.01,0.25,20.0,0.13,,Foil,Rare,083/221,Exhaust: [REACTION] — Pay any amount of Runes to [ADD] that much Energy. <em>(Abilities that add resources can't be reacted to.)</em>,3,1,,Gear,,Mind,"<em>""Hextech promises to transform the present. But progress must not come at the future's expense!""— Heimerdinger</em>"
+666589,"Rumble, Scrapper",Rumble Scrapper,https://tcgplayer-cdn.tcgplayer.com/product/666589_200w.jpg,89,24519,https://cpt.tcgcsv.com/PFl7,2026-08-12T20:27:15.71,1,0.19,0.75,9.0,0.55,,Foil,Epic,089/221,"Your Mechs have +1 Might <em>(including me)</em>.
+<br>
+When I hold, play a 3 Might Mech unit token to your base.",5,1,4,Champion Unit,Bandle City;Mech;Yordle;Rumble,Mind,"<em>""Ever look up to a yordle?""</em>"
+666590,"Rumble, Scrapper (Alternate Art)",Rumble Scrapper Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666590_200w.jpg,89,24519,https://cpt.tcgcsv.com/QFl7,2026-08-12T20:27:15.79,1,0.5,1.99,70.0,1.09,,Foil,Showcase,089a/221,"Your Mechs have +1 Might <em>(including me)</em>.
+<br>
+When I hold, play a 3 Might Mech unit token to your base.",5,1,4,,,,"<em>""Ever look up to a yordle?""</em>"
+666592,The Zero Drive,The Zero Drive,https://tcgplayer-cdn.tcgplayer.com/product/666592_200w.jpg,89,24519,https://cpt.tcgcsv.com/SFl7,2026-02-13T05:10:19.82,1,0.88,2.0,24.95,1.46,,Foil,Epic,090/221,"[EQUIP 1, Calm] <em>(1, Calm: Attach this to a unit you control.)</em>
+<br>
+3, Calm, Banish this: Play all units banished with this, ignoring their costs. <em>(Use only if unattached.)</em>
+<br>
+[DEATHKNELL] — Banish me. <em>(When I die, get the effect.)</em>
+<br>
+Might +2",3,,,Gear,Equipment,,
+666594,"Fiora, Peerless",Fiora Peerless,https://tcgplayer-cdn.tcgplayer.com/product/666594_200w.jpg,89,24519,https://cpt.tcgcsv.com/VFl7,2026-08-12T20:27:15.9,1,0.05,0.25,99.0,0.17,,Foil,Rare,110/221,"When I attack or defend one on one, double my Might this combat.",3,1,3,Champion Unit,Demacia;Fiora,Body,"<em>""I have no equal.""</em>"
+666595,"Fiora, Peerless (Alternate Art)",Fiora Peerless Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666595_200w.jpg,89,24519,https://cpt.tcgcsv.com/WFl7,2026-08-12T20:27:15.977,1,0.79,2.0,44.99,1.53,,Foil,Showcase,110a/221,"When I attack or defend one on one, double my Might this combat.",3,1,3,Champion Unit,Demacia;Fiora,Body,"<em>""I have no equal.""</em>"
+666598,Edge of Night,Edge of Night,https://tcgplayer-cdn.tcgplayer.com/product/666598_200w.jpg,89,24519,https://cpt.tcgcsv.com/-Fl7,2026-02-13T05:10:19.82,1,0.26,2.74,20.0,2.6,,Foil,Rare,139/221,"[HIDDEN] <em>(Hide now for 1 Rune to react with later for 0.)</em>
+<br>
+When you play this from face down, attach it to a unit you control here.
+<br>
+[Equip Chaos] <em>(Chaos: Attach this to a unit you control.)</em>
+<br>
++2 Might",3,,,Gear,Equipment,Chaos,<em>Every shadow an ally.</em>
+666600,"Sivir, Mercenary",Sivir Mercenary,https://tcgplayer-cdn.tcgplayer.com/product/666600_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Gl7,2026-08-12T20:27:16.097,1,0.01,0.25,5.0,0.22,,Foil,Rare,143/221,"[ACCELERATE] <em>(You may pay 1, Chaos as an additional cost to have me enter ready.)</em>
+<br>
+If you've spent at least 2 Runes this turn, I have +2 Might and [GANKING]. <em>(I can move from battlefield to battlefield.)</em>",4,1,4,Champion Unit,Shurima;Sivir,Chaos,
+666601,"Sivir, Mercenary (Alternate Art)",Sivir Mercenary Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666601_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Gl7,2026-08-12T20:27:16.177,1,0.5,1.07,29.99,0.79,,Foil,Showcase,143a/221,"[ACCELERATE] <em>(You may pay 1, Chaos as an additional cost to have me enter ready.)</em>
+<br>
+If you've spent at least 2 Runes this turn, I have +2 Might and [GANKING]. <em>(I can move from battlefield to battlefield.)</em>",4,1,4,Champion Unit,Shurima;Sivir,Chaos,
+666719,"Lucian, Gunslinger (Alternate Art)",Lucian Gunslinger Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666719_200w.jpg,89,24519,https://cpt.tcgcsv.com/pJl7,2026-08-12T20:27:16.253,1,0.48,1.13,20.0,0.87,,Foil,Showcase,028a/221,"[ASSAULT] <em>(+1 Might while I'm an attacker.)</em>
+<br>When I attack, deal damage equal to my [ASSAULT] to an enemy unit here.",3,,2,Champion Unit,Demacia;Lucian;Sentinel,Fury,"<em>""Everybody dies. Some just need a little help.""</em>"
+666720,"Lucian, Gunslinger",Lucian Gunslinger,https://tcgplayer-cdn.tcgplayer.com/product/666720_200w.jpg,89,24519,https://cpt.tcgcsv.com/qJl7,2026-08-12T20:27:16.337,1,0.2,0.94,20.0,0.42,,Foil,Epic,028/221,"[ASSAULT] <em>(+1 Might while I'm an attacker.)</em>
+<br>When I attack, deal damage equal to my [ASSAULT] to an enemy unit here.",3,,2,Champion Unit,Demacia;Lucian;Sentinel,Fury,"<em>""Everybody dies. Some just need a little help.""</em>"
+666721,"Rek'Sai, Breacher (Alternate Art)",RekSai Breacher Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666721_200w.jpg,89,24519,https://cpt.tcgcsv.com/rJl7,2026-08-12T20:27:16.427,1,5.35,9.05,9999.0,6.56,,Foil,Showcase,029a/221,"[ACCELERATE] <em>(You may pay 1 Fury as an additional cost to have me enter ready.)</em>
+<br>[ASSAULT] <em>(+1 Might while I'm an attacker.)</em>
+<br>Friendly units played from anywhere other than a player's hand have [ACCELERATE].",3,0,3,Champion Unit,The Void;Rek'Sai,Fury,
+666779,"Sivir, Battle Mistress (Overnumbered)",Sivir Battle Mistress Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666779_200w.jpg,89,24519,https://cpt.tcgcsv.com/CKl7,2026-08-12T20:27:16.507,1,28.74,39.39,350.0,29.53,,Foil,Showcase,250/221,"When you recycle a rune, you may exhaust me to play a Gold gear token exhausted.
+<br>
+When one or more enemy units die, ready me.",0,0,0,Legend,Sivir,Body;Chaos,
+666780,"Ezreal, Prodigal Explorer (Overnumbered)",Ezreal Prodigal Explorer Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666780_200w.jpg,89,24519,https://cpt.tcgcsv.com/DKl7,2026-08-12T20:27:16.97,1,81.97,92.36,350.0,84.68,,Foil,Showcase,248/221,Exhaust: [REACTION] ‚Äî Draw 1. Use only if you've chosen enemy units and/or gear twice this turn with spells or unit abilities.,0,0,0,Legend,Ezreal,Mind;Chaos,
+666781,"Azir, Emperor of the Sands (Overnumbered)",Azir Emperor of the Sands Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666781_200w.jpg,89,24519,https://cpt.tcgcsv.com/FKl7,2026-08-12T20:27:17.243,1,94.5,104.47,151.49,100.58,,Foil,Showcase,247/221,"Your Sand Soldiers have [WEAPONMASTER].
+<br>
+1, Exhaust: Play a 2 Might Sand Soldier unit token to your base. Use only if you've played an Equipment this turn.",0,0,0,Legend,Azir,Calm;Order,
+666782,"Jax, Grandmaster At Arms (Overnumbered)",Jax Grandmaster At Arms Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666782_200w.jpg,89,24519,https://cpt.tcgcsv.com/GKl7,2026-08-12T20:27:17.307,1,39.99,49.97,400.0,40.64,,Foil,Showcase,245/221,"1, Exhaust: Attach a detached Equipment you control to a unit you control.
+<br>Exhaust: Attach an attached Equipment you control to a unit you control.",0,0,0,Legend,Jax,Calm;Body,
+666783,"Soraka, Wanderer (Signature)",Soraka Wanderer Signature,https://tcgplayer-cdn.tcgplayer.com/product/666783_200w.jpg,89,24519,https://cpt.tcgcsv.com/HKl7,2026-08-12T20:27:17.39,1,575.0,868.77,7500.0,904.8,,Foil,Showcase,239*/221,"I must be assigned combat damage last.
+<br>
+If another unit you control here would die, if it has less Might than me, instead heal it, exhaust it, and recall it. <em>(Send it to base. This isn't a move.)</em>",4,1,4,Champion Unit,Mount Targon;Soraka,Order,"<em>""Never waste a breath.""</em>"
+666784,"Soraka, Wanderer (Overnumbered)",Soraka Wanderer Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666784_200w.jpg,89,24519,https://cpt.tcgcsv.com/JKl7,2026-08-12T20:27:17.467,1,69.0,84.67,399.99,76.43,,Foil,Showcase,239/221,"I must be assigned combat damage last.
+<br>
+If another unit you control here would die, if it has less Might than me, instead heal it, exhaust it, and recall it. <em>(Send it to base. This isn't a move.)</em>",4,1,4,Champion Unit,Mount Targon;Soraka,Order,"<em>""Never waste a breath.""</em>"
+666785,Seal of Unity (Overnumbered),Seal of Unity Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666785_200w.jpg,89,24519,https://cpt.tcgcsv.com/KKl7,2026-02-13T05:10:19.82,1,34.5,47.95,200.0,37.96,,Foil,Showcase,238/221,Exhaust: [REACTION] - [ADD] Order. <em>(Abilities that add resources can't be reacted to.)</em>,0,1,0,Gear,,Order,
+666786,Seal of Insight (Overnumbered),Seal of Insight Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666786_200w.jpg,89,24519,https://cpt.tcgcsv.com/LKl7,2026-02-13T05:10:19.82,1,26.36,36.71,250.0,32.72,,Foil,Showcase,229/221,Exhaust: [REACTION] - [ADD] Mind. <em>(Abilities that add resources can't be reacted to.)</em>,0,1,0,Gear,,Mind,
+666787,"Aphelios, Exalted (Signature)",Aphelios Exalted Signature,https://tcgplayer-cdn.tcgplayer.com/product/666787_200w.jpg,89,24519,https://cpt.tcgcsv.com/MKl7,2026-08-12T20:27:17.543,1,479.23,540.0,795.5,577.41,,Foil,Showcase,224*/221,"When you attach an Equipment to me, choose one that hasn't been chosen this turn ‚Äî
+<br>‚Ä¢Ready 2 runes.
+<br>‚Ä¢Channel 1 rune exhausted.
+<br>‚Ä¢Buff a friendly unit.",4,1,4,Champion Unit,Mount Targon;Aphelios,Calm,
+666788,"Aphelios, Exalted (Overnumbered)",Aphelios Exalted Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666788_200w.jpg,89,24519,https://cpt.tcgcsv.com/NKl7,2026-08-12T20:27:17.617,1,39.58,52.14,190.0,40.68,,Foil,Showcase,224/221,"When you attach an Equipment to me, choose one that hasn't been chosen this turn ‚Äî
+<br>‚Ä¢Ready 2 runes.
+<br>‚Ä¢Channel 1 rune exhausted.
+<br>‚Ä¢Buff a friendly unit.",4,1,4,Champion Unit,Mount Targon;Aphelios,Calm,
+666789,Seal of Rage (Overnumbered),Seal of Rage Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/666789_200w.jpg,89,24519,https://cpt.tcgcsv.com/PKl7,2026-02-13T05:10:19.82,1,52.0,60.25,300.0,55.45,,Foil,Showcase,222/221,Exhaust: REACTION - ADD 1 Fury. <em>(Abilities that add resources can't be reacted to.)</em>,0,1,0,Gear,,Fury,
+666790,Armed Assailant,Armed Assailant,https://tcgplayer-cdn.tcgplayer.com/product/666790_200w.jpg,89,24519,https://cpt.tcgcsv.com/QKl7,2026-02-13T05:10:19.82,1,0.01,0.23,99.0,0.12,,Foil,Common,002/221,"[ACCELERATE] <em>(You may pay 1 and Fury as an additional cost to have me enter ready.)</em>
+[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>",6,1,6,Unit,Noxus,Fury,
+666790,Armed Assailant,Armed Assailant,https://tcgplayer-cdn.tcgplayer.com/product/666790_200w.jpg,89,24519,https://cpt.tcgcsv.com/QKl7,2026-02-13T05:10:19.82,1,0.01,0.16,9.0,0.04,,Normal,Common,002/221,"[ACCELERATE] <em>(You may pay 1 and Fury as an additional cost to have me enter ready.)</em>
+[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>",6,1,6,Unit,Noxus,Fury,
+666791,Forgefire Cape,Forgefire Cape,https://tcgplayer-cdn.tcgplayer.com/product/666791_200w.jpg,89,24519,https://cpt.tcgcsv.com/RKl7,2026-02-13T05:10:19.82,1,0.19,0.59,22.99,0.57,,Foil,Epic,190/221,"[UNIQUE] <em>(Your deck can have only 1 card with this name.)</em>
+<br>[EQUIP Rune] <em>(Rune: Attach this to a unit you control.)</em>
+<br>When I attack or defend, deal 2 to all enemy units here. +3 Might.",4,2,,Signature Gear,Equipment;Ornn,Mind;Body,
+666792,Blood Rush,Blood Rush,https://tcgplayer-cdn.tcgplayer.com/product/666792_200w.jpg,89,24519,https://cpt.tcgcsv.com/SKl7,2026-02-13T05:10:19.82,1,0.09,0.3,99.0,0.26,,Foil,Common,003/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+[REPEAT 1]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give a unit [ASSAULT 2]. <em>(+2  while it's an attacker.)</em>",1,,,Spell,,Fury,
+666792,Blood Rush,Blood Rush,https://tcgplayer-cdn.tcgplayer.com/product/666792_200w.jpg,89,24519,https://cpt.tcgcsv.com/SKl7,2026-02-13T05:10:19.82,1,0.01,0.2,3.0,0.07,,Normal,Common,003/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+[REPEAT 1]  <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give a unit [ASSAULT 2]. <em>(+2  while it's an attacker.)</em>",1,,,Spell,,Fury,
+666793,Bushwhack,Bushwhack,https://tcgplayer-cdn.tcgplayer.com/product/666793_200w.jpg,89,24519,https://cpt.tcgcsv.com/TKl7,2026-03-06T13:37:56.047,1,0.01,0.18,3.8,0.09,,Normal,Common,004/221,"[HIDDEN] <em>(Hide now for 1 Rune to react with later for 0.)</em>
+<br>
+Friendly units enter ready this turn. Play a Gold gear token exhausted.",2,1,,Spell,,Fury,<em>Always check the bush.</em>
+666793,Bushwhack,Bushwhack,https://tcgplayer-cdn.tcgplayer.com/product/666793_200w.jpg,89,24519,https://cpt.tcgcsv.com/TKl7,2026-03-06T13:37:56.047,1,0.04,0.25,99.0,0.2,,Foil,Common,004/221,"[HIDDEN] <em>(Hide now for 1 Rune to react with later for 0.)</em>
+<br>
+Friendly units enter ready this turn. Play a Gold gear token exhausted.",2,1,,Spell,,Fury,<em>Always check the bush.</em>
+666794,Detonate,Detonate,https://tcgplayer-cdn.tcgplayer.com/product/666794_200w.jpg,89,24519,https://cpt.tcgcsv.com/VKl7,2026-02-13T05:10:19.82,1,0.05,0.29,4.99,0.29,,Foil,Common,005/221,Kill a gear. Its controller draws 2.,1,1,,Spell,,Fury,<em>Nobody wants to be left holding the explosive end of the stick.</em>
+666794,Detonate,Detonate,https://tcgplayer-cdn.tcgplayer.com/product/666794_200w.jpg,89,24519,https://cpt.tcgcsv.com/VKl7,2026-02-13T05:10:19.82,1,0.01,0.2,99.0,0.11,,Normal,Common,005/221,Kill a gear. Its controller draws 2.,1,1,,Spell,,Fury,<em>Nobody wants to be left holding the explosive end of the stick.</em>
+666795,Eager Drakehound,Eager Drakehound,https://tcgplayer-cdn.tcgplayer.com/product/666795_200w.jpg,89,24519,https://cpt.tcgcsv.com/WKl7,2026-02-13T05:10:19.82,1,0.01,0.25,4.99,0.18,,Foil,Common,006/221,I enter ready.,3,1,3,Unit,Noxus;Dog;Dragon,Fury,"<em>There are two kinds of drakehound trainer: strict, and dead.</em>"
+666795,Eager Drakehound,Eager Drakehound,https://tcgplayer-cdn.tcgplayer.com/product/666795_200w.jpg,89,24519,https://cpt.tcgcsv.com/WKl7,2026-02-13T05:10:19.82,1,0.01,0.16,3.78,0.06,,Normal,Common,006/221,I enter ready.,3,1,3,Unit,Noxus;Dog;Dragon,Fury,"<em>There are two kinds of drakehound trainer: strict, and dead.</em>"
+666796,Rabadon's Deathcrown,Rabadons Deathcrown,https://tcgplayer-cdn.tcgplayer.com/product/666796_200w.jpg,89,24519,https://cpt.tcgcsv.com/XKl7,2026-02-13T05:10:19.82,1,0.08,0.5,49.99,0.5,,Foil,Epic,191/221,"[UNIQUE] <em>(Your deck can have only 1 card with this name.)</em>
+<br>[EQUIP Rune] <em>(Rune: Attach this to a unit you control.)</em>
+<br>Your spells and abilities deal 3 Bonus Damage <em>(while this is attached)</em>. +3 Might",4,2,,Signature Gear,Equipment;Ornn,Calm;Mind,
+666797,Sentinel Adept,Sentinel Adept,https://tcgplayer-cdn.tcgplayer.com/product/666797_200w.jpg,89,24519,https://cpt.tcgcsv.com/ZKl7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.16,,Foil,Common,008/221,"[WEAPONMASTER] <em>(When you play me, you may [Equip] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>",3,,3,Unit,Shadow Isles;Sentinel,Fury,"<em>""My turn.""</em>"
+666797,Sentinel Adept,Sentinel Adept,https://tcgplayer-cdn.tcgplayer.com/product/666797_200w.jpg,89,24519,https://cpt.tcgcsv.com/ZKl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.77,0.04,,Normal,Common,008/221,"[WEAPONMASTER] <em>(When you play me, you may [Equip] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>",3,,3,Unit,Shadow Isles;Sentinel,Fury,"<em>""My turn.""</em>"
+666799,Shurelya's Requiem,Shurelyas Requiem,https://tcgplayer-cdn.tcgplayer.com/product/666799_200w.jpg,89,24519,https://cpt.tcgcsv.com/_Kl7,2026-02-13T05:10:19.82,1,0.1,0.5,20.0,0.4,,Foil,Epic,192/221,"[UNIQUE] <em>(Your deck can have only 1 card with this name.)</em>
+<br>[EQUIP Rune] <em>(Rune: Attach this to a unit you control.)</em>
+<br>When you play this, ready your units.
+<br>Your units here have [GANKING] <em>(We can move from battlefield to battlefield.)</em>. +2 Might",4,2,,Signature Gear,Equipment;Ornn,Calm;Mind,
+666800,Serrated Dirk,Serrated Dirk,https://tcgplayer-cdn.tcgplayer.com/product/666800_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Ll7,2026-02-13T05:10:19.82,1,0.01,0.16,3.78,0.07,,Normal,Common,009/221,"[EQUIP Fury] <em>(Fury: Attach this to a unit you control.)</em>
+<br>
+[ASSAULT 2] <em>(+2 Might while I'm attacking.)</em>
+<br>
+Might +0",1,,,Gear,Equipment,,
+666800,Serrated Dirk,Serrated Dirk,https://tcgplayer-cdn.tcgplayer.com/product/666800_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Ll7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.17,,Foil,Common,009/221,"[EQUIP Fury] <em>(Fury: Attach this to a unit you control.)</em>
+<br>
+[ASSAULT 2] <em>(+2 Might while I'm attacking.)</em>
+<br>
+Might +0",1,,,Gear,Equipment,,
+666801,Angle Shot,Angle Shot,https://tcgplayer-cdn.tcgplayer.com/product/666801_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Ll7,2026-02-13T05:10:19.82,1,0.05,0.25,6.0,0.22,,Foil,Uncommon,011/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+Choose a unit and an Equipment with the same controller. Attach that Equipment to that unit or detach that Equipment from that unit. Draw 1.",3,,,Spell,,,"<em>""Admit it, you're hooked.""</em>"
+666801,Angle Shot,Angle Shot,https://tcgplayer-cdn.tcgplayer.com/product/666801_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Ll7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.11,,Normal,Uncommon,011/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+Choose a unit and an Equipment with the same controller. Attach that Equipment to that unit or detach that Equipment from that unit. Draw 1.",3,,,Spell,,,"<em>""Admit it, you're hooked.""</em>"
+666802,Battering Ram,Battering Ram,https://tcgplayer-cdn.tcgplayer.com/product/666802_200w.jpg,89,24519,https://cpt.tcgcsv.com/3Ll7,2026-02-13T05:10:19.82,1,0.18,0.56,99.0,0.56,,Foil,Uncommon,012/221,"I cost 1 less for each card you've played this turn, to a minimum of 1.",5,,5,Unit,Noxus;Trifarian,Fury,"<em>They call it ""the Noxian hello.""</em>"
+666802,Battering Ram,Battering Ram,https://tcgplayer-cdn.tcgplayer.com/product/666802_200w.jpg,89,24519,https://cpt.tcgcsv.com/3Ll7,2026-02-13T05:10:19.82,1,0.01,0.24,9.0,0.14,,Normal,Uncommon,012/221,"I cost 1 less for each card you've played this turn, to a minimum of 1.",5,,5,Unit,Noxus;Trifarian,Fury,"<em>They call it ""the Noxian hello.""</em>"
+666803,Blast Corps Cadet,Blast Corps Cadet,https://tcgplayer-cdn.tcgplayer.com/product/666803_200w.jpg,89,24519,https://cpt.tcgcsv.com/5Ll7,2026-02-13T05:10:19.82,1,0.05,0.31,9.77,0.31,,Foil,Uncommon,013/221,"You may pay 1 and Fury as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, deal 2 to a unit at a battlefield.",2,,2,Unit,Piltover,,"<em>The bigger the bangs, the less you have to aim.</em>"
+666803,Blast Corps Cadet,Blast Corps Cadet,https://tcgplayer-cdn.tcgplayer.com/product/666803_200w.jpg,89,24519,https://cpt.tcgcsv.com/5Ll7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.14,,Normal,Uncommon,013/221,"You may pay 1 and Fury as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, deal 2 to a unit at a battlefield.",2,,2,Unit,Piltover,,"<em>The bigger the bangs, the less you have to aim.</em>"
+666804,Minotaur Reckoner,Minotaur Reckoner,https://tcgplayer-cdn.tcgplayer.com/product/666804_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Ll7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.12,,Normal,Uncommon,014/221,Units can't move to base.,5,,5,Unit,Noxus,,"<em>He is blessed with immense patience, a gift he feels compelled to share.</em>"
+666804,Minotaur Reckoner,Minotaur Reckoner,https://tcgplayer-cdn.tcgplayer.com/product/666804_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Ll7,2026-02-13T05:10:19.82,1,0.1,0.33,99.0,0.26,,Foil,Uncommon,014/221,Units can't move to base.,5,,5,Unit,Noxus,,"<em>He is blessed with immense patience, a gift he feels compelled to share.</em>"
+666805,Perched Grimwyrm,Perched Grimwyrm,https://tcgplayer-cdn.tcgplayer.com/product/666805_200w.jpg,89,24519,https://cpt.tcgcsv.com/7Ll7,2026-02-13T05:10:19.82,1,0.01,0.2,4.0,0.08,,Normal,Uncommon,015/221,Play me only to a battlefield you conquered this turn. <em>(You can't play me anywhere else.)</em>,4,,5,Unit,Dragon;Shadow Isles,Fury,"<em>When you see the Grimwyrm's shadow, it's already too late.</em>"
+666805,Perched Grimwyrm,Perched Grimwyrm,https://tcgplayer-cdn.tcgplayer.com/product/666805_200w.jpg,89,24519,https://cpt.tcgcsv.com/7Ll7,2026-02-13T05:10:19.82,1,0.05,0.25,2.0,0.21,,Foil,Uncommon,015/221,Play me only to a battlefield you conquered this turn. <em>(You can't play me anywhere else.)</em>,4,,5,Unit,Dragon;Shadow Isles,Fury,"<em>When you see the Grimwyrm's shadow, it's already too late.</em>"
+666806,Recurve Bow,Recurve Bow,https://tcgplayer-cdn.tcgplayer.com/product/666806_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Ll7,2026-02-13T05:10:19.82,1,0.01,0.19,9.0,0.08,,Normal,Uncommon,016/221,"[EQUIP Fury] <em>(Fury: Attach this to a unit you control.)</em>
+<br>
+When I attack or defend, deal 2 to an enemy unit here.
+<br>
+Might +0",2,,,Gear,Equipment,Fury,
+666806,Recurve Bow,Recurve Bow,https://tcgplayer-cdn.tcgplayer.com/product/666806_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Ll7,2026-02-13T05:10:19.82,1,0.09,0.25,99.0,0.2,,Foil,Uncommon,016/221,"[EQUIP Fury] <em>(Fury: Attach this to a unit you control.)</em>
+<br>
+When I attack or defend, deal 2 to an enemy unit here.
+<br>
+Might +0",2,,,Gear,Equipment,Fury,
+666808,Counter Strike,Counter Strike,https://tcgplayer-cdn.tcgplayer.com/product/666808_200w.jpg,89,24519,https://cpt.tcgcsv.com/bLl7,2026-02-13T05:10:19.82,1,0.2,1.0,9999.0,0.62,,Foil,Epic,194/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Choose a unit. The next time that unit would be dealt damage this turn, prevent it. Draw 1.",2,1,,Signature Spell,Jax,Calm;Body,"<em>""That all you got?!""<br>—Jax</em>"
+666809,Sudden Storm,Sudden Storm,https://tcgplayer-cdn.tcgplayer.com/product/666809_200w.jpg,89,24519,https://cpt.tcgcsv.com/cLl7,2026-02-13T05:10:19.82,1,0.05,0.27,99.0,0.2,,Foil,Uncommon,017/221,"[HIDDEN] <em>(Hide now for 0 to react with later for 0.)</em>
+<br>
+[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+Deal 2 to a unit at a battlefield. If it's attacking, deal 4 to it instead.",3,,,Spell,,Fury,<em>Haste makes waste.</em>
+666809,Sudden Storm,Sudden Storm,https://tcgplayer-cdn.tcgplayer.com/product/666809_200w.jpg,89,24519,https://cpt.tcgcsv.com/cLl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.12,,Normal,Uncommon,017/221,"[HIDDEN] <em>(Hide now for 0 to react with later for 0.)</em>
+<br>
+[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+Deal 2 to a unit at a battlefield. If it's attacking, deal 4 to it instead.",3,,,Spell,,Fury,<em>Haste makes waste.</em>
+666811,Assembly Rig,Assembly Rig,https://tcgplayer-cdn.tcgplayer.com/product/666811_200w.jpg,89,24519,https://cpt.tcgcsv.com/fLl7,2026-02-13T05:10:19.82,1,0.01,0.25,20.0,0.12,,Foil,Rare,019/221,"1, Fury, Recycle a unit from your trash, Exhaust: Play a 3 Might Mech unit token to your base.",4,,,Gear,,Fury,"<em>""Can't believe someone would throw this out!""</em>"
+666812,Arise!,Arise,https://tcgplayer-cdn.tcgplayer.com/product/666812_200w.jpg,89,24519,https://cpt.tcgcsv.com/gLl7,2026-02-13T05:10:19.82,1,19.41,25.5,515.07,19.65,,Foil,Epic,198/221,Play a 2 Might Sand Soldier unit token for each Equipment you control. Then ready two of them.,6,1,,Signature Spell,Azir,Calm;Order,"<em>""The order is given!""<br>—Azir</em>"
+666813,"Rumble, Hotheaded",Rumble Hotheaded,https://tcgplayer-cdn.tcgplayer.com/product/666813_200w.jpg,89,24519,https://cpt.tcgcsv.com/hLl7,2026-08-12T20:27:17.693,1,0.01,0.25,99.0,0.2,,Foil,Rare,026/221,"Your Mechs each have [ASSAULT]. <em>(+1  while we're attackers.)</em>
+<br>
+When I conquer, you may recycle another friendly unit to play a Mech from your trash. Reduce its Energy cost by the Might of the unit you recycled.",4,,4,Champion Unit,Bandle City;Mech;Yordle;Rumble,Fury,
+666814,"Rumble, Hotheaded (Alternate Art)",Rumble Hotheaded Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666814_200w.jpg,89,24519,https://cpt.tcgcsv.com/jLl7,2026-08-12T20:27:17.773,1,0.38,1.22,33.98,0.95,,Foil,Showcase,026a/221,"Your Mechs each have [ASSAULT]. <em>(+1  while we're attackers.)</em>
+<br>
+When I conquer, you may recycle another friendly unit to play a Mech from your trash. Reduce its Energy cost by the Might of the unit you recycled.",4,,4,,,,
+666816,Arcane Shift,Arcane Shift,https://tcgplayer-cdn.tcgplayer.com/product/666816_200w.jpg,89,24519,https://cpt.tcgcsv.com/lLl7,2026-02-13T05:10:19.82,1,0.23,1.3,55.0,0.73,,Foil,Epic,200/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Banish a friendly unit, then its owner lays it, ignoring its cost. Deal 3 to an enemy unit at a battlefield. Banish this.",3,1,,Signature Spell,Ezreal,Mind;Chaos,"<em>""Hah! I can blink and still not miss.""<br>—Ezreal</em>"
+666817,Skyfall of Areion,Skyfall of Areion,https://tcgplayer-cdn.tcgplayer.com/product/666817_200w.jpg,89,24519,https://cpt.tcgcsv.com/mLl7,2026-02-13T05:10:19.82,1,1.5,4.52,510.1,2.94,,Foil,Epic,030/221,"[EQUIP 1, Fury] <em>(1, Fury: Attach this to a unit you control.)</em>
+<br>
+My hold effects are also conquer effects, and vice verse.
+<br>
+Might +2",3,,,Gear,Equipment,Fury,
+666819,Black Market Broker,Black Market Broker,https://tcgplayer-cdn.tcgplayer.com/product/666819_200w.jpg,89,24519,https://cpt.tcgcsv.com/pLl7,2026-02-13T05:10:19.82,1,0.01,0.22,99.0,0.17,,Foil,Common,121/221,"When you play a card from face down, play a gold gear token exhausted.",3,,3,Unit,Zaun,Chaos,"<em>""Top of the line. Never used. And no pesky licenses to worry about.""</em>"
+666819,Black Market Broker,Black Market Broker,https://tcgplayer-cdn.tcgplayer.com/product/666819_200w.jpg,89,24519,https://cpt.tcgcsv.com/pLl7,2026-02-13T05:10:19.82,1,0.01,0.18,5.0,0.07,,Normal,Common,121/221,"When you play a card from face down, play a gold gear token exhausted.",3,,3,Unit,Zaun,Chaos,"<em>""Top of the line. Never used. And no pesky licenses to worry about.""</em>"
+666821,Hostile Takeover,Hostile Takeover,https://tcgplayer-cdn.tcgplayer.com/product/666821_200w.jpg,89,24519,https://cpt.tcgcsv.com/rLl7,2026-02-13T05:10:19.82,1,0.3,1.0,39.99,0.69,,Foil,Epic,202/221,"[Hidden] <em>(Hide now for Rune to react with later for 0)</em>
+<br>Take control of an enemy unit at a battlefield. Ready it. <em>(Start a combat if other enemies are there. Otherwise, conquer.)</em>
+<br>Lose control of that unit and recall it at end of turn. <em>(Send it to base. This isn't a move.)</em>",5,2,,Signature Spell,Renata Glasc,Mind;Order,
+666822,Spirit Wheel,Spirit Wheel,https://tcgplayer-cdn.tcgplayer.com/product/666822_200w.jpg,89,24519,https://cpt.tcgcsv.com/sLl7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.15,,Foil,Rare,144/221,"When you choose a friendly unit, you may pay 1 and exhaust this to draw 1.",2,,,Gear,,Chaos,<em>Never broken.</em>
+666824,On the Hunt,On the Hunt,https://tcgplayer-cdn.tcgplayer.com/product/666824_200w.jpg,89,24519,https://cpt.tcgcsv.com/vLl7,2026-02-13T05:10:19.82,1,0.18,0.7,9.99,0.51,,Foil,Epic,204/221,Ready your units.,1,2,,Signature Spell,Sivir,Body;Chaos,"<em>""Step light, strike hard.""<br>—Sivir</em>"
+666825,"Ezreal, Prodigy",Ezreal Prodigy,https://tcgplayer-cdn.tcgplayer.com/product/666825_200w.jpg,89,24519,https://cpt.tcgcsv.com/wLl7,2026-08-12T20:27:17.85,1,8.18,12.15,507.38,9.95,,Foil,Epic,149/221,"When you play me, discard 1, then draw 2.
+<br>
+Optional additional costs you pay cost 1 or 1 Rune less.",3,1,3,Champion Unit,Piltover;Ezreal,Chaos,"<em>""Who needs a map?""</em>"
+666826,"Ezreal, Prodigy (Alternate Art)",Ezreal Prodigy Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666826_200w.jpg,89,24519,https://cpt.tcgcsv.com/xLl7,2026-08-12T20:27:17.913,1,9.4,14.0,1020.0,11.71,,Foil,Showcase,149a/221,"When you play me, discard 1, then draw 2.
+<br>
+Optional additional costs you pay cost 1 or 1 Rune less.",3,1,3,,,,"<em>""Who needs a map?""</em>"
+666827,Corrupt Enforcer,Corrupt Enforcer,https://tcgplayer-cdn.tcgplayer.com/product/666827_200w.jpg,89,24519,https://cpt.tcgcsv.com/zLl7,2026-02-13T05:10:19.82,1,0.01,0.25,4.99,0.14,,Foil,Common,123/221,"When I move to a battlefield, discard 1.
+<br>
+When I win combat, draw 1.",3,1,4,Unit,Piltover,Chaos,"<em>In his eyes, the law binds but does not protect.</em>"
+666827,Corrupt Enforcer,Corrupt Enforcer,https://tcgplayer-cdn.tcgplayer.com/product/666827_200w.jpg,89,24519,https://cpt.tcgcsv.com/zLl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.04,,Normal,Common,123/221,"When I move to a battlefield, discard 1.
+<br>
+When I win combat, draw 1.",3,1,4,Unit,Piltover,Chaos,"<em>In his eyes, the law binds but does not protect.</em>"
+666828,Riposte,Riposte,https://tcgplayer-cdn.tcgplayer.com/product/666828_200w.jpg,89,24519,https://cpt.tcgcsv.com/BLl7,2026-02-13T05:10:19.82,1,0.91,3.48,39.99,1.9,,Foil,Epic,206/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Choose a friendly unit and a spell. Counter that spell and give that unit + Might equal to that spell's Energy cost this turn.",2,2,,Signature Spell,Fiora,Body;Order,"<em>""Too slow!.""<br>—Fiora</em>"
+666829,Fae Porter,Fae Porter,https://tcgplayer-cdn.tcgplayer.com/product/666829_200w.jpg,89,24519,https://cpt.tcgcsv.com/CLl7,2026-02-13T05:10:19.82,1,0.01,0.17,3.78,0.05,,Normal,Common,125/221,"When I move to a battlefield, you may pay Chaos to move a unit you control to the same battlefield.",4,,4,Unit,Ionia;Fae,Chaos,<em>A surprisingly soft landing.</em>
+666829,Fae Porter,Fae Porter,https://tcgplayer-cdn.tcgplayer.com/product/666829_200w.jpg,89,24519,https://cpt.tcgcsv.com/CLl7,2026-02-13T05:10:19.82,1,0.01,0.25,3.0,0.17,,Foil,Common,125/221,"When I move to a battlefield, you may pay Chaos to move a unit you control to the same battlefield.",4,,4,Unit,Ionia;Fae,Chaos,<em>A surprisingly soft landing.</em>
+666830,Desert's Call,Deserts Call,https://tcgplayer-cdn.tcgplayer.com/product/666830_200w.jpg,89,24519,https://cpt.tcgcsv.com/DLl7,2026-02-13T05:10:19.82,1,0.01,0.2,3.0,0.11,,Normal,Common,031/221,"[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect)</em>
+<br>Play a 2 Might Sand Soldier unit token.",2,,,Spell,,Calm,<em>The Great Sai desert hides as many spears as it does secrets.</em>
+666830,Desert's Call,Deserts Call,https://tcgplayer-cdn.tcgplayer.com/product/666830_200w.jpg,89,24519,https://cpt.tcgcsv.com/DLl7,2026-02-13T05:10:19.82,1,0.04,0.26,99.0,0.23,,Foil,Common,031/221,"[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect)</em>
+<br>Play a 2 Might Sand Soldier unit token.",2,,,Spell,,Calm,<em>The Great Sai desert hides as many spears as it does secrets.</em>
+666831,Master Bingwen,Master Bingwen,https://tcgplayer-cdn.tcgplayer.com/product/666831_200w.jpg,89,24519,https://cpt.tcgcsv.com/FLl7,2026-02-13T05:10:19.82,1,0.01,0.21,99.0,0.13,,Foil,Common,127/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>",6,,6,Unit,Ionia,Chaos,"<em>""Perceive your own weakness, before your opponent does.""</em>"
+666831,Master Bingwen,Master Bingwen,https://tcgplayer-cdn.tcgplayer.com/product/666831_200w.jpg,89,24519,https://cpt.tcgcsv.com/FLl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.76,0.02,,Normal,Common,127/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] one of your Equipment to me for 1 Rune less, even if it's already attached.)</em>",6,,6,Unit,Ionia,Chaos,"<em>""Perceive your own weakness, before your opponent does.""</em>"
+666832,Navori Scout,Navori Scout,https://tcgplayer-cdn.tcgplayer.com/product/666832_200w.jpg,89,24519,https://cpt.tcgcsv.com/GLl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.04,,Normal,Common,037/221,[DEFLECT] <em>(Opponents must pay Rune to choose me with a spell or ability.)</em>,4,,4,Unit,Ionia;Yordle,Calm,<em>The Navori Brotherhood has neither a height requirement nor a retirement age.</em>
+666832,Navori Scout,Navori Scout,https://tcgplayer-cdn.tcgplayer.com/product/666832_200w.jpg,89,24519,https://cpt.tcgcsv.com/GLl7,2026-02-13T05:10:19.82,1,0.01,0.21,4.99,0.12,,Foil,Common,037/221,[DEFLECT] <em>(Opponents must pay Rune to choose me with a spell or ability.)</em>,4,,4,Unit,Ionia;Yordle,Calm,<em>The Navori Brotherhood has neither a height requirement nor a retirement age.</em>
+666833,Temptation,Temptation,https://tcgplayer-cdn.tcgplayer.com/product/666833_200w.jpg,89,24519,https://cpt.tcgcsv.com/HLl7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.17,,Foil,Common,129/221,"[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Move an enemy unit to a location where there's a unit with the same controller.",2,,,Spell,,Chaos,<em>Seems legit.</em>
+666833,Temptation,Temptation,https://tcgplayer-cdn.tcgplayer.com/product/666833_200w.jpg,89,24519,https://cpt.tcgcsv.com/HLl7,2026-02-13T05:10:19.82,1,0.01,0.16,3.0,0.06,,Normal,Common,129/221,"[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Move an enemy unit to a location where there's a unit with the same controller.",2,,,Spell,,Chaos,<em>Seems legit.</em>
+666834,Ancient Warmonger,Ancient Warmonger,https://tcgplayer-cdn.tcgplayer.com/product/666834_200w.jpg,89,24519,https://cpt.tcgcsv.com/JLl7,2026-02-13T05:10:19.82,1,0.08,0.25,99.0,0.22,,Foil,Uncommon,131/221,"[ACCELERATE] <em>(You may pay 1 and Chaos as an additional cost to have me enter ready.)</em>
+<br>
+I have [ASSAULT] equal to the number of enemy units here. (+1 Might while I'm an attacker for each instance of Assault.)",5,,4,Unit,Noxus;Spirit,Chaos,
+666834,Ancient Warmonger,Ancient Warmonger,https://tcgplayer-cdn.tcgplayer.com/product/666834_200w.jpg,89,24519,https://cpt.tcgcsv.com/JLl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.11,,Normal,Uncommon,131/221,"[ACCELERATE] <em>(You may pay 1 and Chaos as an additional cost to have me enter ready.)</em>
+<br>
+I have [ASSAULT] equal to the number of enemy units here. (+1 Might while I'm an attacker for each instance of Assault.)",5,,4,Unit,Noxus;Spirit,Chaos,
+666835,Ribbon Dancer,Ribbon Dancer,https://tcgplayer-cdn.tcgplayer.com/product/666835_200w.jpg,89,24519,https://cpt.tcgcsv.com/KLl7,2026-02-13T05:10:19.82,1,0.03,0.25,99.0,0.15,,Foil,Common,038/221,"When I move to a battlefield, give another friendly unit +1 Might this turn.",3,,3,Unit,Ionia,Calm,<em>A flutter of silk is all the warning her enemies get.</em>
+666835,Ribbon Dancer,Ribbon Dancer,https://tcgplayer-cdn.tcgplayer.com/product/666835_200w.jpg,89,24519,https://cpt.tcgcsv.com/KLl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.78,0.05,,Normal,Common,038/221,"When I move to a battlefield, give another friendly unit +1 Might this turn.",3,,3,Unit,Ionia,Calm,<em>A flutter of silk is all the warning her enemies get.</em>
+666836,Beast Below,Beast Below,https://tcgplayer-cdn.tcgplayer.com/product/666836_200w.jpg,89,24519,https://cpt.tcgcsv.com/LLl7,2026-02-13T05:10:19.82,1,0.09,0.28,2.0,0.23,,Foil,Uncommon,132/221,"When you play me, return another friendly unit and an enemy unit to their owners' hands.",7,2,8,Unit,Bilgewater,Chaos,<em>Terror knows no allegiance.</em>
+666836,Beast Below,Beast Below,https://tcgplayer-cdn.tcgplayer.com/product/666836_200w.jpg,89,24519,https://cpt.tcgcsv.com/LLl7,2026-02-13T05:10:19.82,1,0.01,0.2,4.0,0.11,,Normal,Uncommon,132/221,"When you play me, return another friendly unit and an enemy unit to their owners' hands.",7,2,8,Unit,Bilgewater,Chaos,<em>Terror knows no allegiance.</em>
+666837,Cull,Cull,https://tcgplayer-cdn.tcgplayer.com/product/666837_200w.jpg,89,24519,https://cpt.tcgcsv.com/MLl7,2026-02-13T05:10:19.82,1,0.05,0.3,99.0,0.22,,Foil,Uncommon,134/221,"[EQUIP Chaos] <em>(Chaos: Attach this to a unit you control.)</em>
+<br>
+When I conquer play a Gold gear token exhausted.
+<br>
+Might +1",1,,,Gear,Equipment,Chaos,
+666837,Cull,Cull,https://tcgplayer-cdn.tcgplayer.com/product/666837_200w.jpg,89,24519,https://cpt.tcgcsv.com/MLl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.12,,Normal,Uncommon,134/221,"[EQUIP Chaos] <em>(Chaos: Attach this to a unit you control.)</em>
+<br>
+When I conquer play a Gold gear token exhausted.
+<br>
+Might +1",1,,,Gear,Equipment,Chaos,
+666838,Factory Recall,Factory Recall,https://tcgplayer-cdn.tcgplayer.com/product/666838_200w.jpg,89,24519,https://cpt.tcgcsv.com/NLl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.12,,Normal,Uncommon,135/221,"[ACTION] <em>(Play on your turn or in showdowns)</em>
+<br>
+Return a gear to its owner's hand.",1,,,Spell,,Chaos,"<em>""NO REFUNDS!""</em>"
+666838,Factory Recall,Factory Recall,https://tcgplayer-cdn.tcgplayer.com/product/666838_200w.jpg,89,24519,https://cpt.tcgcsv.com/NLl7,2026-02-13T05:10:19.82,1,0.1,0.34,99.0,0.28,,Foil,Uncommon,135/221,"[ACTION] <em>(Play on your turn or in showdowns)</em>
+<br>
+Return a gear to its owner's hand.",1,,,Spell,,Chaos,"<em>""NO REFUNDS!""</em>"
+666839,Emperor's Divide,Emperors Divide,https://tcgplayer-cdn.tcgplayer.com/product/666839_200w.jpg,89,24519,https://cpt.tcgcsv.com/PLl7,2026-02-13T05:10:19.82,1,0.2,0.93,4.99,0.74,,Foil,Uncommon,043/221,"[HIDDEN] <em>(Hide for now Rune to react with later for 0.)</em>
+<br>[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Move any number of friendly units at a battlefield on their base.",2,,,Spell,None,Calm,<em>The sands of battle shift of Azir's command.</em>
+666839,Emperor's Divide,Emperors Divide,https://tcgplayer-cdn.tcgplayer.com/product/666839_200w.jpg,89,24519,https://cpt.tcgcsv.com/PLl7,2026-02-13T05:10:19.82,1,0.1,0.31,9.0,0.24,,Normal,Uncommon,043/221,"[HIDDEN] <em>(Hide for now Rune to react with later for 0.)</em>
+<br>[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Move any number of friendly units at a battlefield on their base.",2,,,Spell,None,Calm,<em>The sands of battle shift of Azir's command.</em>
+666840,Harpoon Squad,Harpoon Squad,https://tcgplayer-cdn.tcgplayer.com/product/666840_200w.jpg,89,24519,https://cpt.tcgcsv.com/QLl7,2026-02-13T05:10:19.82,1,0.09,0.28,2.25,0.26,,Foil,Uncommon,137/221,"When I move from a battlefield, give me +2 might this turn.",4,,4,Unit,Bilgewater;Pirate,Chaos,<em>No room for fear on the boat.</em>
+666840,Harpoon Squad,Harpoon Squad,https://tcgplayer-cdn.tcgplayer.com/product/666840_200w.jpg,89,24519,https://cpt.tcgcsv.com/QLl7,2026-02-13T05:10:19.82,1,0.01,0.2,15.0,0.06,,Normal,Uncommon,137/221,"When I move from a battlefield, give me +2 might this turn.",4,,4,Unit,Bilgewater;Pirate,Chaos,<em>No room for fear on the boat.</em>
+666842,Poro Snax,Poro Snax,https://tcgplayer-cdn.tcgplayer.com/product/666842_200w.jpg,89,24519,https://cpt.tcgcsv.com/SLl7,2026-02-13T05:10:19.82,1,0.18,0.45,49.0,0.42,,Foil,Uncommon,046/221,"When you play this, draw 1.
+<br>1 Calm, Exhaust, Kill this: Draw 1.",1,1,,Gear,,Calm,"<em>""Eat, eat and grow strong!.""<br>—Braum</em>"
+666842,Poro Snax,Poro Snax,https://tcgplayer-cdn.tcgplayer.com/product/666842_200w.jpg,89,24519,https://cpt.tcgcsv.com/SLl7,2026-02-13T05:10:19.82,1,0.03,0.25,9.0,0.19,,Normal,Uncommon,046/221,"When you play this, draw 1.
+<br>1 Calm, Exhaust, Kill this: Draw 1.",1,1,,Gear,,Calm,"<em>""Eat, eat and grow strong!.""<br>—Braum</em>"
+666845,Simian Ancestor,Simian Ancestor,https://tcgplayer-cdn.tcgplayer.com/product/666845_200w.jpg,89,24519,https://cpt.tcgcsv.com/WLl7,2026-02-13T05:10:19.82,1,0.05,0.25,99.0,0.16,,Foil,Uncommon,047/221,"When you buff me, ready me.",5,5,1,Unit,Ionia,Calm,"<em>""I'm faster than I look. Older too, if you can believe it.""</em>"
+666845,Simian Ancestor,Simian Ancestor,https://tcgplayer-cdn.tcgplayer.com/product/666845_200w.jpg,89,24519,https://cpt.tcgcsv.com/WLl7,2026-02-13T05:10:19.82,1,0.01,0.2,4.0,0.05,,Normal,Uncommon,047/221,"When you buff me, ready me.",5,5,1,Unit,Ionia,Calm,"<em>""I'm faster than I look. Older too, if you can believe it.""</em>"
+666847,Heart of Dark Ice,Heart of Dark Ice,https://tcgplayer-cdn.tcgplayer.com/product/666847_200w.jpg,89,24519,https://cpt.tcgcsv.com/ZLl7,2026-02-13T05:10:19.82,1,0.1,0.31,9999.0,0.22,,Foil,Rare,052/221,Exhaust: Give a unit +3 Might this turn.,3,1,,Gear,,Calm,"<em>""All will knee...in time.""<br>—Lissandra</em>"
+666848,Eminent Benefactor,Eminent Benefactor,https://tcgplayer-cdn.tcgplayer.com/product/666848_200w.jpg,89,24519,https://cpt.tcgcsv.com/-Ll7,2026-02-13T05:10:19.82,1,0.01,0.24,4.99,0.16,,Foil,Common,152/221,"When I hold, play two Gold gear tokens exhausted.",6,,5,Unit,Piltover,Order,<em>Few things are more costly than free money.</em>
+666848,Eminent Benefactor,Eminent Benefactor,https://tcgplayer-cdn.tcgplayer.com/product/666848_200w.jpg,89,24519,https://cpt.tcgcsv.com/-Ll7,2026-02-13T05:10:19.82,1,0.01,0.16,3.0,0.06,,Normal,Common,152/221,"When I hold, play two Gold gear tokens exhausted.",6,,5,Unit,Piltover,Order,<em>Few things are more costly than free money.</em>
+666849,Eye of the Herald,Eye of the Herald,https://tcgplayer-cdn.tcgplayer.com/product/666849_200w.jpg,89,24519,https://cpt.tcgcsv.com/_Ll7,2026-02-13T05:10:19.82,1,0.01,0.3,99.0,0.29,,Foil,Common,153/221,"[EQUIP Order] <em>(Order: Attach this to a unit you control.)</em>
+<br>When I move, play a 1 Might Recruit unit token here.",1,,,Gear,Equipment,Order,
+666849,Eye of the Herald,Eye of the Herald,https://tcgplayer-cdn.tcgplayer.com/product/666849_200w.jpg,89,24519,https://cpt.tcgcsv.com/_Ll7,2026-02-13T05:10:19.82,1,0.01,0.2,5.0,0.1,,Normal,Common,153/221,"[EQUIP Order] <em>(Order: Attach this to a unit you control.)</em>
+<br>When I move, play a 1 Might Recruit unit token here.",1,,,Gear,Equipment,Order,
+666850,Guards!,Guards,https://tcgplayer-cdn.tcgplayer.com/product/666850_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Ml7,2026-02-13T05:10:19.82,1,0.01,0.27,99.0,0.25,,Foil,Common,154/221,"[HIDDEN] <em>(Hide now for Rune to react with later for 0.)</em>
+<br>Play a 2 Might Sand Soldier unit token. You may pay Order to ready it.",3,,,Spell,,Order,"<em>""My empire lives in every grain of sand.""<br>—Azir</em>"
+666850,Guards!,Guards,https://tcgplayer-cdn.tcgplayer.com/product/666850_200w.jpg,89,24519,https://cpt.tcgcsv.com/0Ml7,2026-02-13T05:10:19.82,1,0.01,0.2,3.82,0.1,,Normal,Common,154/221,"[HIDDEN] <em>(Hide now for Rune to react with later for 0.)</em>
+<br>Play a 2 Might Sand Soldier unit token. You may pay Order to ready it.",3,,,Spell,,Order,"<em>""My empire lives in every grain of sand.""<br>—Azir</em>"
+666851,Laurent Duelist,Laurent Duelist,https://tcgplayer-cdn.tcgplayer.com/product/666851_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Ml7,2026-02-13T05:10:19.82,1,0.01,0.15,3.77,0.04,,Normal,Common,156/221,[ASSAULT 2] <em>(+2 Might while I'm an attacker.)</em>,4,,3,Unit,Demacia,Order,"<em>""No my old foil, this isn't revenge—it's épéeback.""</em>"
+666851,Laurent Duelist,Laurent Duelist,https://tcgplayer-cdn.tcgplayer.com/product/666851_200w.jpg,89,24519,https://cpt.tcgcsv.com/2Ml7,2026-02-13T05:10:19.82,1,0.01,0.22,4.99,0.13,,Foil,Common,156/221,[ASSAULT 2] <em>(+2 Might while I'm an attacker.)</em>,4,,3,Unit,Demacia,Order,"<em>""No my old foil, this isn't revenge—it's épéeback.""</em>"
+666852,Cloth Armor,Cloth Armor,https://tcgplayer-cdn.tcgplayer.com/product/666852_200w.jpg,89,24519,https://cpt.tcgcsv.com/3Ml7,2026-02-13T05:10:19.82,1,0.03,0.25,99.0,0.24,,Foil,Common,064/221,"[QUICK-DRAW] <em>(This has [REACTION]. When you play it, attach it to a unit you control.)</em>
+<br>
+[EQUIP Mind] <em>(Mind: Attach this to a unit you control.)</em>
+<br>
+[SHIELD 2] <em>(+2 Might while I'm a defender.)</em>
+<br>
+Might +2",1,,,Gear,Equipment,Mind,
+666852,Cloth Armor,Cloth Armor,https://tcgplayer-cdn.tcgplayer.com/product/666852_200w.jpg,89,24519,https://cpt.tcgcsv.com/3Ml7,2026-02-13T05:10:19.82,1,0.01,0.2,99.0,0.1,,Normal,Common,064/221,"[QUICK-DRAW] <em>(This has [REACTION]. When you play it, attach it to a unit you control.)</em>
+<br>
+[EQUIP Mind] <em>(Mind: Attach this to a unit you control.)</em>
+<br>
+[SHIELD 2] <em>(+2 Might while I'm a defender.)</em>
+<br>
+Might +2",1,,,Gear,Equipment,Mind,
+666853,Forecaster,Forecaster,https://tcgplayer-cdn.tcgplayer.com/product/666853_200w.jpg,89,24519,https://cpt.tcgcsv.com/5Ml7,2026-02-13T05:10:19.82,1,0.01,0.25,4.77,0.23,,Foil,Common,065/221,"Your Mechs have [VISION]. <em>(When you play us, look at the top card of your Main Deck. You may recycle it.)</em>",2,,2,Unit,Bandle City;Mech;Yordle,Mind,<em>A good mech pilot has quick reflexes. A great one doesn't need them.</em>
+666853,Forecaster,Forecaster,https://tcgplayer-cdn.tcgplayer.com/product/666853_200w.jpg,89,24519,https://cpt.tcgcsv.com/5Ml7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.09,,Normal,Common,065/221,"Your Mechs have [VISION]. <em>(When you play us, look at the top card of your Main Deck. You may recycle it.)</em>",2,,2,Unit,Bandle City;Mech;Yordle,Mind,<em>A good mech pilot has quick reflexes. A great one doesn't need them.</em>
+666854,Sandshifter,Sandshifter,https://tcgplayer-cdn.tcgplayer.com/product/666854_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Ml7,2026-02-13T05:10:19.82,1,0.01,0.15,10.0,0.05,,Normal,Common,158/221,"When you play me, kill an enemy unit with 3 Might or less.",5,2,6,Unit,Shurima,Order,"<em>""Recognize your emperor... or the sands will make you.""</em>"
+666854,Sandshifter,Sandshifter,https://tcgplayer-cdn.tcgplayer.com/product/666854_200w.jpg,89,24519,https://cpt.tcgcsv.com/6Ml7,2026-02-13T05:10:19.82,1,0.01,0.25,99.0,0.18,,Foil,Common,158/221,"When you play me, kill an enemy unit with 3 Might or less.",5,2,6,Unit,Shurima,Order,"<em>""Recognize your emperor... or the sands will make you.""</em>"
+666855,Frigid Touch,Frigid Touch,https://tcgplayer-cdn.tcgplayer.com/product/666855_200w.jpg,89,24519,https://cpt.tcgcsv.com/7Ml7,2026-02-13T05:10:19.82,1,0.01,0.18,3.0,0.11,,Normal,Common,066/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give a unit -2 Might this turn.",2,,,Spell,,Mind,"<em>""Freeze.""</em>"
+666855,Frigid Touch,Frigid Touch,https://tcgplayer-cdn.tcgplayer.com/product/666855_200w.jpg,89,24519,https://cpt.tcgcsv.com/7Ml7,2026-02-13T05:10:19.82,1,0.01,0.27,99.0,0.24,,Foil,Common,066/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>
+[REPEAT 2] <em>(You may pay the additional cost to repeat this spell's effect.)</em>
+<br>
+Give a unit -2 Might this turn.",2,,,Spell,,Mind,"<em>""Freeze.""</em>"
+666856,Gearhead,Gearhead,https://tcgplayer-cdn.tcgplayer.com/product/666856_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Ml7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.04,,Normal,Common,068/221,"[ACCELERATE] <em>(You may pay 1 and Mind as an additional cost to have me enter ready.)</em>
+<br>
+Each Equipment attached to me gives double its base Might bonus.",5,,3,Unit,Zaun,Mind,"<em>""Some people dream about the future. I'm living it.""</em>"
+666856,Gearhead,Gearhead,https://tcgplayer-cdn.tcgplayer.com/product/666856_200w.jpg,89,24519,https://cpt.tcgcsv.com/8Ml7,2026-02-13T05:10:19.82,1,0.05,0.25,4.99,0.15,,Foil,Common,068/221,"[ACCELERATE] <em>(You may pay 1 and Mind as an additional cost to have me enter ready.)</em>
+<br>
+Each Equipment attached to me gives double its base Might bonus.",5,,3,Unit,Zaun,Mind,"<em>""Some people dream about the future. I'm living it.""</em>"
+666857,Trusty Ramhound,Trusty Ramhound,https://tcgplayer-cdn.tcgplayer.com/product/666857_200w.jpg,89,24519,https://cpt.tcgcsv.com/9Ml7,2026-02-13T05:10:19.82,1,0.01,0.19,3.8,0.08,,Normal,Common,159/221,"While you have another unit here, I have +1 Might.",2,,2,Unit,Demacia;Elite;Dog,Order,<em>It's always best to have a dog in the fight.</em>
+666857,Trusty Ramhound,Trusty Ramhound,https://tcgplayer-cdn.tcgplayer.com/product/666857_200w.jpg,89,24519,https://cpt.tcgcsv.com/9Ml7,2026-02-13T05:10:19.82,1,0.03,0.28,99.0,0.28,,Foil,Common,159/221,"While you have another unit here, I have +1 Might.",2,,2,Unit,Demacia;Elite;Dog,Order,<em>It's always best to have a dog in the fight.</em>
+666858,Wages of Pain,Wages of Pain,https://tcgplayer-cdn.tcgplayer.com/product/666858_200w.jpg,89,24519,https://cpt.tcgcsv.com/bMl7,2026-02-13T05:10:19.82,1,0.05,0.2,99.0,0.15,,Normal,Common,070/221,"[HIDDEN] <em>(Hide now for 1 Rune to react with later for 0.)</em>
+<br>
+[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+Deal 3 to a unit at a battlefield. Play a Gold gear token exhausted.",3,,,Spell,,Mind,<em>Smash AND grab.</em>
+666858,Wages of Pain,Wages of Pain,https://tcgplayer-cdn.tcgplayer.com/product/666858_200w.jpg,89,24519,https://cpt.tcgcsv.com/bMl7,2026-02-13T05:10:19.82,1,0.25,0.67,99.0,0.49,,Foil,Common,070/221,"[HIDDEN] <em>(Hide now for 1 Rune to react with later for 0.)</em>
+<br>
+[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>
+Deal 3 to a unit at a battlefield. Play a Gold gear token exhausted.",3,,,Spell,,Mind,<em>Smash AND grab.</em>
+666859,Zaun Punk,Zaun Punk,https://tcgplayer-cdn.tcgplayer.com/product/666859_200w.jpg,89,24519,https://cpt.tcgcsv.com/cMl7,2026-02-13T05:10:19.82,1,0.01,0.25,3.0,0.17,,Foil,Common,160/221,"You may kill a friendly gear as an additional cost to play me.
+<br>When you play me, if you paid the additional cost, kill a gear.",3,,3,Unit,Zaun,Order,<em>The Guitar isn't the only thing he shreds.</em>
+666859,Zaun Punk,Zaun Punk,https://tcgplayer-cdn.tcgplayer.com/product/666859_200w.jpg,89,24519,https://cpt.tcgcsv.com/cMl7,2026-02-13T05:10:19.82,1,0.01,0.17,3.0,0.03,,Normal,Common,160/221,"You may kill a friendly gear as an additional cost to play me.
+<br>When you play me, if you paid the additional cost, kill a gear.",3,,3,Unit,Zaun,Order,<em>The Guitar isn't the only thing he shreds.</em>
+666860,Dropboarder,Dropboarder,https://tcgplayer-cdn.tcgplayer.com/product/666860_200w.jpg,89,24519,https://cpt.tcgcsv.com/dMl7,2026-02-13T05:10:19.82,1,0.01,0.2,4.0,0.12,,Normal,Uncommon,072/221,"When you play me, if you control two or more gear, ready me.",4,,4,Unit,Zaun,Mind,"<em>Piltover prides itself on progress, but the Firelights prove that Zaun is no less inventive.</em>"
+666860,Dropboarder,Dropboarder,https://tcgplayer-cdn.tcgplayer.com/product/666860_200w.jpg,89,24519,https://cpt.tcgcsv.com/dMl7,2026-02-13T05:10:19.82,1,0.1,0.32,99.0,0.31,,Foil,Uncommon,072/221,"When you play me, if you control two or more gear, ready me.",4,,4,Unit,Zaun,Mind,"<em>Piltover prides itself on progress, but the Firelights prove that Zaun is no less inventive.</em>"
+666861,Pickpocket,Pickpocket,https://tcgplayer-cdn.tcgplayer.com/product/666861_200w.jpg,89,24519,https://cpt.tcgcsv.com/fMl7,2026-02-13T05:10:19.82,1,0.49,0.93,99.0,0.74,,Foil,Uncommon,074/221,"When you play me, you may kill a gear with Energy cost no more than 1. If you do, play a Gold gear token exhausted.",3,,3,Unit,Zaun,Mind,"<em>""Sticky fingers never linger.""<br>—Pickpockets' motto</em>"
+666861,Pickpocket,Pickpocket,https://tcgplayer-cdn.tcgplayer.com/product/666861_200w.jpg,89,24519,https://cpt.tcgcsv.com/fMl7,2026-02-13T05:10:19.82,1,0.05,0.26,9999.0,0.23,,Normal,Uncommon,074/221,"When you play me, you may kill a gear with Energy cost no more than 1. If you do, play a Gold gear token exhausted.",3,,3,Unit,Zaun,Mind,"<em>""Sticky fingers never linger.""<br>—Pickpockets' motto</em>"
+666862,Blood Money,Blood Money,https://tcgplayer-cdn.tcgplayer.com/product/666862_200w.jpg,89,24519,https://cpt.tcgcsv.com/gMl7,2026-02-13T05:10:19.82,1,0.03,0.32,99.0,0.23,,Foil,Uncommon,162/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Kill a unit at a battlefield with 2 Might or less. If it was an enemy unit, play a Gold gear token exhausted. If it was a friendly unit, play two BGold gear tokens exhausted.",2,,,Spell,,Order,"<em>Even among the unscrupulous, betrayal costs extra.</em>"
+666862,Blood Money,Blood Money,https://tcgplayer-cdn.tcgplayer.com/product/666862_200w.jpg,89,24519,https://cpt.tcgcsv.com/gMl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.15,,Normal,Uncommon,162/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>Kill a unit at a battlefield with 2 Might or less. If it was an enemy unit, play a Gold gear token exhausted. If it was a friendly unit, play two BGold gear tokens exhausted.",2,,,Spell,,Order,"<em>Even among the unscrupulous, betrayal costs extra.</em>"
+666863,Temporal Portal,Temporal Portal,https://tcgplayer-cdn.tcgplayer.com/product/666863_200w.jpg,89,24519,https://cpt.tcgcsv.com/hMl7,2026-02-13T05:10:19.82,1,0.01,0.2,15.0,0.07,,Normal,Uncommon,078/221,"1 Rune, Exhaust: Give the next spell you play this turn [REPEAT] equal to its cost. <em>(You may pay the additional cost to repeat the spell's effect.)</em>",3,,,Spell,,Mind,<em>Those who study history get to choose whether they'll repeat it.</em>
+666863,Temporal Portal,Temporal Portal,https://tcgplayer-cdn.tcgplayer.com/product/666863_200w.jpg,89,24519,https://cpt.tcgcsv.com/hMl7,2026-02-13T05:10:19.82,1,0.08,0.25,6.0,0.21,,Foil,Uncommon,078/221,"1 Rune, Exhaust: Give the next spell you play this turn [REPEAT] equal to its cost. <em>(You may pay the additional cost to repeat the spell's effect.)</em>",3,,,Spell,,Mind,<em>Those who study history get to choose whether they'll repeat it.</em>
+666864,Deathgrip,Deathgrip,https://tcgplayer-cdn.tcgplayer.com/product/666864_200w.jpg,89,24519,https://cpt.tcgcsv.com/jMl7,2026-02-13T05:10:19.82,1,0.75,1.76,9.99,1.49,,Foil,Uncommon,163/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve)</em>
+<br>Kill a friendly unit to give +Might equal to its Might to another friendly unit this turn. Draw 1.",2,,,Spell,,Order,"<em>""Death is my kindness.""<br>—Mordekaiser</em>"
+666864,Deathgrip,Deathgrip,https://tcgplayer-cdn.tcgplayer.com/product/666864_200w.jpg,89,24519,https://cpt.tcgcsv.com/jMl7,2026-02-13T05:10:19.82,1,0.25,0.5,99.0,0.43,,Normal,Uncommon,163/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve)</em>
+<br>Kill a friendly unit to give +Might equal to its Might to another friendly unit this turn. Draw 1.",2,,,Spell,,Order,"<em>""Death is my kindness.""<br>—Mordekaiser</em>"
+666865,Rally the Troops,Rally the Troops,https://tcgplayer-cdn.tcgplayer.com/product/666865_200w.jpg,89,24519,https://cpt.tcgcsv.com/kMl7,2026-02-13T05:10:19.82,1,0.03,0.2,4.0,0.15,,Normal,Uncommon,166/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>When a friendly unit is played this turn, buff it. <em>(If it doesn't have a buff, it gets a +1 Might buff.)
+<br>Draw 1",2,,,Spell,,Order,"<em>""DEMACIA!""</em>"
+666865,Rally the Troops,Rally the Troops,https://tcgplayer-cdn.tcgplayer.com/product/666865_200w.jpg,89,24519,https://cpt.tcgcsv.com/kMl7,2026-02-13T05:10:19.82,1,0.1,0.35,9.99,0.27,,Foil,Uncommon,166/221,"[ACTION] <em>(Play on your turn or in showdowns.)</em>
+<br>When a friendly unit is played this turn, buff it. <em>(If it doesn't have a buff, it gets a +1 Might buff.)
+<br>Draw 1",2,,,Spell,,Order,"<em>""DEMACIA!""</em>"
+666866,"Renata Glasc, Mastermind",Renata Glasc Mastermind,https://tcgplayer-cdn.tcgplayer.com/product/666866_200w.jpg,89,24519,https://cpt.tcgcsv.com/lMl7,2026-08-12T20:27:17.99,1,0.33,1.0,13.42,0.82,,Foil,Epic,088/221,"1, Mind: Draw 1.
+<br>
+1,4 Mind, Exhaust: Score 1 point.
+<br>
+Use my abilities only while I'm at a battlefield.",5,,4,Champion Unit,Zaun;Renata Glasc,Mind,"<em>""Progress comes at a price others aren't willing to pay.""</em>"
+666867,"Renata Glasc, Mastermind (Alternate Art)",Renata Glasc Mastermind Alternate Art,https://tcgplayer-cdn.tcgplayer.com/product/666867_200w.jpg,89,24519,https://cpt.tcgcsv.com/mMl7,2026-08-12T20:27:18.073,1,0.99,2.14,20.77,1.43,,Foil,Showcase,088a/221,"1, Mind: Draw 1.
+<br>
+1,4 Mind, Exhaust: Score 1 point.
+<br>
+Use my abilities only while I'm at a battlefield.",5,,4,,,,"<em>""Progress comes at a price others aren't willing to pay.""</em>"
+666868,Combat Chef,Combat Chef,https://tcgplayer-cdn.tcgplayer.com/product/666868_200w.jpg,89,24519,https://cpt.tcgcsv.com/nMl7,2026-02-13T05:10:19.82,1,0.01,0.17,3.77,0.03,,Normal,Common,092/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] One of your Equipment to me for Rune less, even if it's already attached.)</em>",5,,5,Unit,Demacia,Body,"<em>""The tastiest soup is the one you eat after almost getting your head chopped off.""</em>"
+666868,Combat Chef,Combat Chef,https://tcgplayer-cdn.tcgplayer.com/product/666868_200w.jpg,89,24519,https://cpt.tcgcsv.com/nMl7,2026-02-13T05:10:19.82,1,0.01,0.24,99.0,0.12,,Foil,Common,092/221,"[WEAPONMASTER] <em>(When you play me, you may [EQUIP] One of your Equipment to me for Rune less, even if it's already attached.)</em>",5,,5,Unit,Demacia,Body,"<em>""The tastiest soup is the one you eat after almost getting your head chopped off.""</em>"
+666869,Emperor's Dais,Emperors Dais,https://tcgplayer-cdn.tcgplayer.com/product/666869_200w.jpg,89,24519,https://cpt.tcgcsv.com/pMl7,2026-02-13T05:10:19.82,1,0.04,0.41,6.0,0.38,,Foil,Uncommon,207/221,"When you conquer here, you may pay 1 and return a unit you control here to its owner's hand. If you do, play a 2 Might Sand Soldier unit token here.",,,,Battlefield,,None,
+666869,Emperor's Dais,Emperors Dais,https://tcgplayer-cdn.tcgplayer.com/product/666869_200w.jpg,89,24519,https://cpt.tcgcsv.com/pMl7,2026-02-13T05:10:19.82,1,0.01,0.2,4.0,0.14,,Normal,Uncommon,207/221,"When you conquer here, you may pay 1 and return a unit you control here to its owner's hand. If you do, play a 2 Might Sand Soldier unit token here.",,,,Battlefield,,None,
+666870,Forge of the Fluft,Forge of the Fluft,https://tcgplayer-cdn.tcgplayer.com/product/666870_200w.jpg,89,24519,https://cpt.tcgcsv.com/qMl7,2026-02-13T05:10:19.82,1,0.04,0.3,6.0,0.24,,Foil,Uncommon,208/221,"While you control this battlefield, friendly legends have ""Exhaust: Attach an Equipment you control to a unit you control.""",,,,Battlefield,,None,
+666870,Forge of the Fluft,Forge of the Fluft,https://tcgplayer-cdn.tcgplayer.com/product/666870_200w.jpg,89,24519,https://cpt.tcgcsv.com/qMl7,2026-02-13T05:10:19.82,1,0.01,0.2,99.0,0.13,,Normal,Uncommon,208/221,"While you control this battlefield, friendly legends have ""Exhaust: Attach an Equipment you control to a unit you control.""",,,,Battlefield,,None,
+666871,Forgotten Monument,Forgotten Monument,https://tcgplayer-cdn.tcgplayer.com/product/666871_200w.jpg,89,24519,https://cpt.tcgcsv.com/rMl7,2026-02-13T05:10:19.82,1,0.03,0.2,4.0,0.15,,Normal,Uncommon,209/221,Players can't score here until their third turn.,,,,Battlefield,,None,
+666871,Forgotten Monument,Forgotten Monument,https://tcgplayer-cdn.tcgplayer.com/product/666871_200w.jpg,89,24519,https://cpt.tcgcsv.com/rMl7,2026-02-13T05:10:19.82,1,0.1,0.38,99.0,0.37,,Foil,Uncommon,209/221,Players can't score here until their third turn.,,,,Battlefield,,None,
+666872,Hall of Legends,Hall of Legends,https://tcgplayer-cdn.tcgplayer.com/product/666872_200w.jpg,89,24519,https://cpt.tcgcsv.com/sMl7,2026-02-13T05:10:19.82,1,0.1,0.42,99.0,0.42,,Foil,Uncommon,210/221,"When you conquer here, you may pay 1 to ready your legend.",,,,Battlefield,,None,
+666872,Hall of Legends,Hall of Legends,https://tcgplayer-cdn.tcgplayer.com/product/666872_200w.jpg,89,24519,https://cpt.tcgcsv.com/sMl7,2026-02-13T05:10:19.82,1,0.03,0.2,9.0,0.11,,Normal,Uncommon,210/221,"When you conquer here, you may pay 1 to ready your legend.",,,,Battlefield,,None,
+666873,Marai Spire,Marai Spire,https://tcgplayer-cdn.tcgplayer.com/product/666873_200w.jpg,89,24519,https://cpt.tcgcsv.com/tMl7,2026-02-13T05:10:19.82,1,0.01,0.28,2.59,0.22,,Foil,Uncommon,211/221,"While you control this battlefield, friendly [REPEAT] costs cost 1 less.",,,,Battlefield,,None,
+666873,Marai Spire,Marai Spire,https://tcgplayer-cdn.tcgplayer.com/product/666873_200w.jpg,89,24519,https://cpt.tcgcsv.com/tMl7,2026-02-13T05:10:19.82,1,0.01,0.2,99.0,0.1,,Normal,Uncommon,211/221,"While you control this battlefield, friendly [REPEAT] costs cost 1 less.",,,,Battlefield,,None,
+666874,Minefield,Minefield,https://tcgplayer-cdn.tcgplayer.com/product/666874_200w.jpg,89,24519,https://cpt.tcgcsv.com/vMl7,2026-02-13T05:10:19.82,1,0.03,0.2,99.0,0.12,,Normal,Uncommon,212/221,"When you conquer here, put the top 2 cards of your Main Deck into your trash.",,,,Battlefield,,None,
+666874,Minefield,Minefield,https://tcgplayer-cdn.tcgplayer.com/product/666874_200w.jpg,89,24519,https://cpt.tcgcsv.com/vMl7,2026-02-13T05:10:19.82,1,0.06,0.32,99.0,0.24,,Foil,Uncommon,212/221,"When you conquer here, put the top 2 cards of your Main Deck into your trash.",,,,Battlefield,,None,
+666875,Rockfall Path,Rockfall Path,https://tcgplayer-cdn.tcgplayer.com/product/666875_200w.jpg,89,24519,https://cpt.tcgcsv.com/wMl7,2026-02-13T05:10:19.82,1,0.02,0.25,99.0,0.19,,Normal,Uncommon,216/221,Units can't be played here.,,,,Battlefield,,None,
+666875,Rockfall Path,Rockfall Path,https://tcgplayer-cdn.tcgplayer.com/product/666875_200w.jpg,89,24519,https://cpt.tcgcsv.com/wMl7,2026-02-13T05:10:19.82,1,0.4,0.63,99.0,0.61,,Foil,Uncommon,216/221,Units can't be played here.,,,,Battlefield,,None,
+666876,Seat of Power,Seat of Power,https://tcgplayer-cdn.tcgplayer.com/product/666876_200w.jpg,89,24519,https://cpt.tcgcsv.com/xMl7,2026-02-13T05:10:19.82,1,0.05,0.25,15.0,0.2,,Normal,Uncommon,217/221,"When you conquer here, draw 1 for each other battlefield you or allies control.",,,,Battlefield,,None,
+666876,Seat of Power,Seat of Power,https://tcgplayer-cdn.tcgplayer.com/product/666876_200w.jpg,89,24519,https://cpt.tcgcsv.com/xMl7,2026-02-13T05:10:19.82,1,0.19,0.62,6.0,0.62,,Foil,Uncommon,217/221,"When you conquer here, draw 1 for each other battlefield you or allies control.",,,,Battlefield,,None,
+666877,Sunken Temple,Sunken Temple,https://tcgplayer-cdn.tcgplayer.com/product/666877_200w.jpg,89,24519,https://cpt.tcgcsv.com/zMl7,2026-02-13T05:10:19.82,1,0.02,0.24,99.0,0.15,,Normal,Uncommon,218/221,"When you conquer here with one or more [MIGHTY] units, you may pay 1 to draw 1. <em>(A unit is Mighty while it has 5+ .)</em>",,,,Battlefield,,None,
+666877,Sunken Temple,Sunken Temple,https://tcgplayer-cdn.tcgplayer.com/product/666877_200w.jpg,89,24519,https://cpt.tcgcsv.com/zMl7,2026-02-13T05:10:19.82,1,0.39,0.63,6.0,0.61,,Foil,Uncommon,218/221,"When you conquer here with one or more [MIGHTY] units, you may pay 1 to draw 1. <em>(A unit is Mighty while it has 5+ .)</em>",,,,Battlefield,,None,
+666878,The Papertree,The Papertree,https://tcgplayer-cdn.tcgplayer.com/product/666878_200w.jpg,89,24519,https://cpt.tcgcsv.com/BMl7,2026-02-13T05:10:19.82,1,0.01,0.2,99.0,0.12,,Normal,Uncommon,219/221,"When you hold here, each player channels 1 rune exhausted.",,,,Battlefield,,None,
+666878,The Papertree,The Papertree,https://tcgplayer-cdn.tcgplayer.com/product/666878_200w.jpg,89,24519,https://cpt.tcgcsv.com/BMl7,2026-02-13T05:10:19.82,1,0.1,0.35,99.0,0.25,,Foil,Uncommon,219/221,"When you hold here, each player channels 1 rune exhausted.",,,,Battlefield,,None,
+666879,Veiled Temple,Veiled Temple,https://tcgplayer-cdn.tcgplayer.com/product/666879_200w.jpg,89,24519,https://cpt.tcgcsv.com/CMl7,2026-02-13T05:10:19.82,1,0.09,0.41,99.0,0.41,,Foil,Uncommon,221/221,"When you conquer here, you may ready a friendly gear. If it's an Equipment, you may detach it.",,,,Battlefield,,None,
+666879,Veiled Temple,Veiled Temple,https://tcgplayer-cdn.tcgplayer.com/product/666879_200w.jpg,89,24519,https://cpt.tcgcsv.com/CMl7,2026-02-13T05:10:19.82,1,0.03,0.2,99.0,0.12,,Normal,Uncommon,221/221,"When you conquer here, you may ready a friendly gear. If it's an Equipment, you may detach it.",,,,Battlefield,,None,
+666880,Direwing,Direwing,https://tcgplayer-cdn.tcgplayer.com/product/666880_200w.jpg,89,24519,https://cpt.tcgcsv.com/DMl7,2026-02-13T05:10:19.82,1,0.04,0.28,99.0,0.28,,Foil,Common,094/221,I enter ready if you control another Dragon.,7,,7,Unit,Demacia;Dragon,Body,"<em>A dragon's definition of ""prey"" is all inclusive.</em>"
+666880,Direwing,Direwing,https://tcgplayer-cdn.tcgplayer.com/product/666880_200w.jpg,89,24519,https://cpt.tcgcsv.com/DMl7,2026-02-13T05:10:19.82,1,0.01,0.18,3.8,0.07,,Normal,Common,094/221,I enter ready if you control another Dragon.,7,,7,Unit,Demacia;Dragon,Body,"<em>A dragon's definition of ""prey"" is all inclusive.</em>"
+666881,Laurent Bladekeeper,Laurent Bladekeeper,https://tcgplayer-cdn.tcgplayer.com/product/666881_200w.jpg,89,24519,https://cpt.tcgcsv.com/FMl7,2026-02-13T05:10:19.82,1,0.01,0.15,3.0,0.03,,Normal,Common,096/221,[GANKING] <em>(I can move from battlefield to battlefield.)</em>,3,,3,Unit,Demacia,Body,"<em>""This old dog has plenty of tricks already.""</em>"
+666881,Laurent Bladekeeper,Laurent Bladekeeper,https://tcgplayer-cdn.tcgplayer.com/product/666881_200w.jpg,89,24519,https://cpt.tcgcsv.com/FMl7,2026-02-13T05:10:19.82,1,0.01,0.23,4.99,0.16,,Foil,Common,096/221,[GANKING] <em>(I can move from battlefield to battlefield.)</em>,3,,3,Unit,Demacia,Body,"<em>""This old dog has plenty of tricks already.""</em>"
+666882,Sea Monkey,Sea Monkey,https://tcgplayer-cdn.tcgplayer.com/product/666882_200w.jpg,89,24519,https://cpt.tcgcsv.com/GMl7,2026-02-13T05:10:19.82,1,0.01,0.18,3.0,0.08,,Normal,Common,098/221,"You may pay 1 as an additional cost to play me.
+<br>When you play me, if you paid the additional cost, buff me. <em>(Give me a +1 Might Buff if I don't already have one.)</em>",2,,2,Unit,Bilgewater;Pirate,Body,"<em>""Do, monkey.""<br>—Nilah</em>"
+666882,Sea Monkey,Sea Monkey,https://tcgplayer-cdn.tcgplayer.com/product/666882_200w.jpg,89,24519,https://cpt.tcgcsv.com/GMl7,2026-02-13T05:10:19.82,1,0.02,0.25,99.0,0.2,,Foil,Common,098/221,"You may pay 1 as an additional cost to play me.
+<br>When you play me, if you paid the additional cost, buff me. <em>(Give me a +1 Might Buff if I don't already have one.)</em>",2,,2,Unit,Bilgewater;Pirate,Body,"<em>""Do, monkey.""<br>—Nilah</em>"
+666883,Fae Dragon,Fae Dragon,https://tcgplayer-cdn.tcgplayer.com/product/666883_200w.jpg,89,24519,https://cpt.tcgcsv.com/HMl7,2026-02-13T05:10:19.82,1,0.09,0.3,3.77,0.28,,Foil,Uncommon,101/221,"When you play me, buff up to four friendly units. <em>(Give each one a +1 Might buff if it doesn't have one.)</em>
+<br>When you spend a buff, play a Gold gear token exhausted.",7,1,7,Unit,Bandle City;Dragon;Fae,Body,<em>The fae who guard the boundary of the spirit realm take their job as seriously as they take anything.</em>
+666883,Fae Dragon,Fae Dragon,https://tcgplayer-cdn.tcgplayer.com/product/666883_200w.jpg,89,24519,https://cpt.tcgcsv.com/HMl7,2026-02-13T05:10:19.82,1,0.01,0.2,10.0,0.08,,Normal,Uncommon,101/221,"When you play me, buff up to four friendly units. <em>(Give each one a +1 Might buff if it doesn't have one.)</em>
+<br>When you spend a buff, play a Gold gear token exhausted.",7,1,7,Unit,Bandle City;Dragon;Fae,Body,<em>The fae who guard the boundary of the spirit realm take their job as seriously as they take anything.</em>
+666885,Hexdrinker,Hexdrinker,https://tcgplayer-cdn.tcgplayer.com/product/666885_200w.jpg,89,24519,https://cpt.tcgcsv.com/KMl7,2026-02-13T05:10:19.82,1,0.01,0.2,9.0,0.09,,Normal,Uncommon,102/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>[DEFLECT] <em>(Opponents must pay Rune to choose me with a spell or ability.)</em> +1 Might",2,,,Gear,Equipment,Body,
+666885,Hexdrinker,Hexdrinker,https://tcgplayer-cdn.tcgplayer.com/product/666885_200w.jpg,89,24519,https://cpt.tcgcsv.com/KMl7,2026-02-13T05:10:19.82,1,0.04,0.31,99.0,0.28,,Foil,Uncommon,102/221,"[EQUIP Body] <em>(Body: Attach this to a unit you control.)</em>
+<br>[DEFLECT] <em>(Opponents must pay Rune to choose me with a spell or ability.)</em> +1 Might",2,,,Gear,Equipment,Body,
+666886,Petricite Monument,Petricite Monument,https://tcgplayer-cdn.tcgplayer.com/product/666886_200w.jpg,89,24519,https://cpt.tcgcsv.com/LMl7,2026-02-13T05:10:19.82,1,0.02,0.25,2.0,0.18,,Foil,Uncommon,104/221,"[TEMPORARY] <em>(Kill this at the start of its controller's Beginning Phase, before scoring.)</em>
+<br>Friendly units have [DEFLECT]. <em>(Opponents must pay Rune to choose them with a spell or ability.)</em>",2,,,Gear,,Body,<em>Monuments of magic-absorbing petricite serve both to protect the Kingdom of Demacia and to celebrate it.</em>
+666886,Petricite Monument,Petricite Monument,https://tcgplayer-cdn.tcgplayer.com/product/666886_200w.jpg,89,24519,https://cpt.tcgcsv.com/LMl7,2026-02-13T05:10:19.82,1,0.01,0.2,15.0,0.07,,Normal,Uncommon,104/221,"[TEMPORARY] <em>(Kill this at the start of its controller's Beginning Phase, before scoring.)</em>
+<br>Friendly units have [DEFLECT]. <em>(Opponents must pay Rune to choose them with a spell or ability.)</em>",2,,,Gear,,Body,<em>Monuments of magic-absorbing petricite serve both to protect the Kingdom of Demacia and to celebrate it.</em>
+666887,Show of Strength,Show of Strength,https://tcgplayer-cdn.tcgplayer.com/product/666887_200w.jpg,89,24519,https://cpt.tcgcsv.com/MMl7,2026-02-13T05:10:19.82,1,0.05,0.2,10.0,0.14,,Normal,Uncommon,106/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Draw 1 for each of your [MIGHTY] units. <em>(A unit is Mighty while it has 5+ Might)",2,1,,Spell,,Body,<em>Strength in numbers.</em>
+666887,Show of Strength,Show of Strength,https://tcgplayer-cdn.tcgplayer.com/product/666887_200w.jpg,89,24519,https://cpt.tcgcsv.com/MMl7,2026-02-13T05:10:19.82,1,0.1,0.38,99.0,0.28,,Foil,Uncommon,106/221,"[REACTION] <em>(Play any time, even before spells and abilities resolve.)</em>
+<br>Draw 1 for each of your [MIGHTY] units. <em>(A unit is Mighty while it has 5+ Might)",2,1,,Spell,,Body,<em>Strength in numbers.</em>
+666888,"Akshan, Mischievous",Akshan Mischievous,https://tcgplayer-cdn.tcgplayer.com/product/666888_200w.jpg,89,24519,https://cpt.tcgcsv.com/NMl7,2026-08-12T20:27:18.173,1,0.1,0.59,9999.0,0.27,,Foil,Rare,109/221,"[WEAPONMASTER]
+<br>You may pay Body Body as an additional cost to play me.
+<br>When you play me, if you paid the additional cost, move an enemy gear to your base. You control it until I leave the board. If it's an Equipment, attach it to me.",4,,4,Champion Unit,Shurima;Sentinel;Akshan,Body,
+668208,"Karma, Channeler (Signature)",Karma Channeler Signature,https://tcgplayer-cdn.tcgplayer.com/product/668208_200w.jpg,89,24519,https://cpt.tcgcsv.com/bjm7,2026-08-12T20:27:18.25,1,360.0,380.0,990.0,354.45,,Foil,Showcase,237*/221,"VISION <em>(When you play me, look at the top card of your Main Deck. You may recycle it.)</em><br><br>
+When you recycle one or more cards, buff a friendly unit. <em>(If it doesn't have a buff, it gets a +1 might buff. Runes aren't cards.)</em>",6,1,6,Champion Unit,Ionia;Karma,Order,"<em>""Endings are beginnings with a different face.""</em>"
+668209,"Karma, Channeler (Overnumbered)",Karma Channeler Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/668209_200w.jpg,89,24519,https://cpt.tcgcsv.com/cjm7,2026-08-12T20:27:18.33,1,36.98,42.09,350.0,39.24,,Foil,Showcase,237/221,"VISION <em>(When you play me, look at the top card of your Main Deck. You may recycle it.)</em><br><br>
+When you recycle one or more cards, buff a friendly unit. <em>(If it doesn't have a buff, it gets a +1 might buff. Runes aren't cards.)</em>",6,1,6,Champion Unit,Ionia;Karma,Order,"<em>""Endings are beginnings with a different face.""</em>"
+668210,"Yasuo, Windrider (Overnumbered)",Yasuo Windrider Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/668210_200w.jpg,89,24519,https://cpt.tcgcsv.com/djm7,2026-08-12T20:27:18.42,1,34.24,45.64,300.0,43.25,,Foil,Showcase,235/221,"GANKING <em>(I can move from battlefield to battlefield.)</em><br><br>
+The third time I move in a turn, you score 1 point.",5,1,4,Champion Unit,Ionia;Yasuo,Chaos,"<em>""I hope you find the path that brings you joy.""</em>"
+668211,"Yasuo, Windrider (Signature)",Yasuo Windrider Signature,https://tcgplayer-cdn.tcgplayer.com/product/668211_200w.jpg,89,24519,https://cpt.tcgcsv.com/fjm7,2026-08-12T20:27:18.523,1,309.99,429.99,6969.69,572.46,,Foil,Showcase,235*/221,"GANKING <em>(I can move from battlefield to battlefield.)</em><br><br>
+The third time I move in a turn, you score 1 point.",5,1,4,Champion Unit,Ionia;Yasuo,Chaos,"<em>""I hope you find the path that brings you joy.""</em>"
+668212,"Teemo, Strategist (Overnumbered)",Teemo Strategist Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/668212_200w.jpg,89,24519,https://cpt.tcgcsv.com/gjm7,2026-08-12T20:27:18.603,1,80.0,107.58,349.99,98.6,,Foil,Showcase,230/221,"HIDDEN <em>(Hide now for 1 Rune to react with later for 0.)</em><br><br>
+When I defend or I'm played from HIDDEN, reveal the top 5 cards of your Main Deck. Deal 1 to an enemy unit here for each card with , then recycle them.",2,1,2,Champion Unit,Bandle City;Teemo;Yordle,Mind,
+668213,"Teemo, Strategist (Signature)",Teemo Strategist Signature,https://tcgplayer-cdn.tcgplayer.com/product/668213_200w.jpg,89,24519,https://cpt.tcgcsv.com/hjm7,2026-08-12T20:27:18.713,1,822.23,1000.99,1968.35,794.46,,Foil,Showcase,230*/221,"HIDDEN <em>(Hide now for 1 Rune to react with later for 0.)</em><br><br>
+When I defend or I'm played from HIDDEN, reveal the top 5 cards of your Main Deck. Deal 1 to an enemy unit here for each card with , then recycle them.",2,1,2,Champion Unit,Bandle City;Teemo;Yordle,Mind,
+668214,"Bard, Mercurial (Overnumbered)",Bard Mercurial Overnumbered,https://tcgplayer-cdn.tcgplayer.com/product/668214_200w.jpg,89,24519,https://cpt.tcgcsv.com/jjm7,2026-08-12T20:27:18.793,1,43.0,55.43,125.0,43.97,,Foil,Showcase,228/221,"You may exhaust your legend as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, move any number of your units to an open battlefield.",4,1,4,Champion Unit,Bard,Mind,<em>(Mysterious flower noises intensify.)</em>
+668215,"Bard, Mercurial (Signature)",Bard Mercurial Signature,https://tcgplayer-cdn.tcgplayer.com/product/668215_200w.jpg,89,24519,https://cpt.tcgcsv.com/kjm7,2026-08-12T20:27:18.87,1,444.99,517.99,2000.0,485.52,,Foil,Showcase,228*/221,"You may exhaust your legend as an additional cost to play me.
+<br>
+When you play me, if you paid the additional cost, move any number of your units to an open battlefield.",4,1,4,Champion Unit,Bard,Mind,<em>(Mysterious flower noises intensify.)</em>
+678130,Riftbound: Bulk Runes,Riftbound Bulk Runes,https://tcgplayer-cdn.tcgplayer.com/product/678130_200w.jpg,89,24519,https://cpt.tcgcsv.com/Dgr7,2026-02-27T19:57:19.65,1,9.99,16.23,34.99,14.04,,Normal,,,,,,,,,,
+678131,Riftbound: Bulk Runes Case,Riftbound Bulk Runes Case,https://tcgplayer-cdn.tcgplayer.com/product/678131_200w.jpg,89,24519,https://cpt.tcgcsv.com/Fgr7,2026-02-23T21:32:01.153,0,77.17,118.25,149.99,77.17,,Normal,,,,,,,,,,
+678180,Body Rune,Body Rune,https://tcgplayer-cdn.tcgplayer.com/product/678180_200w.jpg,89,24519,https://cpt.tcgcsv.com/Dhr7,2026-10-27T19:26:05.21,1,0.01,0.15,1.28,0.11,,Normal,Common,R04,,0,0,0,Rune,,Body,
+678181,Calm Rune,Calm Rune,https://tcgplayer-cdn.tcgplayer.com/product/678181_200w.jpg,89,24519,https://cpt.tcgcsv.com/Fhr7,2026-02-13T05:10:19.82,0,0.04,0.2,1.28,0.11,,Normal,Common,R02,,0,0,0,Rune,,Calm,
+678182,Chaos Rune,Chaos Rune,https://tcgplayer-cdn.tcgplayer.com/product/678182_200w.jpg,89,24519,https://cpt.tcgcsv.com/Ghr7,2026-02-13T05:10:19.82,0,0.01,0.2,1.64,0.11,,Normal,Common,R05,,0,0,0,Rune,,Chaos,
+678183,Fury Rune,Fury Rune,https://tcgplayer-cdn.tcgplayer.com/product/678183_200w.jpg,89,24519,https://cpt.tcgcsv.com/Hhr7,2026-02-13T05:10:19.82,0,0.02,0.19,1.28,0.08,,Normal,Common,R01,,0,0,0,Rune,,Fury,
+678184,Order Rune,Order Rune,https://tcgplayer-cdn.tcgplayer.com/product/678184_200w.jpg,89,24519,https://cpt.tcgcsv.com/Jhr7,2026-02-13T05:10:19.82,0,0.03,0.2,1.69,0.11,,Normal,Common,R06,,0,0,0,Rune,,Order,
+678185,Mind Rune,Mind Rune,https://tcgplayer-cdn.tcgplayer.com/product/678185_200w.jpg,89,24519,https://cpt.tcgcsv.com/Khr7,2026-02-13T05:10:19.82,0,0.05,0.2,15.0,0.14,,Normal,Common,R03,,0,0,0,Rune,,Mind,
+678186,Mech // Buff,Mech Buff,https://tcgplayer-cdn.tcgplayer.com/product/678186_200w.jpg,89,24519,https://cpt.tcgcsv.com/Lhr7,2026-02-13T05:10:19.82,0,0.01,0.16,1.88,0.11,,Normal,Common,T01,A unit may have no more than one buff at a time.,0,0,3,Unit;Token,Mech,None,"<em>Sure, they're loud, messy, and unreliable. But so are people, when you get down to it.</em>"
+678187,Sand Soldier // Buff,Sand Soldier Buff,https://tcgplayer-cdn.tcgplayer.com/product/678187_200w.jpg,89,24519,https://cpt.tcgcsv.com/Mhr7,2026-02-13T05:10:19.82,0,0.02,0.33,22.0,0.32,,Normal,Common,T02,A unit may have no more than one buff at a time.,0,0,2,Unit;Token,Shurima,None,<em>They do not rest. They do not hesitate. And they do not yield.</em>
+678188,Gold // Buff,Gold Buff,https://tcgplayer-cdn.tcgplayer.com/product/678188_200w.jpg,89,24519,https://cpt.tcgcsv.com/Nhr7,2026-03-27T14:42:21.327,0,0.02,0.2,2.98,0.1,,Normal,Common,T03,"<strong>Gold Token:</strong>
+<br>
+Kill this, Exhaust: [REACTION] — Add 1 Rune. <em>(Abilities that add resources can't be reacted to.)</em>
+<br><br>
+<strong>Buff Token:</strong>
+A unit may have no more than one buff at a time.",0,0,2,Gear;Token,,None,
+678224,Fury Rune (R01a),Fury Rune R01a,https://tcgplayer-cdn.tcgplayer.com/product/678224_200w.jpg,89,24519,https://cpt.tcgcsv.com/vjr7,2026-05-17T12:10:02.693,1,1.34,2.51,17.5,2.22,,Foil,Showcase,R01a,,0,0,0,Rune,,Fury,
+678227,Calm Rune (R02a),Calm Rune R02a,https://tcgplayer-cdn.tcgplayer.com/product/678227_200w.jpg,89,24519,https://cpt.tcgcsv.com/zjr7,2026-05-17T12:09:45.21,1,3.9,5.61,19.99,4.52,,Foil,Showcase,R02a,,0,0,0,Rune,,Calm,
+678229,Mind Rune (R03a),Mind Rune R03a,https://tcgplayer-cdn.tcgplayer.com/product/678229_200w.jpg,89,24519,https://cpt.tcgcsv.com/Cjr7,2026-05-17T12:10:11.46,1,3.49,5.53,30.0,4.92,,Foil,Showcase,R03a,,0,0,0,Rune,,Mind,
+678231,Body Rune (R04a),Body Rune R04a,https://tcgplayer-cdn.tcgplayer.com/product/678231_200w.jpg,89,24519,https://cpt.tcgcsv.com/Fjr7,2026-05-17T12:09:33.417,1,1.79,3.0,29.99,2.34,,Foil,Showcase,R04a,,0,0,0,Rune,,Body,
+678232,Chaos Rune (R05a),Chaos Rune R05a,https://tcgplayer-cdn.tcgplayer.com/product/678232_200w.jpg,89,24519,https://cpt.tcgcsv.com/Gjr7,2026-05-17T12:09:53.717,1,2.9,5.34,49.99,4.36,,Foil,Showcase,R05a,,0,0,0,Rune,,Chaos,
+678233,Order Rune (R06a),Order Rune R06a,https://tcgplayer-cdn.tcgplayer.com/product/678233_200w.jpg,89,24519,https://cpt.tcgcsv.com/Hjr7,2026-05-17T12:10:20.61,1,2.88,4.98,18.99,3.42,,Foil,Showcase,R06a,,0,0,0,Rune,,Order,
+678690,Spiritforged - Pre-Rift Event Kit,Spiritforged Pre Rift Event Kit,https://tcgplayer-cdn.tcgplayer.com/product/678690_200w.jpg,89,24519,https://cpt.tcgcsv.com/Qtr7,2026-02-25T16:51:24.617,1,1300.0,1600.0,1900.0,1475.0,,Normal,,,,,,,,,,
+678766,Spiritforged - Sleeved Booster Pack,Spiritforged Sleeved Booster Pack,https://tcgplayer-cdn.tcgplayer.com/product/678766_200w.jpg,89,24519,https://cpt.tcgcsv.com/lwr7,2026-02-15T20:38:33.693,1,9.29,11.7,18.45,10.49,,Normal,,,,,,,,,,
+679041,Spiritforged - Pre-Rift Kit,Spiritforged Pre Rift Kit,https://tcgplayer-cdn.tcgplayer.com/product/679041_200w.jpg,89,24519,https://cpt.tcgcsv.com/RDr7,2026-04-17T15:49:47.9,1,63.89,75.94,125.0,75.32,,Normal,,,,,,,,,,
+680274,Fury Rune (R01b),Fury Rune R01b,https://tcgplayer-cdn.tcgplayer.com/product/680274_200w.jpg,89,24519,https://cpt.tcgcsv.com/v7s7,2026-05-17T12:08:22.29,1,6.0,10.24,15.77,9.51,,Foil,Promo,R01b,,0,0,0,Rune,,Fury,
+680304,Calm Rune (R02b),Calm Rune R02b,https://tcgplayer-cdn.tcgplayer.com/product/680304_200w.jpg,89,24519,https://cpt.tcgcsv.com/68s7,2026-05-17T12:08:27.687,1,8.0,14.07,29.18,12.56,,Foil,Promo,R02b,,0,0,0,Rune,,Calm,
+680331,Mind Rune (R03b),Mind Rune R03b,https://tcgplayer-cdn.tcgplayer.com/product/680331_200w.jpg,89,24519,https://cpt.tcgcsv.com/F8s7,2026-05-17T12:08:33.057,1,9.03,12.9,22.8,11.21,,Foil,Promo,R03b,,0,0,0,Rune,,Mind,
+680347,Body Rune (R04b),Body Rune R04b,https://tcgplayer-cdn.tcgplayer.com/product/680347_200w.jpg,89,24519,https://cpt.tcgcsv.com/Z8s7,2026-05-17T12:08:38.097,1,3.7,5.99,25.0,5.0,,Foil,Promo,R04b,,0,0,0,Rune,,Body,
+680392,Chaos Rune (R05b),Chaos Rune R05b,https://tcgplayer-cdn.tcgplayer.com/product/680392_200w.jpg,89,24519,https://cpt.tcgcsv.com/S9s7,2026-05-17T12:08:45.3,1,10.0,15.36,49.99,12.72,,Foil,Promo,R05b,,0,0,0,Rune,,Chaos,
+680432,Order Rune (R06b),Order Rune R06b,https://tcgplayer-cdn.tcgplayer.com/product/680432_200w.jpg,89,24519,https://cpt.tcgcsv.com/Gbs7,2026-05-17T12:08:52.083,1,2.0,7.43,23.19,5.32,,Foil,Promo,R06b,,0,0,0,Rune,,Order,
+680454,Spiritforged - Nexus Night Promo Pack,Spiritforged Nexus Night Promo Pack,https://tcgplayer-cdn.tcgplayer.com/product/680454_200w.jpg,89,24519,https://cpt.tcgcsv.com/6cs7,2026-02-25T20:50:09.587,1,7.0,11.21,43.5,7.59,,Normal,,,,,,,,,,
+690174,Spiritforged - Sleeved Booster Pack Art Bundle [Set of 3],Spiritforged Sleeved Booster Pack Art Bundle Set of 3,https://tcgplayer-cdn.tcgplayer.com/product/690174_200w.jpg,89,24519,https://cpt.tcgcsv.com/v5x7,2026-05-01T14:35:36.793,1,30.99,34.5,45.5,33.36,,Normal,,,,,,,,,,
+721767,Mech // Gold,Mech Gold,https://tcgplayer-cdn.tcgplayer.com/product/721767_200w.jpg,89,24519,https://cpt.tcgcsv.com/mKN7,2026-09-29T20:35:58.87,2,0.1,0.25,0.5,0.25,,Normal,Common,T01 // T03,"<strong>Gold Token:</strong>
+<br>
+Kill this, Exhaust: [REACTION] — Add 1 Rune. <em>(Abilities that add resources can't be reacted to.)</em>",0,0,3,Gear;Token,Mech,None,"<em>""Sure they're loud, messy, and unreliable. But so are people, when you get down to it.""</em>"

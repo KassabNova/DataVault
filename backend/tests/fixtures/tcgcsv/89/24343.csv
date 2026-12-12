@@ -1,0 +1,40 @@
+productId,name,cleanName,imageUrl,categoryId,groupId,url,modifiedOn,imageCount,lowPrice,midPrice,highPrice,marketPrice,directLowPrice,subTypeName,extRarity,extNumber,extDescription,extEnergyCost,extPowerCost,extMight,extCardType,extTag,extDomain,extFlavorText
+655495,Riftbound: League of Legends Arcane Box Set,Riftbound League of Legends Arcane Box Set,https://tcgplayer-cdn.tcgplayer.com/product/655495_200w.jpg,89,24343,https://cpt.tcgcsv.com/Wcg7,2026-02-11T05:10:10.187,1,340.0,560.0,4999.99,355.47,,Normal,,,,,,,,,,
+659765,"Ahri, Alluring (Launch Exclusive)",Ahri Alluring Launch Exclusive,https://tcgplayer-cdn.tcgplayer.com/product/659765_200w.jpg,89,24343,https://cpt.tcgcsv.com/kWh7,2026-08-12T20:25:32.503,1,69.99,112.6,999.99,72.72,,Foil,Promo,066/298,"When I hold, you score 1 point.",5,1,4,Champion Unit,Ahri;Ionia,Calm,"<em>""Remember this moment.""</em>"
+659766,"Teemo, Scout",Teemo Scout,https://tcgplayer-cdn.tcgplayer.com/product/659766_200w.jpg,89,24343,https://cpt.tcgcsv.com/lWh7,2026-08-12T20:25:32.613,1,2.0,4.48,89.99,3.39,,Normal,Promo,197/298,"HIDDEN <em>(Hide now for 1 Rune to react with later for 0.)</em><br><br>
+When you play me, give me +3 Might this turn.",2,0,1,Champion Unit,Bandle City;Teemo;Yordle,Chaos,"<em>""Reporting in!""</em>"
+663004,Buff // Buff (Fist Bump Promo),Buff Buff Fist Bump Promo,https://tcgplayer-cdn.tcgplayer.com/product/663004_200w.jpg,89,24343,https://cpt.tcgcsv.com/6dk7,2026-01-08T18:26:00.66,0,124.85,154.89,300.0,141.17,,Foil,Promo,,A unit may have no more than one buff at a time.,,,,None,,,
+678049,"Warwick, Hunter",Warwick Hunter,https://tcgplayer-cdn.tcgplayer.com/product/678049_200w.jpg,89,24343,https://cpt.tcgcsv.com/_dr7,2026-08-12T20:25:32.763,1,44.79,58.4,599.99,58.4,,Foil,Promo,159a/298,"I enter ready.<br>
+When I attack, kill all damaged enemy units here.",6,1,5,Champion Unit,Dog;Warwick;Zaun,Body,"<em>""Once the serum has been injected, the beast will be unstoppable.""‚ÄîSinged</em>"
+678050,"Caitlyn, Patrolling",Caitlyn Patrolling,https://tcgplayer-cdn.tcgplayer.com/product/678050_200w.jpg,89,24343,https://cpt.tcgcsv.com/0fr7,2026-08-12T20:25:32.89,1,98.5,105.68,1099.99,105.18,,Foil,Promo,068a/298,"I must be assigned combat damage last.<br>
+Exhaust: Deal damage equal to my Might to a unit at a battlefield. Use this ability only while I'm at a battlefield.",3,1,3,Champion Unit,Caitlyn;Piltover,Calm,"<em>""Just get me a clear shot.""</em>"
+678051,"Heimerdinger, Inventor",Heimerdinger Inventor,https://tcgplayer-cdn.tcgplayer.com/product/678051_200w.jpg,89,24343,https://cpt.tcgcsv.com/2fr7,2026-08-12T20:25:33.083,1,44.62,61.37,599.99,58.45,,Foil,Promo,111a/298,"I have all exhaust abilities of all friendly legends, units and gear.",3,1,3,Champion Unit,Heimerdinger;Piltover;Yordle,Mind,"<em>""Every action sparks a reaction.""</em>"
+678052,"Jinx, Rebel",Jinx Rebel,https://tcgplayer-cdn.tcgplayer.com/product/678052_200w.jpg,89,24343,https://cpt.tcgcsv.com/3fr7,2026-08-12T20:25:33.143,1,131.97,192.78,899.99,183.71,,Foil,Promo,202/298,"When you discard one or more cards, ready me and give me +1 Might this turn.",5,1,5,Champion Unit,Jinx;Zaun,Chaos,"<em>""I've got a bone to pick with, well, just about everyone.""</em>"
+678053,"Vi, Destructive",Vi Destructive,https://tcgplayer-cdn.tcgplayer.com/product/678053_200w.jpg,89,24343,https://cpt.tcgcsv.com/5fr7,2026-08-12T20:25:34.043,1,68.51,93.95,899.99,81.09,,Foil,Promo,036a/298,"GANKING <em>(I can move from battlefield to battlefield.)</em><br>
+Recycle 1 from your trash: Give me +1 Might this turn.",2,1,3,Champion Unit,Piltover;Vi,Fury,"<em>""Everybody dies. Might as well go down swinging.""</em>"
+678054,"Viktor, Leader",Viktor Leader,https://tcgplayer-cdn.tcgplayer.com/product/678054_200w.jpg,89,24343,https://cpt.tcgcsv.com/6fr7,2026-08-12T20:25:34.123,1,100.0,107.7,899.99,103.84,,Foil,Promo,246b/298,"When another non-Recruit unit you control dies, play a 1 might Recruit unit token into your base.",4,1,4,Champion Unit,Viktor;Zaun,Order,"<em>""I am more than I ever was.""</em>"
+702608,Bird // Brush,Bird Brush,https://tcgplayer-cdn.tcgplayer.com/product/702608_200w.jpg,89,24343,https://cpt.tcgcsv.com/b3F7,2026-06-23T19:41:09.72,0,1.0,1.75,8.0,1.66,,Foil,None,T02 // T03,"<span style=""color:red"">This double-sided token is <strong>Foil</strong> on the 'Brush' half and <strong>Non-Foil</strong> on the 'Bird' half.</span>
+<br><br>
+Bird
+<br>
+[DEFLECT] <em>(Opponents must pay 1 Rune to choose me with a spell or ability.)</em>
+<br><br>
+Brush
+<br>
+Bird, Cat, Dog, Poro, and Ivern units here have +1 Might.
+<br>
+When you score here, you may replace this with the battlefield it replaced.",,,1,Unit;Battlefield;Token,,None,
+710699,"Riven, Shattered",Riven Shattered,https://tcgplayer-cdn.tcgplayer.com/product/710699_200w.jpg,89,24343,https://cpt.tcgcsv.com/_hJ7,2026-08-12T20:25:34.317,1,38.0,117.94,300.0,115.6,,Foil,Promo,041a/166,"[WEAPONMASTER]<br>
+When I attack, choose an enemy unit here. Deal 2 to it for each Equipment attached to me.",3,1,3,Champion Unit,Noxus;Riven,Calm,"<em>""A sword mirrors its owner.""</em>ÔªøProduct Id"
+724468,"Heimerdinger, Academy Instructor",Heimerdinger Academy Instructor,https://tcgplayer-cdn.tcgplayer.com/product/724468_200w.jpg,89,24343,https://cpt.tcgcsv.com/nPP7,2026-10-16T19:49:09.07,1,0.1,0.41,7.0,0.29,,Foil,Promo,132/167,"If you would play a unit token to a location while I'm at a battlefield, you may play a 3 Might Mech unit token to that same location instead.",6,1,5,Champion Unit,Heimerdinger;Piltover;Yordle,Order,"<em>""This calls for a prototype!""</em>"
+726827,"Lulu, Whimsical",Lulu Whimsical,https://tcgplayer-cdn.tcgplayer.com/product/726827_200w.jpg,89,24343,https://cpt.tcgcsv.com/zLQ7,2026-10-28T19:31:31.163,1,120.99,168.0,300.0,131.15,,Foil,Promo,110a/167,"When I move, you may have another unit's base Might become 4 this turn.",3,,3,Champion Unit,Bandle City;Yordle;Lulu,Chaos,"<em>""Transmogulate!""</em>"
+735152,Bomb // Gold (Full Art),Bomb Gold Full Art,https://tcgplayer-cdn.tcgplayer.com/product/735152_200w.jpg,89,24343,https://cpt.tcgcsv.com/35V7,2026-11-20T13:52:39.693,2,0.62,1.08,10.0,0.78,,Foil,Common,T02 // T05,"<strong>Please Note: Only the 'Bomb' side on this token has a Foil Pattern.</strong><br><br>
+<strong>Bomb</strong>
+<br>[DEPLOY] <em>(Play this only to a battlefield. When an opponent holds here, kill this.)</em>
+<br>[DEATHKNELL] Deal 2 to an enemy unit here and kill all other Bombs you control here.
+<br>
+<br><strong>Gold</strong>
+<br>[REACTION] Kill this, Exhaust: [ADD] 1 Rune. <em>(Abilities that add resources can't be reacted to.)</em>",,,,Gear;Token,Bomb,,
+737234,"Akali, Rogue Assassin",Akali Rogue Assassin,https://tcgplayer-cdn.tcgplayer.com/product/737234_200w.jpg,89,24343,https://cpt.tcgcsv.com/JVV7,2026-12-07T16:25:11.183,1,20.0,29.3,50.0,26.35,,Foil,Promo,139a/166,"[EMPOWER 3 and 1 Rune]
+<br>
+[ACTION] Exhaust: If it's your turn, move a friendly unit in a showdown to base and if I'm [EMPOWERED], ready it.",,,,Legend,Akali,Fury;Calm,
