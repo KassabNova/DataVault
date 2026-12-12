@@ -1,0 +1,267 @@
+"""SKU service (E1 R1, R4.3, R10, R11): create, describe, search, suggest prices.
+Stock changes go through app.services.inventory."""
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.card import Card
+from app.models.catalog import CatalogProduct, CurrentPrice
+from app.models.game import Game
+from app.models.sku import Sku, SkuBarcode, SkuCategory, TaxCategory
+from app.pos.tax import shelf_from_net, split_tax, suggested_price
+from app.pricing.effective import pick
+from app.services import inventory
+from app.services.pricing import get_applicable_rule
+from app.settings_registry import get_setting
+
+CONDITIONS = ("NM", "LP", "MP", "HP", "DMG")
+FINISHES = ("normal", "foil", "etched")
+LANG_LABEL = {"en": "EN", "es": "ES", "ja": "JP", "jp": "JP", "fr": "FR", "de": "DE", "it": "IT", "pt": "PT",
+              "ko": "KO", "zh": "ZH"}
+DEFAULT_SELL_MULTIPLIER = Decimal("1.10")
+
+
+class SkuError(ValueError):
+    pass
+
+
+class DuplicateSingle(SkuError):
+    def __init__(self, sku_id: int):
+        super().__init__(f"this card, condition, language and finish is already SKU {sku_id}")
+        self.sku_id = sku_id
+
+
+async def tax_for(db: AsyncSession, sku: Sku) -> TaxCategory:
+    tax_id = sku.tax_category_id
+    if tax_id is None:
+        tax_id = (await db.get(SkuCategory, sku.category_id)).default_tax_category_id
+    return await db.get(TaxCategory, tax_id)
+
+
+def single_name(card_name: str, condition: str, language: str, finish: str) -> str:
+    name = f"{card_name} · {condition} · {LANG_LABEL.get(language, language.upper())}"
+    return name + (" · Foil" if finish == "foil" else " · Etched" if finish == "etched" else "")
+
+
+async def _resolve_price(db, tax: TaxCategory, shelf_price_cents: int | None, net_price_cents: int | None) -> int | None:
+    if shelf_price_cents is not None and net_price_cents is not None:
+        raise SkuError("give either shelf_price_cents or net_price_cents, not both")
+    if net_price_cents is not None:
+        if tax.price_mode != "add":
+            raise SkuError("a pre-tax price only makes sense for tax categories where IVA is added")
+        return shelf_from_net(net_price_cents, tax.rate_bp)
+    return shelf_price_cents
+
+
+async def create_sku(db: AsyncSession, data: dict) -> Sku:
+    """data keys: source (scratch|card|catalog_product), category_id, name, card_id, condition,
+    language, finish, catalog_product_id, tax_category_id, shelf_price_cents, net_price_cents,
+    cost_cents, tracked, low_stock_threshold, barcodes, quantity, available_online, image_url,
+    quick_button, quick_sort, notes, game_id."""
+    source = data.get("source", "scratch")
+    fields: dict = {k: data.get(k) for k in ("tax_category_id", "low_stock_threshold", "image_url", "notes",
+                                            "quick_sort")}
+    fields["available_online"] = bool(data.get("available_online", False))
+    fields["quick_button"] = bool(data.get("quick_button", False))
+    barcodes = [b.strip() for b in data.get("barcodes") or [] if b and b.strip()]
+
+    if source == "card":
+        card = await db.get(Card, data.get("card_id"))
+        if card is None:
+            raise SkuError("card not found")
+        condition = (data.get("condition") or "NM").upper()
+        language = (data.get("language") or "en").lower()
+        finish = (data.get("finish") or "normal").lower()
+        if condition not in CONDITIONS or finish not in FINISHES:
+            raise SkuError("invalid condition or finish")
+        existing = (await db.execute(select(Sku.id).where(
+            Sku.card_id == card.id, Sku.condition == condition, Sku.language == language, Sku.finish == finish))).scalar()
+        if existing:
+            raise DuplicateSingle(existing)
+        fields.update(category_id="single", name=single_name(card.name_en, condition, language, finish),
+                      game_id=card.game_id, card_id=card.id, condition=condition, language=language, finish=finish,
+                      tracked=True)
+    elif source == "catalog_product":
+        product = await db.get(CatalogProduct, data.get("catalog_product_id"))
+        if product is None:
+            raise SkuError("catalog product not found")
+        fields.update(category_id=data.get("category_id") or "sealed", name=data.get("name") or product.name,
+                      game_id=product.game_id, catalog_product_id=product.id,
+                      image_url=data.get("image_url") or product.image_url,
+                      tracked=data.get("tracked", True))
+        if product.upc and product.upc not in barcodes:
+            barcodes.append(product.upc)
+    elif source == "scratch":
+        if not data.get("name") or not data.get("category_id"):
+            raise SkuError("name and category are required")
+        if data["category_id"] == "single":
+            raise SkuError("singles are created from a card (source = card)")
+        category = await db.get(SkuCategory, data["category_id"])
+        if category is None:
+            raise SkuError("unknown category")
+        fields.update(category_id=category.id, name=data["name"].strip(), game_id=data.get("game_id"),
+                      tracked=data.get("tracked", category.tracked_default))
+    else:
+        raise SkuError("source must be scratch, card or catalog_product")
+
+    if fields.get("tax_category_id") and await db.get(TaxCategory, fields["tax_category_id"]) is None:
+        raise SkuError("unknown tax category")
+    sku = Sku(code=f"tmp-{uuid.uuid4().hex}", quantity=0, reserved_quantity=0, **fields)
+    sku.shelf_price_cents = await _resolve_price(db, await tax_for(db, sku), data.get("shelf_price_cents"),
+                                                 data.get("net_price_cents"))
+    db.add(sku)
+    await db.flush()
+    sku.code = f"S{sku.id:06d}"
+    for b in barcodes:
+        await add_barcode(db, sku.id, b)
+    qty = int(data.get("quantity") or 0)
+    if qty:
+        if not sku.tracked:
+            raise SkuError("untracked SKUs have no stock")
+        await inventory.receive(db, sku.id, qty, unit_cost_cents=data.get("cost_cents"), ref_type="sku_create")
+    elif data.get("cost_cents") is not None:
+        sku.cost_cents = data["cost_cents"]
+    await db.flush()
+    await db.refresh(sku)
+    return sku
+
+
+async def add_barcode(db: AsyncSession, sku_id: int, barcode: str) -> None:
+    owner = await db.get(SkuBarcode, barcode)
+    if owner is not None and owner.sku_id != sku_id:
+        raise SkuError(f"barcode {barcode} already belongs to SKU {owner.sku_id}")
+    if owner is None:
+        db.add(SkuBarcode(barcode=barcode, sku_id=sku_id))
+
+
+EDITABLE = {"name", "tax_category_id", "shelf_price_cents", "low_stock_threshold", "available_online",
+            "online_quantity", "image_url", "active", "quick_button", "quick_sort", "notes", "category_id"}
+
+
+async def update_sku(db: AsyncSession, sku: Sku, data: dict) -> Sku:
+    unknown = set(data) - EDITABLE - {"net_price_cents", "barcodes"}
+    if unknown:
+        raise SkuError(f"not editable: {', '.join(sorted(unknown))}")
+    if sku.card_id and "category_id" in data and data["category_id"] != "single":
+        raise SkuError("a single stays in the single category")
+    if not sku.card_id and data.get("category_id") == "single":
+        raise SkuError("only card SKUs can be singles")
+    for k in EDITABLE & set(data):
+        if k != "shelf_price_cents":
+            setattr(sku, k, data[k])
+    if "shelf_price_cents" in data or "net_price_cents" in data:
+        sku.shelf_price_cents = await _resolve_price(db, await tax_for(db, sku), data.get("shelf_price_cents"),
+                                                     data.get("net_price_cents"))
+    if sku.online_quantity is not None and sku.online_quantity > sku.quantity:
+        raise SkuError("online quantity can't exceed stock")
+    if "barcodes" in data:
+        current = {b.barcode for b in (await db.execute(select(SkuBarcode).where(SkuBarcode.sku_id == sku.id))).scalars()}
+        wanted = {b.strip() for b in data["barcodes"] or [] if b and b.strip()}
+        for b in current - wanted:
+            await db.delete(await db.get(SkuBarcode, b))
+        for b in wanted - current:
+            await add_barcode(db, sku.id, b)
+    await db.flush()
+    return sku
+
+
+async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
+    """API shape, with tax, sellable quantity and barcodes, in a few queries."""
+    if not skus:
+        return []
+    taxes = {t.id: t for t in (await db.execute(select(TaxCategory))).scalars()}
+    cats = {c.id: c for c in (await db.execute(select(SkuCategory))).scalars()}
+    codes: dict[int, list[str]] = {}
+    for b in (await db.execute(select(SkuBarcode).where(SkuBarcode.sku_id.in_([s.id for s in skus])))).scalars():
+        codes.setdefault(b.sku_id, []).append(b.barcode)
+    card_images = {}
+    card_ids = [s.card_id for s in skus if s.card_id]
+    if card_ids:
+        card_images = dict((await db.execute(select(Card.id, Card.image_url_small).where(Card.id.in_(card_ids)))).all())
+    out = []
+    for s in skus:
+        tax = taxes[s.tax_category_id or cats[s.category_id].default_tax_category_id]
+        net, tax_cents = split_tax(s.shelf_price_cents, tax.rate_bp) if s.shelf_price_cents is not None else (None, None)
+        out.append({
+            "id": s.id, "code": s.code, "category_id": s.category_id, "name": s.name, "game_id": s.game_id,
+            "card_id": s.card_id, "condition": s.condition, "language": s.language, "finish": s.finish,
+            "catalog_product_id": s.catalog_product_id,
+            "tax": {"id": tax.id, "name": tax.name, "rate_bp": tax.rate_bp, "price_mode": tax.price_mode,
+                    "overridden": s.tax_category_id is not None},
+            "shelf_price_cents": s.shelf_price_cents, "net_price_cents": net, "tax_cents": tax_cents,
+            "cost_cents": s.cost_cents, "quantity": s.quantity, "reserved_quantity": s.reserved_quantity,
+            "sellable": s.quantity - s.reserved_quantity if s.tracked else None, "tracked": s.tracked,
+            "low_stock_threshold": s.low_stock_threshold,
+            "low_stock": bool(s.tracked and s.low_stock_threshold is not None and s.quantity <= s.low_stock_threshold),
+            "available_online": s.available_online, "online_quantity": s.online_quantity,
+            "image_url": s.image_url or card_images.get(s.card_id), "active": s.active,
+            "quick_button": s.quick_button, "quick_sort": s.quick_sort, "notes": s.notes,
+            "barcodes": sorted(codes.get(s.id, [])),
+        })
+    return out
+
+
+def list_query(category: str | None = None, game: str | None = None, q: str | None = None,
+               low_stock: bool = False, online: bool | None = None, active: bool | None = True,
+               in_stock: bool = False):
+    query = select(Sku)
+    if category:
+        query = query.where(Sku.category_id.in_(category.split(",")))
+    if game:
+        query = query.where(Sku.game_id == game)
+    if active is not None:
+        query = query.where(Sku.active.is_(active))
+    if online is not None:
+        query = query.where(Sku.available_online.is_(online))
+    if low_stock:
+        query = query.where(Sku.tracked.is_(True), Sku.low_stock_threshold.is_not(None),
+                            Sku.quantity <= Sku.low_stock_threshold)
+    if in_stock:
+        query = query.where(or_(Sku.tracked.is_(False), Sku.quantity > Sku.reserved_quantity))
+    for word in (q or "").split():
+        barcode_match = select(SkuBarcode.sku_id).where(SkuBarcode.barcode == word)
+        query = query.where(or_(Sku.name.ilike(f"%{word}%"), Sku.code == word.upper(), Sku.id.in_(barcode_match)))
+    return query
+
+
+async def lookup(db: AsyncSession, code: str) -> Sku | None:
+    code = code.strip()
+    owner = await db.get(SkuBarcode, code)
+    if owner is not None:
+        return await db.get(Sku, owner.sku_id)
+    return (await db.execute(select(Sku).where(Sku.code == code.upper()))).scalar_one_or_none()
+
+
+async def price_suggestion(db: AsyncSession, sku: Sku) -> dict:
+    """E1 R4.3: effective market × pricing rule × (1 + tax), rounded, floored."""
+    tax = await tax_for(db, sku)
+    if sku.card_id:
+        subject, finish = ("card", sku.card_id), sku.finish
+        card = await db.get(Card, sku.card_id)
+        game = await db.get(Game, card.game_id)
+        rule = await get_applicable_rule(db, card.id, card.game_id, card.rarity)
+        prefer_scryfall = bool(game and game.price_source == "scryfall")
+    elif sku.catalog_product_id:
+        subject, finish = ("product", sku.catalog_product_id), "none"
+        rule = await get_applicable_rule(db, "", sku.game_id or "", None)
+        prefer_scryfall = False
+    else:
+        return {"available": False, "reason": "no market price for this SKU"}
+    rows = (await db.execute(select(CurrentPrice).where(
+        CurrentPrice.subject_type == subject[0], CurrentPrice.subject_id == subject[1]))).scalars().all()
+    eff = next((p for p in pick(rows, prefer_scryfall) if p.finish == finish), None)
+    if eff is None:
+        return {"available": False, "reason": "no market price for this finish"}
+    multiplier = Decimal(str(rule.sell_multiplier)) if rule else DEFAULT_SELL_MULTIPLIER
+    rate = await get_setting(db, "usd_to_mxn")
+    s = suggested_price(eff.usd_cents, rate, multiplier, tax.rate_bp, await get_setting(db, "price_rounding"),
+                        int(await get_setting(db, "price_floor_cents")))
+    return {"available": True, "shelf_price_cents": s.shelf_cents, "net_price_cents": s.net_cents,
+            "market_mxn_cents": s.market_mxn_cents, "market_usd_cents": eff.usd_cents, "basis": eff.basis,
+            "source": eff.source, "stale": eff.stale, "multiplier": str(multiplier), "usd_to_mxn": str(rate),
+            "tax_rate_bp": tax.rate_bp, "current_shelf_price_cents": sku.shelf_price_cents}
+

@@ -52,6 +52,19 @@ register(SettingDef(
     group="pricing",
 ))
 register(SettingDef(
+    key="price_rounding", kind="choice", default="up_5",
+    choices=("none", "up_1", "up_5", "up_10", "nearest_5", "nearest_10"),
+    label="Redondeo de precios sugeridos",
+    description="Cómo se redondea el precio sugerido con IVA (up_5 = hacia arriba al siguiente $5).",
+    group="pricing",
+))
+register(SettingDef(
+    key="price_floor_cents", kind="int", default=500, min=0, max=100000,
+    label="Precio mínimo sugerido (centavos)",
+    description="Ningún precio sugerido queda por debajo de este monto.",
+    group="pricing",
+))
+register(SettingDef(
     key="buylist_credit_bonus_pct", kind="int", default=130, min=100, max=200,
     label="Bono de crédito en compras (%)",
     description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",

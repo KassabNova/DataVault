@@ -1,0 +1,115 @@
+"""E1 task 4: SKU API."""
+import pytest
+
+from tests.test_tcgcsv import riftbound, run_sync, snapshot  # noqa: F401
+
+
+@pytest.fixture
+async def synced(riftbound, snapshot, tmp_path):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+
+
+async def post(client, **body):
+    return await client.post("/api/v1/skus", json=body)
+
+
+async def test_create_single_from_card(synced, client):
+    r = await post(client, source="card", card_id="riftbound:ogn:001/298", condition="lp", finish="foil",
+                   quantity=3, cost_cents=500, shelf_price_cents=2500)
+    assert r.status_code == 201
+    s = r.json()
+    assert s["code"].startswith("S") and s["category_id"] == "single"
+    assert s["name"] == "Blazing Scorcher · LP · EN · Foil"
+    assert (s["quantity"], s["sellable"], s["cost_cents"], s["shelf_price_cents"]) == (3, 3, 500, 2500)
+    assert (s["net_price_cents"], s["tax_cents"]) == (2155, 345)
+    assert s["image_url"].endswith("_200w.jpg")
+    dup = await post(client, source="card", card_id="riftbound:ogn:001/298", condition="LP", finish="foil")
+    assert dup.status_code == 409 and dup.json()["detail"]["sku_id"] == s["id"]
+
+
+async def test_create_sealed_from_catalog_with_net_price(synced, client):
+    r = await post(client, source="catalog_product", catalog_product_id="tcg:635368", net_price_cents=189655, quantity=2)
+    s = r.json()
+    assert r.status_code == 201 and s["category_id"] == "sealed" and s["name"] == "Origins - Booster Display"
+    assert s["shelf_price_cents"] == 220000 and s["catalog_product_id"] == "tcg:635368"
+
+
+async def test_create_drink_from_scratch_with_included_tax(client):
+    r = await post(client, category_id="drink", name="Coca-Cola 600 ml", shelf_price_cents=2500,
+                   barcodes=["7501055300075"], quantity=24, quick_button=True)
+    s = r.json()
+    assert s["tax"]["id"] == "iva16_incl" and (s["net_price_cents"], s["tax_cents"]) == (2155, 345)
+    assert s["barcodes"] == ["7501055300075"] and s["quick_button"]
+    bad = await post(client, category_id="drink", name="X", net_price_cents=100)
+    assert bad.status_code == 422  # pre-tax price makes no sense for tax-included categories
+
+
+async def test_untracked_service_and_validation(client):
+    s = (await post(client, category_id="service", name="Sleeving", shelf_price_cents=1000)).json()
+    assert s["tracked"] is False and s["sellable"] is None
+    assert (await post(client, category_id="service", name="X", quantity=1)).status_code == 422
+    assert (await post(client, category_id="single", name="X")).status_code == 422
+    assert (await post(client, category_id="nope", name="X")).status_code == 422
+    assert (await post(client, source="card", card_id="missing")).status_code == 422
+
+
+async def test_lookup_by_barcode_and_code(client):
+    s = (await post(client, category_id="snack", name="Takis", shelf_price_cents=1800, barcodes=["757528"])).json()
+    assert (await client.get("/api/v1/skus/lookup", params={"code": "757528"})).json()["id"] == s["id"]
+    assert (await client.get("/api/v1/skus/lookup", params={"code": s["code"].lower()})).json()["id"] == s["id"]
+    assert (await client.get("/api/v1/skus/lookup", params={"code": "000"})).status_code == 404
+    other = await post(client, category_id="snack", name="Other", barcodes=["757528"])
+    assert other.status_code == 422  # barcode already used
+
+
+async def test_receive_adjust_and_movements(client):
+    s = (await post(client, category_id="accessory", name="Sleeves", quantity=10, cost_cents=4000)).json()
+    r = (await client.post(f"/api/v1/skus/{s['id']}/receive", json={"quantity": 10, "unit_cost_cents": 5000})).json()
+    assert (r["quantity"], r["cost_cents"]) == (20, 4500)
+    a = await client.post(f"/api/v1/skus/{s['id']}/adjust", json={"delta": -2, "reason": "adjust_damaged", "note": "torn"})
+    assert a.json()["quantity"] == 18
+    assert (await client.post(f"/api/v1/skus/{s['id']}/adjust", json={"delta": -50, "reason": "adjust_lost"})).status_code == 409
+    assert (await client.post(f"/api/v1/skus/{s['id']}/adjust", json={"delta": -1, "reason": "sale"})).status_code == 422
+    d = (await client.get(f"/api/v1/skus/{s['id']}")).json()
+    assert [m["reason"] for m in d["movements"]] == ["adjust_damaged", "receive", "receive"]
+
+
+async def test_update_and_list_filters(client):
+    s = (await post(client, category_id="board_game", name="Catan", quantity=1, low_stock_threshold=2,
+                    shelf_price_cents=120000)).json()
+    await post(client, category_id="drink", name="Agua", quantity=0)
+    u = await client.patch(f"/api/v1/skus/{s['id']}", json={"net_price_cents": 100000, "barcodes": ["123"]})
+    assert u.json()["shelf_price_cents"] == 116000 and u.json()["barcodes"] == ["123"]
+    assert (await client.patch(f"/api/v1/skus/{s['id']}", json={"quantity": 99})).status_code == 422
+    low = (await client.get("/api/v1/skus", params={"low_stock": True})).json()
+    assert [i["name"] for i in low["items"]] == ["Catan"]
+    stocked = (await client.get("/api/v1/skus", params={"in_stock": True})).json()
+    assert {i["name"] for i in stocked["items"]} == {"Catan"}
+    assert (await client.get("/api/v1/skus", params={"q": "cat"})).json()["total"] == 1
+
+
+async def test_pos_search_returns_stock_and_catalog_cards(synced, client):
+    await post(client, source="card", card_id="riftbound:ogn:001/298", quantity=1, shelf_price_cents=500)
+    r = (await client.get("/api/v1/skus/search", params={"q": "Blazing"})).json()
+    assert [s["name"] for s in r["skus"]] == ["Blazing Scorcher · NM · EN"]
+    card = next(c for c in r["cards"] if c["id"] == "riftbound:ogn:001/298")
+    assert card["sku_ids"] == [r["skus"][0]["id"]] and card["prices"]
+
+
+async def test_price_suggestion(synced, client):
+    s = (await post(client, source="card", card_id="riftbound:ogn:001/298", finish="foil")).json()
+    p = (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion")).json()
+    assert p["available"] and p["shelf_price_cents"] % 500 == 0 and p["shelf_price_cents"] >= 500
+    assert p["multiplier"] == "1.10" and p["tax_rate_bp"] == 1600
+    plain = (await post(client, category_id="accessory", name="Dice")).json()
+    assert (await client.get(f"/api/v1/skus/{plain['id']}/price-suggestion")).json()["available"] is False
+
+
+async def test_tax_and_category_settings(client):
+    taxes = {t["id"]: t for t in (await client.get("/api/v1/tax-categories")).json()}
+    assert taxes["iva16"]["rate_bp"] == 1600
+    r = await client.patch("/api/v1/sku-categories/snack", json={"default_tax_category_id": "tasa0"})
+    assert r.json()["default_tax_category_id"] == "tasa0"
+    s = (await post(client, category_id="snack", name="Fruta", shelf_price_cents=1000)).json()
+    assert s["tax_cents"] == 0
+    assert (await client.patch("/api/v1/sku-categories/snack", json={"default_tax_category_id": "x"})).status_code == 422

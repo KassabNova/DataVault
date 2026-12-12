@@ -19,12 +19,13 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: `app/services/inventory.py`: one conditional `UPDATE … RETURNING` per change plus a `stock_movement` row; named operations receive, sell, restock (return/void), reserve, release, pickup, adjust (reasons), set_counted; weighted average cost on receive (restarts when stock was 0, unknown cost keeps it); untracked SKUs never change. Tests: 10, including two sessions racing for the last copy (exactly one wins) and 400 random operations checked against a model and against the movement sums. Nothing calls it yet; tasks 4–5 switch the routes over.
   - _R1.5, R1.6, R11.1_
 
-- [ ] 4. SKU API
+- [x] 4. SKU API
   - List/filter, create (scratch, from catalog product, from card), edit, lookup by barcode/code, POS search, receive, adjust, movements, price suggestion; tax and SKU category settings endpoints.
-  - Switch `/inventory` endpoints, add-card modal, valuation and CSV export to single SKUs; scanner intake confirm creates/increases single SKUs.
+  - Switch `/inventory` endpoints, add-card modal, valuation and CSV export to single SKUs; scanner intake confirm creates/increases single SKUs. **Moved to task 5**, so the old POS and the old stock tables keep agreeing until the switch-over.
+  - Notes: `app/services/skus.py` and `app/routers/skus.py`: `/skus` (list with category/game/q/low_stock/online/active/in_stock filters, create from scratch / card / catalog product with pre-tax or shelf price, edit incl. barcodes), `/skus/lookup`, `/skus/search` (stocked SKUs + catalog cards with `sku_ids`), `/skus/{id}` with movements, `/receive`, `/adjust`, `/price-suggestion`, `/tax-categories`, `/sku-categories` (edits audited). Settings `price_rounding` (up_5) and `price_floor_cents` (500). 10 API tests. No UI yet (tasks 8–9).
   - _R1, R10.2, R11, R4.3_
 
-- [ ] 5. Sales API (ends with the switch-over migration: delete POC rows, drop old stock tables, rebuild sale/order/trade-in headers, remove old POS routes)
+- [ ] 5. Sales API and switch-over: move `/inventory`, add-card modal, valuation, CSV export and scanner intake to SKUs; ends with the switch-over migration: delete POC rows, drop old stock tables, rebuild sale/order/trade-in headers, remove old POS routes)
   - Complete sale (recompute, stock check, totals match, payments sum, one transaction), sale numbers, history, detail, receipt data, void.
   - _R5.5, R6, R7.1, R7.2, R8.1_
 
