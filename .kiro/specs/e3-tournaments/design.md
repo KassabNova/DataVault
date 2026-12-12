@@ -108,7 +108,7 @@ Public routes (E0 R4): `GET /api/v1/public/events?from=&to=&game=`, `GET /api/v1
 
 ## Migration
 
-For each old round, parse `pairings` JSON into `tournament_match` rows (`p1_wins`, `p2_wins`, `reported`, `p2_id = null` → bye). Players become guests with `status = checked_in` (or `dropped`), `payment_status = unpaid` for fee events. Tournaments get `kind = swiss`, `entry_fee_cents`, `starts_at = created_at`. The in-progress test event stays `in_progress`. A check compares each player's W/L/D from the old counters with the derived record and prints differences (the old bye code incremented wins directly).
+None. The old events, players and rounds are deleted at the E1 switch-over; E3 drops and recreates the tournament tables in the new shape.
 
 ## Frontend
 
@@ -126,7 +126,6 @@ For each old round, parse `pairings` JSON into `tournament_match` rows (`p1_wins
 |---|---|
 | Unit | Standings and tiebreakers against hand-worked examples (including byes, drops, 33 % floor, draws); pairing never rematches when avoidable (exhaustive check on small cases, random 8–64 player events over 3–7 rounds); bye rules; suggested rounds; bracket seeding and final places; prize split sums exactly |
 | Integration | Full event: create → sign-ups with waitlist → check-in → charge through POS → 4 Swiss rounds → top 8 → complete → attendance points and prize credit in the ledger; void entry sale marks unpaid; late registration; drop; result edit locked after next pairing; recurring generation; public routes don't expose customer emails |
-| Migration | Old 4 events: match counts, player records |
 
 ## Resolved questions (2026-12-12)
 

@@ -100,9 +100,9 @@ Decisions referenced: D4 (points and credit), D7 (accounts) in `../DECISIONS.md`
 1. A customer's profile (staff and "Mi cuenta") SHALL list their events with date, final place, record and prizes.
 2. Event results SHALL be exportable as CSV (standings with record and tiebreakers), for reporting to the game's organized play program by hand.
 
-### R11. Migration
+### R11. Old events
 
-1. THE existing 4 tournaments, 26 players and 16 rounds SHALL be migrated to the new tables: JSON pairings become match rows, players stay guests (no customer link), money converts to cents.
+1. The 4 existing tournaments are test data; they are deleted at the E1 switch-over (owner decision 2026-12-12). E3 rebuilds the tournament tables empty and migrates nothing.
 
 ## Out of scope
 

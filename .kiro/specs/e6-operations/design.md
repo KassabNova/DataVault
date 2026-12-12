@@ -122,6 +122,4 @@ Plus the Cloudflare Tunnel connector as its own service (`cloudflared service in
 1. **Credit bonus:** 130 % default, editable on the Settings page (`buylist_credit_bonus_pct`, already added). Staff can still change a trade-in total at the counter.
 2. **Backup disk:** a dedicated SATA HDD in the store server, mounted (e.g. `/mnt/backup`, `ext4`, by UUID in `/etc/fstab` with `nofail`) and passed as `TCG_BACKUP_DIR`. The job checks it is mounted and on a different device than `TCG_DATA_DIR`; if it isn't, the backup fails with an alert instead of writing to the main disk. The README gets the mount steps.
 
-## Open questions
-
-1. **Off-site copy:** do you want one (e.g. Google Drive or Backblaze via rclone), or local only?
+3. **Off-site copy:** none; local backups only. The optional rclone step stays in the code, off by default.

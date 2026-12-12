@@ -153,7 +153,7 @@ Two revisions:
 
 1. **`8e5f3b2c1d66` (done, task 2):** additive. Creates the new tables and seeds tax and SKU categories; old tables untouched, so the old POS keeps working.
 2. **Switch-over (end of task 5):** runs after the backup that every migration takes, then
-   - deletes the proof-of-concept rows (owner decision 2026-12-12: "those were just for a poc") from `inventory_item`, `product`, `sale_item`, `sale`, `order_item`, `order`, `trade_in_item`, `trade_in`;
+   - deletes the proof-of-concept rows (owner decision 2026-12-12: "those were just for a poc") from `inventory_item`, `product`, `sale_item`, `sale`, `order_item`, `order`, `trade_in_item`, `trade_in`, plus the 4 test tournaments with their players and rounds and the test customer (owner decision 2026-12-12);
    - drops `inventory_item`, `product`, `sale_item`, `order_item`;
    - rebuilds `sale`, `order` and `trade_in`/`trade_in_item` in the new shape (cents, status, number, customer/staff columns, `sku_id` on trade-in lines).
 

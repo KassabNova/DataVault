@@ -40,7 +40,7 @@ Decisions referenced: D2, D5, D7 in `../DECISIONS.md`.
 3. WHEN a customer opens a valid set-password link and submits a new password, THE system SHALL set the password, mark the link used, and log the customer in.
 4. IF a set-password link is expired (older than 48 hours), already used, or superseded by a newer link, THEN THE system SHALL reject it and allow staff or the customer to request a new one.
 5. WHEN a customer requests a password reset for a registered email, THE system SHALL email a set-password link; WHEN the email is not registered, THE system SHALL return the same response so account existence is not revealed.
-6. THE system SHALL migrate every existing `customer` row so its current password keeps working.
+6. Existing `customer` rows are test data and are deleted at the E1 switch-over (owner decision 2026-12-12); no password migration is needed. If the accounts task runs first, it SHALL still move any `hashed_password` into a `login_method` row so nothing breaks in between.
 7. THE account model SHALL allow adding a `google` login method later without changing the customer or staff tables.
 
 ### R3. Passwords and sessions

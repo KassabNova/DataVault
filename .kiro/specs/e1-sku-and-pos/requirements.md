@@ -42,7 +42,7 @@ Decisions referenced: D1, D2, D3 in `../DECISIONS.md`.
 ### R2. Legacy proof-of-concept data
 
 1. The existing stock, sales, orders and trade-ins are proof-of-concept data (owner decision 2026-12-12) and SHALL NOT be migrated.
-2. THE switch-over migration SHALL back up the database, then delete all rows from `inventory_item`, `product`, `sale_item`, `sale`, `order_item`, `order`, `trade_in_item` and `trade_in`, and drop the old tables that the new ones replace.
+2. THE switch-over migration SHALL back up the database, then delete all rows from `inventory_item`, `product`, `sale_item`, `sale`, `order_item`, `order`, `trade_in_item`, `trade_in`, the old tournaments (`tournament_round`, `tournament_player`, `tournament`) and the test customer (`customer`), and drop the old tables that the new ones replace.
 3. Card catalog, sets, prices, catalog products, settings, jobs and the image mirror SHALL be untouched.
 
 ### R3. Tax categories

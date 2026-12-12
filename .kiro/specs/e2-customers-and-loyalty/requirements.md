@@ -37,7 +37,7 @@ Decisions referenced: D2, D3, D4, D7 in `../DECISIONS.md`. Research: `docs/resea
 2. THE customer code SHALL be a short unique code (e.g. `C7K2Q`) shown as text and QR code on the customer's account page, so staff can scan it from the customer's phone.
 3. Staff SHALL create a customer at the POS with name and email (phone optional); THE system SHALL send the set-password link (E0 R2.2). Accepting the privacy notice is recorded when the customer sets the password or registers online.
 4. Staff SHALL edit profiles; changing email SHALL send a new set-password link to the new address.
-5. THE existing customer row SHALL be kept and get a customer code.
+5. The existing test customer is deleted at the E1 switch-over; every customer starts with a code from creation.
 
 ### R2. Finding customers at the POS
 

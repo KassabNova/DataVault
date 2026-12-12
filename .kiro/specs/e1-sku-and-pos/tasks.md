@@ -14,8 +14,9 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: revision `8e5f3b2c1d66` creates the new tables and seeds 4 tax and 9 SKU categories without touching the old ones. A data copy (plan + check script) was written and passed on the real DB, then removed when the owner decided the old data is proof-of-concept and should be deleted, not migrated (2026-12-12).
   - _R1.1–R1.4, R2, R3.1–R3.3_
 
-- [ ] 3. Inventory service
+- [x] 3. Inventory service
   - `app/services/inventory.py` with conditional updates, movements, reservations, average cost; property test.
+  - Notes: `app/services/inventory.py`: one conditional `UPDATE … RETURNING` per change plus a `stock_movement` row; named operations receive, sell, restock (return/void), reserve, release, pickup, adjust (reasons), set_counted; weighted average cost on receive (restarts when stock was 0, unknown cost keeps it); untracked SKUs never change. Tests: 10, including two sessions racing for the last copy (exactly one wins) and 400 random operations checked against a model and against the movement sums. Nothing calls it yet; tasks 4–5 switch the routes over.
   - _R1.5, R1.6, R11.1_
 
 - [ ] 4. SKU API

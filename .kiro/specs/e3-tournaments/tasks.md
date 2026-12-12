@@ -7,8 +7,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Tests: hand-worked standings, exhaustive small-case pairing checks, random events 8–64 players.
   - _R4, R5.3, R5.4, R6, R8.4_
 
-- [ ] 2. Schema and migration
-  - `event_series`, changed `tournament` / `tournament_player` / `tournament_round`, new `tournament_match`, `prize_rule`, `tournament_prize`; migrate the 4 existing events and print record differences.
+- [ ] 2. Schema
+  - `event_series`, rebuilt `tournament` / `tournament_player` / `tournament_round`, new `tournament_match`, `prize_rule`, `tournament_prize` (old rows already deleted at the E1 switch-over).
   - Rewire the current staff page to the new tables so it keeps working.
   - _R11_
 
