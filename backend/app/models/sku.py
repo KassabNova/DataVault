@@ -1,0 +1,188 @@
+"""E1 SKU, stock, shift and POS line models (E1 design, "Data model").
+
+The sale/order/trade-in headers keep their existing models during the
+transition; their new cents columns are added in the database now and mapped
+when the POS code switches over (E1 tasks 4-5)."""
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+
+
+class TaxCategory(Base):
+    __tablename__ = "tax_category"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    rate_bp: Mapped[int] = mapped_column(Integer, nullable=False)
+    price_mode: Mapped[str] = mapped_column(String, nullable=False)  # add | included
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class SkuCategory(Base):
+    __tablename__ = "sku_category"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    default_tax_category_id: Mapped[str] = mapped_column(ForeignKey("tax_category.id"), nullable=False)
+    tracked_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Sku(Base):
+    __tablename__ = "sku"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    category_id: Mapped[str] = mapped_column(ForeignKey("sku_category.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    game_id: Mapped[str | None] = mapped_column(ForeignKey("game.id"))
+    card_id: Mapped[str | None] = mapped_column(ForeignKey("card.id"))
+    condition: Mapped[str | None] = mapped_column(String)
+    language: Mapped[str | None] = mapped_column(String)
+    finish: Mapped[str | None] = mapped_column(String)
+    catalog_product_id: Mapped[str | None] = mapped_column(ForeignKey("catalog_product.id"))
+    tax_category_id: Mapped[str | None] = mapped_column(ForeignKey("tax_category.id"))
+    shelf_price_cents: Mapped[int | None] = mapped_column(Integer)
+    cost_cents: Mapped[int | None] = mapped_column(Integer)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    reserved_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tracked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    low_stock_threshold: Mapped[int | None] = mapped_column(Integer)
+    available_online: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    online_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    image_url: Mapped[str | None] = mapped_column(String)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    quick_button: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    quick_sort: Mapped[int | None] = mapped_column(Integer)
+    notes: Mapped[str | None] = mapped_column(String)
+    legacy_ref: Mapped[str | None] = mapped_column(String)  # e.g. inventory_item:5, product:1
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class SkuBarcode(Base):
+    __tablename__ = "sku_barcode"
+
+    barcode: Mapped[str] = mapped_column(String, primary_key=True)
+    sku_id: Mapped[int] = mapped_column(ForeignKey("sku.id"), nullable=False)
+
+
+class StockMovement(Base):
+    __tablename__ = "stock_movement"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sku_id: Mapped[int] = mapped_column(ForeignKey("sku.id"), nullable=False)
+    delta: Mapped[int] = mapped_column(Integer, nullable=False)
+    reserved_delta: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    quantity_after: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(String, nullable=False)
+    ref_type: Mapped[str | None] = mapped_column(String)
+    ref_id: Mapped[str | None] = mapped_column(String)
+    unit_cost_cents: Mapped[int | None] = mapped_column(Integer)
+    staff_user_id: Mapped[int | None] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Shift(Base):
+    __tablename__ = "shift"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="open")
+    opened_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    opened_by: Mapped[int | None] = mapped_column(Integer)
+    opening_cash_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    closed_by: Mapped[int | None] = mapped_column(Integer)
+    counted_cash_cents: Mapped[int | None] = mapped_column(Integer)
+    expected_cash_cents: Mapped[int | None] = mapped_column(Integer)
+    difference_cents: Mapped[int | None] = mapped_column(Integer)
+    notes: Mapped[str | None] = mapped_column(String)
+
+
+class CashMovement(Base):
+    __tablename__ = "cash_movement"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    shift_id: Mapped[int] = mapped_column(ForeignKey("shift.id"), nullable=False)
+    amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(String, nullable=False)
+    staff_user_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class SaleLine(Base):
+    __tablename__ = "sale_line"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sale.id"), nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    sku_id: Mapped[int | None] = mapped_column(ForeignKey("sku.id"))
+    description: Mapped[str] = mapped_column(String, nullable=False)
+    category_id: Mapped[str] = mapped_column(ForeignKey("sku_category.id"), nullable=False)
+    game_id: Mapped[str | None] = mapped_column(String)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_shelf_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    line_discount_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    ticket_discount_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    tax_rate_bp: Mapped[int] = mapped_column(Integer, nullable=False)
+    net_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    tax_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_cost_cents: Mapped[int | None] = mapped_column(Integer)
+    card_id: Mapped[str | None] = mapped_column(String)
+    condition: Mapped[str | None] = mapped_column(String)
+    finish: Mapped[str | None] = mapped_column(String)
+
+
+class SalePayment(Base):
+    __tablename__ = "sale_payment"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sale.id"), nullable=False)
+    method: Mapped[str] = mapped_column(String, nullable=False)  # cash | card | transfer | store_credit
+    amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    tendered_cents: Mapped[int | None] = mapped_column(Integer)
+    reference: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class SaleReturn(Base):
+    __tablename__ = "sale_return"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sale.id"), nullable=False)
+    shift_id: Mapped[int | None] = mapped_column(ForeignKey("shift.id"))
+    staff_user_id: Mapped[int | None] = mapped_column(Integer)
+    refund_method: Mapped[str] = mapped_column(String, nullable=False)
+    refund_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class SaleReturnLine(Base):
+    __tablename__ = "sale_return_line"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    return_id: Mapped[int] = mapped_column(ForeignKey("sale_return.id"), nullable=False)
+    sale_line_id: Mapped[int] = mapped_column(ForeignKey("sale_line.id"), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    restock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    net_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    tax_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class OrderLine(Base):
+    __tablename__ = "order_line"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("order.id"), nullable=False)
+    sku_id: Mapped[int] = mapped_column(ForeignKey("sku.id"), nullable=False)
+    description: Mapped[str] = mapped_column(String, nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_price_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    picked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
