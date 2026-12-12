@@ -252,7 +252,7 @@ Tokens stay in localStorage. HttpOnly cookies would protect better against XSS, 
 | `TCG_PUBLIC_BASE_URL` | base URL used in emailed links |
 | `TCG_TRUSTED_PROXIES` | addresses allowed to set `CF-Connecting-IP` |
 | `TCG_EMAIL_BACKEND` | `file` \| `smtp` |
-| `TCG_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | SMTP settings |
+| `TCG_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | SMTP settings (Brevo: `smtp-relay.brevo.com`, `587`, account login, SMTP key, verified sender) |
 | `TCG_POKEMONTCG_API_KEY` | optional |
 
 ## Testing
@@ -273,7 +273,7 @@ Tokens stay in localStorage. HttpOnly cookies would protect better against XSS, 
 | Single-process assumption broken by adding workers later | Documented; `docker-compose.yml` pins one worker |
 | Lockout of the only owner | `cli.py reset-staff-password` works on the server without the API |
 
-## Open questions
+## Resolved questions
 
-1. **Kiosk:** the design makes card search and price lookup public, so the in-store kiosk needs no login. Store prices are already public in the shop. OK?
-2. **Email provider for production:** which SMTP service? Development uses the file backend until this is decided.
+1. **Kiosk:** card search and price lookup are public, so the in-store kiosk needs no login. (Agreed 2026-12-12.)
+2. **Email provider:** Brevo free tier (300 emails/day) through its SMTP relay (`smtp-relay.brevo.com`, port 587, STARTTLS, SMTP key as password). The app only knows the `EmailSender` interface and the generic `SmtpSender`, so swapping providers is a configuration change; a provider-specific HTTP API sender can be added behind the same interface later. Brevo requires a verified sender address or domain (SPF/DKIM) before mail is delivered. (Agreed 2026-12-12.)

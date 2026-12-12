@@ -2,7 +2,7 @@
 name = "tcg-store-backend"
 version = "0.1.0"
 description = "TCG Store Management System - Backend API"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.115.6",
     "uvicorn[standard]==0.34.0",
@@ -23,3 +23,8 @@ dev = [
 [build-system]
 requires = ["setuptools>=75.0"]
 build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"

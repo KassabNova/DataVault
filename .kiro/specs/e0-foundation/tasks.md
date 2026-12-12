@@ -2,10 +2,11 @@
 
 Each task leaves the backend tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`.
 
-- [ ] 1. Test harness and CI
+- [x] 1. Test harness and CI
   - Add `pytest`, `pytest-asyncio` to a `requirements-dev.txt`; `backend/tests/conftest.py` with a temp-database fixture that runs `alembic upgrade head` and overrides `get_db`; an `httpx.AsyncClient` fixture.
   - First test: `/health` and one existing route (e.g. games list) through the fixture.
   - `.github/workflows/ci.yml`: backend tests + frontend build.
+  - Notes: per-test isolation copies a migrated template DB; `TCG_DATABASE_URL` is set before importing `app`, so tests never touch `data/store.db`. Verified on a clean checkout with a fresh venv from `requirements-dev.txt` (4 passed). FTS5 isn't created by migrations (the app creates it at runtime), so search tests will need a fixture that creates it.
   - _R9.1, R9.3_
 
 - [ ] 2. Database reliability

@@ -1,0 +1,66 @@
+"""Shared test fixtures.
+
+The app creates its database engine at import time from TCG_DATABASE_URL, so this
+module points that variable at a temporary file BEFORE importing anything from
+`app`. The schema is built once per session with the real Alembic migrations and
+saved as a template; every test gets a fresh copy of that template.
+"""
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+_TMP_DIR = Path(tempfile.mkdtemp(prefix="tcg-tests-"))
+_DB_PATH = _TMP_DIR / "test.db"
+_TEMPLATE_PATH = _TMP_DIR / "template.db"
+
+os.environ["TCG_DATABASE_URL"] = f"sqlite+aiosqlite:///{_DB_PATH}"
+os.environ.setdefault("TCG_ENV", "test")
+
+import pytest  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+
+from app.database import async_session, engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def _migrate(db_path: Path) -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path}")
+    command.upgrade(cfg, "head")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _template_db():
+    """Build the schema once from the migrations."""
+    _migrate(_TEMPLATE_PATH)
+    yield
+    shutil.rmtree(_TMP_DIR, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+async def _fresh_db(_template_db):
+    """Give each test a clean copy of the migrated schema."""
+    await engine.dispose()
+    shutil.copyfile(_TEMPLATE_PATH, _DB_PATH)
+    yield
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db():
+    """An AsyncSession on the test database."""
+    async with async_session() as session:
+        yield session
+
+
+@pytest.fixture
+async def client():
+    """HTTP client against the app. Lifespan (background workers) does not run."""
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c

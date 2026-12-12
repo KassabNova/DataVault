@@ -70,4 +70,6 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 
 - Every account has a password. Customers register themselves, or staff create the account and the customer receives a one-time set-password link by email. Google sign-in is added later through a separate login-method table.
 - Staff accounts have roles: owner, employee.
+- Email goes through an abstract sender; production uses Brevo's free tier via SMTP relay, swappable by configuration.
+- The in-store kiosk uses public routes (card search, price lookup) and needs no login.
 - Deployment for the MVP: local server with Cloudflare Tunnel on a public domain, plus a hosted static frontend. Only public routes (shop, customer login) are reachable from outside; staff routes are not. The POS must keep working when the internet is down.
