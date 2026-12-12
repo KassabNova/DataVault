@@ -102,11 +102,12 @@ class TcgcsvSyncHandler(JobHandler):
     async def _games(self, ctx: RunContext) -> list[str]:
         if ctx.params.get("games"):
             return list(ctx.params["games"])
+        # Enabled games with a TCGCSV category, Riftbound first (main game),
+        # then the rest by name.
         async with ctx.session_factory() as db:
-            configured = [g.strip() for g in str(await get_setting(db, "tcgcsv_sync_games")).split(",") if g.strip()]
-            enabled = {g for (g,) in (await db.execute(select(Game.id).where(
-                Game.enabled.is_(True), Game.tcgcsv_category_id.is_not(None)))).all()}
-        return [g for g in configured if g in enabled]
+            enabled = [g for (g,) in (await db.execute(select(Game.id).where(
+                Game.enabled.is_(True), Game.tcgcsv_category_id.is_not(None)).order_by(Game.id))).all()]
+        return sorted(enabled, key=lambda g: (g != "riftbound", g))
 
     # --- plan -----------------------------------------------------------
 
@@ -214,6 +215,9 @@ class TcgcsvSyncHandler(JobHandler):
             await db.commit()  # one transaction per file
         store.write_current(p["game"], f"{group.group_id}.csv", data)
         _merge(ctx.summary.setdefault("stats", {}), stats)
+        game_summary = ctx.summary.setdefault("games", {}).setdefault(p["game"], {})
+        if isinstance(game_summary, dict):
+            _merge(game_summary.setdefault("stats", {}), stats)
         return stats
 
     # --- finalize ---------------------------------------------------------

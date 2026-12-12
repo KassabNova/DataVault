@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
 import JobsPanel from '../components/JobsPanel'
+import GamesPanel from '../components/GamesPanel'
 
 interface SettingRow {
   key: string; kind: string; group: string; label: string; description: string
@@ -77,7 +78,7 @@ export default function Settings() {
   const replace = (r: SettingRow) => setRows(rs => rs!.map(x => (x.key === r.key ? r : x)))
 
   return (
-    <div className="p-6 max-w-3xl">
+    <div className="p-6 max-w-6xl">
       <h1 className="text-2xl font-bold mb-4">Configuración</h1>
       {groups.map(g => (
         <section key={g} className="mb-6">
@@ -87,6 +88,11 @@ export default function Settings() {
           </div>
         </section>
       ))}
+      <section className="mb-6">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">Juegos</h2>
+        <p className="text-xs text-gray-500 mb-2">Los juegos activos aparecen en catálogo, tienda, POS y escáner, y se sincronizan con TCGCSV cada día a las 21:00 UTC. Desactivar un juego no borra sus datos.</p>
+        <GamesPanel />
+      </section>
       <section className="mb-6">
         <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">Tareas programadas</h2>
         <JobsPanel />

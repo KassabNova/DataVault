@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
 import { playSuccess } from '../services/sound'
 import { useCustomerDisplay } from '../components/CustomerDisplay'
+import { useGames } from '../services/games'
 
 interface CartItem {
   inventory_item_id: number
@@ -14,6 +15,7 @@ interface CartItem {
 }
 
 export default function Sales() {
+  const games = useGames()
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
@@ -185,7 +187,7 @@ export default function Sales() {
           className="border rounded px-3 py-2 mb-2 w-full dark:bg-gray-800 dark:border-gray-700"
         />
         <div className="flex gap-1 mb-3 flex-wrap">
-          {[{ id: '', label: 'All' }, { id: 'mtg', label: 'MTG' }, { id: 'pokemon', label: 'Pokémon' }, { id: 'yugioh', label: 'YGO' }, { id: 'lorcana', label: 'Lorcana' }, { id: 'onepiece', label: 'OP' }, { id: 'swu', label: 'SWU' }, { id: 'fab', label: 'FaB' }].map(g => (
+          {[{ id: '', label: 'All' }, ...games].map(g => (
             <button key={g.id} onClick={() => setGameFilter(g.id)} className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${gameFilter === g.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`}>{g.label}</button>
           ))}
         </div>

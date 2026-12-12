@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, buylist, cards, catalog, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, system, tournaments
+from app.routers import auth, buylist, cards, catalog, games, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, system, tournaments
 from app.database import async_session
 from app.jobs.scheduler import scheduler_loop
 
@@ -31,6 +31,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(games.router)
 app.include_router(system.router)
 app.include_router(dashboard.router)
 app.include_router(auth.router)

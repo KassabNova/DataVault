@@ -46,12 +46,6 @@ register(SettingDef(
     group="pricing",
 ))
 register(SettingDef(
-    key="tcgcsv_sync_games", kind="str", default="riftbound",
-    label="Games synced daily from TCGCSV",
-    description="Comma-separated game ids. Replaced by the game support page (E4 task 7).",
-    group="pricing",
-))
-register(SettingDef(
     key="tcgcsv_sync_window_minutes", kind="int", default=60, min=0, max=360,
     label="TCGCSV sync window (minutes)",
     description="Downloads are spread evenly over this many minutes after 21:00 UTC.",

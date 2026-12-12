@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
+import { useGames } from '../services/games'
 
 interface CardResult {
   id: string; name: string; game_id: string; set_id: string
@@ -10,14 +11,9 @@ interface CardResult {
 
 interface Props { onClose: () => void; onAdded: () => void }
 
-const GAMES = [
-  { id: '', label: 'All' }, { id: 'mtg', label: 'MTG' }, { id: 'pokemon', label: 'Pokémon' },
-  { id: 'yugioh', label: 'Yu-Gi-Oh' }, { id: 'lorcana', label: 'Lorcana' },
-  { id: 'onepiece', label: 'One Piece' }, { id: 'swu', label: 'Star Wars' },
-  { id: 'fab', label: 'FaB' }, { id: 'riftbound', label: 'Riftbound' },
-]
 
 export function AddCardModal({ onClose, onAdded }: Props) {
+  const GAMES = [{ id: '', label: 'All' }, ...useGames()]
   const { t } = useTranslation()
   const toast = useToast()
   const [query, setQuery] = useState('')

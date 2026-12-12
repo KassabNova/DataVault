@@ -50,9 +50,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: `tcgcsv_sync` job, daily 21:00 UTC, one item per group file, 5 attempts with backoff; games from the `tcgcsv_sync_games` setting (default `riftbound`) until the game page (task 7); window from `tcgcsv_sync_window_minutes` (default 60). Delisting only runs at the end of a complete run in one process (not on retry/resume runs). Dashboard banner lists failed files with URL, HTTP status and error, with "Reintentar fallidos"; Settings page shows both jobs with "Ejecutar ahora" / "Forzar". Live check in Docker: manual run skipped with 1 request (TCGCSV still on 2026-12-11 data).
   - _R2.4–R2.6, R2.8_
 
-- [ ] 7. Game support page
+- [x] 7. Game support page
   - Enable (full download run) / disable (hide, stop syncs, keep data); admin list with counts, last sync, failures, unclassified and unmatched links, archive size; public games list returns enabled games only.
   - Tests: disabled game hidden from search, shop and POS; enabling queues a run; owner-only.
+  - Notes: Settings → Juegos table (sources, sets, cards, priced cards, sealed, last sync and data date, failed files, unclassified sealed, unmatched singles, archive size) with Activar/Desactivar. Enable starts a forced `tcgcsv_sync` for that game (or is picked up by the next run if one is running). Disabled games are hidden from `/games`, card search (all paths incl. FTS), sets/browse/sealed, shop, and the game chips in catalog, POS, add-card, scanner, intake and tournaments; inventory of a disabled game stays visible. The daily job now syncs every enabled game with a TCGCSV category, Riftbound first; the interim `tcgcsv_sync_games` setting is removed. Owner kept all 8 games enabled, so tonight's run downloads ~1,600 files over the hour; until tasks 8–9, other games get sealed products and their singles count as unmatched.
   - _R1_
 
 - [ ] 8. MTG: Scryfall ids and prices, TCGCSV secondary and sealed

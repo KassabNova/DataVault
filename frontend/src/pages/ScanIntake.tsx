@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
 import { recognizeText } from '../services/ocr'
+import { useGames } from '../services/games'
 
 interface ScanResult {
   filename: string
@@ -12,14 +13,9 @@ interface ScanResult {
   rejected?: boolean
 }
 
-const GAMES = [
-  { id: '', label: 'All' }, { id: 'mtg', label: 'MTG' }, { id: 'pokemon', label: 'Pokémon' },
-  { id: 'yugioh', label: 'YGO' }, { id: 'lorcana', label: 'Lorcana' },
-  { id: 'onepiece', label: 'OP' }, { id: 'swu', label: 'SWU' },
-  { id: 'fab', label: 'FaB' }, { id: 'riftbound', label: 'Riftbound' },
-]
 
 export default function ScanIntake() {
+  const GAMES = [{ id: '', label: 'All' }, ...useGames()]
   const toast = useToast()
   const [sessionId, setSessionId] = useState<number | null>(null)
   const [gameFilter, setGameFilter] = useState('riftbound')

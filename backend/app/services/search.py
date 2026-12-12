@@ -37,8 +37,10 @@ async def rebuild_fts_index(db: AsyncSession):
     return count
 
 
-async def search_fts(db: AsyncSession, query: str, game: str | None = None, limit: int = 20, offset: int = 0):
-    """Search cards using FTS5. Returns card_ids ranked by relevance."""
+async def search_fts(db: AsyncSession, query: str, game: str | None = None, limit: int = 20, offset: int = 0,
+                     games: set[str] | None = None):
+    """Search cards using FTS5. Returns card_ids ranked by relevance.
+    `games` limits results to those games when no single game is given."""
     # FTS5 query: prefix match with *
     fts_query = " ".join(f"{term}*" for term in query.strip().split())
 
@@ -52,13 +54,19 @@ async def search_fts(db: AsyncSession, query: str, game: str | None = None, limi
         """)
         result = await db.execute(sql, {"q": fts_query, "game": game, "limit": limit, "offset": offset})
     else:
-        sql = text("""
+        allowed = sorted(games) if games is not None else None
+        game_filter = ""
+        params = {"q": fts_query, "limit": limit, "offset": offset}
+        if allowed is not None:
+            params.update({f"g{i}": g for i, g in enumerate(allowed)})
+            game_filter = f"AND cs.game_id IN ({', '.join(f':g{i}' for i in range(len(allowed))) or 'NULL'})"
+        sql = text(f"""
             SELECT cs.card_id, cs.name, cs.game_id, rank
             FROM card_search cs
-            WHERE card_search MATCH :q
+            WHERE card_search MATCH :q {game_filter}
             ORDER BY rank
             LIMIT :limit OFFSET :offset
         """)
-        result = await db.execute(sql, {"q": fts_query, "limit": limit, "offset": offset})
+        result = await db.execute(sql, params)
 
     return [{"card_id": row[0], "name": row[1], "game_id": row[2]} for row in result.fetchall()]

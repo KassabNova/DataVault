@@ -5,6 +5,7 @@ import { finishLabel, formatMXN } from '../services/money'
 import type { EffectivePrice } from '../services/money'
 import { Price, PriceChange } from '../components/PriceChange'
 import CardImage from '../components/CardImage'
+import { useGames } from '../services/games'
 
 interface CardItem {
   id: string; name: string; game_id: string; set_id: string
@@ -22,17 +23,6 @@ interface PriceRow {
   prev_mxn_cents: Record<'low' | 'mid' | 'high' | 'market', number | null>
 }
 
-const GAMES = [
-  { id: 'riftbound', label: 'Riftbound' },
-  { id: 'mtg', label: 'MTG' },
-  { id: 'pokemon', label: 'Pokémon' },
-  { id: 'yugioh', label: 'Yu-Gi-Oh' },
-  { id: 'lorcana', label: 'Lorcana' },
-  { id: 'onepiece', label: 'One Piece' },
-  { id: 'swu', label: 'Star Wars' },
-  { id: 'fab', label: 'FaB' },
-  { id: '', label: 'All' },
-]
 const SEALED_TYPES: Record<string, string> = {
   pack: 'Sobres', box: 'Cajas / displays', case: 'Cases', bundle: 'Bundles', deck: 'Decks',
   event_kit: 'Kits de evento', other: 'Otros', unclassified: 'Sin clasificar',
@@ -248,10 +238,15 @@ function SealedGrid({ game, sets }: { game: string; sets: SetItem[] }) {
 }
 
 export default function Catalog() {
+  const enabledGames = useGames()
+  const GAMES = [...enabledGames, { id: '', label: 'All', name: 'All' }]
   const { t } = useTranslation()
   const [tab, setTab] = useState<'cards' | 'sealed'>('cards')
   const [query, setQuery] = useState('')
   const [game, setGame] = useState('riftbound')
+  useEffect(() => {
+    if (enabledGames.length && game && !enabledGames.some(g => g.id === game)) setGame(enabledGames[0].id)
+  }, [enabledGames, game])
   const [sets, setSets] = useState<SetItem[]>([])
   const [setId, setSetId] = useState('')
   const [sort, setSort] = useState<'number' | 'price' | 'name'>('price')

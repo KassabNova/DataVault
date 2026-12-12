@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.catalog.games import is_enabled
 from app.database import get_db
 from app.models.card import Card
 from app.models.catalog import CatalogProduct, CurrentPrice
@@ -35,6 +36,8 @@ async def with_prices(db: AsyncSession, cards: list[Card]) -> list[dict]:
 
 @router.get("/sets")
 async def list_sets(game: str = Query(...), db: AsyncSession = Depends(get_db)):
+    if not await is_enabled(db, game):
+        return []
     rows = (await db.execute(
         select(CardSet, func.count(Card.id))
         .outerjoin(Card, (Card.set_id == CardSet.id) & Card.delisted_at.is_(None))
@@ -56,6 +59,8 @@ async def browse_cards(
     page: int = Query(1, ge=1), per_page: int = Query(48, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
+    if not await is_enabled(db, game):
+        return []
     q = select(Card).where(Card.game_id == game, Card.delisted_at.is_(None))
     if set_id:
         q = q.where(Card.set_id == set_id)
@@ -97,6 +102,8 @@ async def list_catalog_products(
     page: int = Query(1, ge=1), per_page: int = Query(48, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
+    if not await is_enabled(db, game):
+        return []
     query = select(CatalogProduct).where(CatalogProduct.game_id == game, CatalogProduct.delisted_at.is_(None))
     if set_id:
         query = query.where(CatalogProduct.set_id == set_id)
@@ -116,6 +123,8 @@ async def list_catalog_products(
 
 @router.get("/catalog-products/types")
 async def catalog_product_types(game: str = Query(...), db: AsyncSession = Depends(get_db)):
+    if not await is_enabled(db, game):
+        return []
     kind = func.coalesce(CatalogProduct.product_type_override, CatalogProduct.product_type)
     rows = (await db.execute(select(kind, func.count()).where(
         CatalogProduct.game_id == game, CatalogProduct.delisted_at.is_(None)).group_by(kind))).all()

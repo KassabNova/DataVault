@@ -4,6 +4,7 @@ import { api } from '../services/api'
 import { playScanMatch } from '../services/sound'
 import { useToast } from '../components/Toast'
 import { recognizeText, extractCardName } from '../services/ocr'
+import { useGames } from '../services/games'
 
 interface Match {
   card_id: string; confidence: number; name: string; image_url: string | null; set_id: string; distance: number
@@ -24,11 +25,6 @@ const BATCH_MIN_CONFIDENCE = 0.95
 const BATCH_MIN_LEAD = 0.05
 const AUTO_INTERVAL_MS = 1500
 
-const GAMES = [
-  { id: '', label: 'All' }, { id: 'mtg', label: 'MTG' }, { id: 'pokemon', label: 'Pokémon' },
-  { id: 'yugioh', label: 'YGO' }, { id: 'lorcana', label: 'Lorcana' }, { id: 'onepiece', label: 'OP' },
-  { id: 'swu', label: 'SWU' }, { id: 'fab', label: 'FaB' }, { id: 'riftbound', label: 'Riftbound' },
-]
 
 function cameraErrorMessage(err: unknown, t: (k: string) => string): string {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return t('scanner.err_insecure')
@@ -40,6 +36,7 @@ function cameraErrorMessage(err: unknown, t: (k: string) => string): string {
 }
 
 export default function Scanner() {
+  const GAMES = [{ id: '', label: 'All' }, ...useGames()]
   const { t } = useTranslation()
   const toast = useToast()
   const videoRef = useRef<HTMLVideoElement>(null)

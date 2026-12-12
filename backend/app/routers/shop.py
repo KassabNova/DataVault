@@ -1,6 +1,8 @@
 """Public storefront API - no auth required for browsing."""
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
+
+from app.catalog.games import enabled_game_ids
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -20,10 +22,11 @@ async def browse_cards(
     db: AsyncSession = Depends(get_db),
 ):
     """Browse cards available for online purchase."""
+    enabled = await enabled_game_ids(db)
     query = (
         select(InventoryItem, Card.name_en, Card.image_url_small, Card.rarity, Card.set_id)
         .join(Card, InventoryItem.card_id == Card.id)
-        .where(InventoryItem.available_online == True, InventoryItem.online_quantity > 0)
+        .where(InventoryItem.available_online == True, InventoryItem.online_quantity > 0, Card.game_id.in_(enabled))
     )
     if q:
         query = query.where(Card.name_en.ilike(f"%{q}%"))
@@ -33,7 +36,7 @@ async def browse_cards(
     total = (await db.execute(
         select(func.count(InventoryItem.id))
         .join(Card, InventoryItem.card_id == Card.id)
-        .where(InventoryItem.available_online == True, InventoryItem.online_quantity > 0)
+        .where(InventoryItem.available_online == True, InventoryItem.online_quantity > 0, Card.game_id.in_(enabled))
     )).scalar() or 0
 
     rows = (await db.execute(query.offset((page - 1) * per_page).limit(per_page))).all()
@@ -60,12 +63,13 @@ async def browse_products(
     db: AsyncSession = Depends(get_db),
 ):
     """Browse sealed products available for online purchase."""
-    query = select(Product).where(Product.available_online == True, Product.online_quantity > 0)
+    enabled = await enabled_game_ids(db)
+    query = select(Product).where(Product.available_online == True, Product.online_quantity > 0, or_(Product.game_id.is_(None), Product.game_id.in_(enabled)))
     if game:
         query = query.where(Product.game_id == game)
 
     total = (await db.execute(
-        select(func.count(Product.id)).where(Product.available_online == True, Product.online_quantity > 0)
+        select(func.count(Product.id)).where(Product.available_online == True, Product.online_quantity > 0, or_(Product.game_id.is_(None), Product.game_id.in_(enabled)))
     )).scalar() or 0
 
     rows = (await db.execute(query.offset((page - 1) * per_page).limit(per_page))).scalars().all()

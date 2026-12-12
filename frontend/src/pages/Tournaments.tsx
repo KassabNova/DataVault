@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
+import { useGames } from '../services/games'
 
 interface Tournament { id: number; name: string; game_id: string; format: string | null; status: string; max_players: number | null; entry_fee: number; current_round: number }
 interface Player { id: number; name: string; wins: number; losses: number; draws: number; dropped: boolean }
 interface Pairing { p1_id: number; p1_name: string; p2_id: number | null; p2_name: string; reported?: boolean; result?: { p1_wins: number; p2_wins: number; draw: boolean } }
 
 export default function Tournaments() {
+  const games = useGames()
   const toast = useToast()
   const [tournaments, setTournaments] = useState<Tournament[]>([])
   const [selected, setSelected] = useState<any>(null)
@@ -218,14 +220,7 @@ export default function Tournaments() {
             <div className="space-y-3">
               <input placeholder="Tournament name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="border dark:border-gray-700 dark:bg-gray-900 rounded w-full px-3 py-2 text-sm" />
               <select value={form.game_id} onChange={e => setForm(f => ({ ...f, game_id: e.target.value }))} className="border dark:border-gray-700 dark:bg-gray-900 rounded w-full px-3 py-2 text-sm">
-                <option value="mtg">Magic: The Gathering</option>
-                <option value="pokemon">Pokémon</option>
-                <option value="yugioh">Yu-Gi-Oh!</option>
-                <option value="lorcana">Lorcana</option>
-                <option value="onepiece">One Piece</option>
-                <option value="swu">Star Wars</option>
-                <option value="fab">Flesh and Blood</option>
-                <option value="riftbound">Riftbound</option>
+                {games.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
               <input placeholder="Format (e.g., standard, modern)" value={form.format} onChange={e => setForm(f => ({ ...f, format: e.target.value }))} className="border dark:border-gray-700 dark:bg-gray-900 rounded w-full px-3 py-2 text-sm" />
               <div className="grid grid-cols-2 gap-2">

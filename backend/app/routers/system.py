@@ -13,8 +13,12 @@ router = APIRouter(prefix="/api/v1")
 
 
 @router.get("/games")
-async def list_games(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Game))
+async def list_games(include_disabled: bool = False, db: AsyncSession = Depends(get_db)):
+    """Games shown in the UI. Disabled games are left out unless asked for."""
+    q = select(Game).order_by(Game.name)
+    if not include_disabled:
+        q = q.where(Game.enabled.is_(True))
+    result = await db.execute(q)
     games = result.scalars().all()
     return [{"id": g.id, "name": g.name, "enabled": g.enabled} for g in games]
 

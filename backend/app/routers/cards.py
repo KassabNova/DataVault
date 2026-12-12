@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.card import Card
+from app.catalog.games import enabled_game_ids
 from app.routers.catalog import with_prices
 from app.services.search import ensure_fts_table, rebuild_fts_index, search_fts
 
@@ -19,6 +20,10 @@ async def search_cards(
     db: AsyncSession = Depends(get_db),
 ):
     offset = (page - 1) * per_page
+    enabled = await enabled_game_ids(db)
+    if game and game not in enabled:
+        return []
+    in_enabled = Card.game_id.in_(enabled)
 
     # Handle set:number syntax (e.g., "mh3:42")
     if ':' in q and not q.startswith('mtg:'):
@@ -27,7 +32,7 @@ async def search_cards(
             set_code, num = parts[0].strip(), parts[1].strip()
             results = (await db.execute(
                 select(Card).where(Card.set_id.ilike(f"%:{set_code}"), Card.collector_number == num,
-                                   Card.delisted_at.is_(None)).limit(per_page)
+                                   Card.delisted_at.is_(None), in_enabled).limit(per_page)
             )).scalars().all()
             if results:
                 return await with_prices(db, results)
@@ -35,7 +40,7 @@ async def search_cards(
     # Handle collector number pattern (e.g., "168/298")
     if '/' in q and len(q) <= 10:
         results = (await db.execute(
-            select(Card).where(Card.collector_number == q, Card.delisted_at.is_(None))
+            select(Card).where(Card.collector_number == q, Card.delisted_at.is_(None), in_enabled)
             .where(Card.game_id == game if game else True)
             .limit(per_page)
         )).scalars().all()
@@ -44,7 +49,7 @@ async def search_cards(
 
     # Try FTS5 first
     try:
-        fts_results = await search_fts(db, q, game=game, limit=per_page, offset=offset)
+        fts_results = await search_fts(db, q, game=game, limit=per_page, offset=offset, games=enabled)
         if fts_results:
             card_ids = [r["card_id"] for r in fts_results]
             cards = (await db.execute(select(Card).where(Card.id.in_(card_ids)))).scalars().all()
@@ -57,7 +62,7 @@ async def search_cards(
         pass  # FTS table may not exist yet, fall back to ILIKE
 
     # Fallback: ILIKE search (match all words independently)
-    query = select(Card).where(Card.delisted_at.is_(None))
+    query = select(Card).where(Card.delisted_at.is_(None), in_enabled)
     for word in q.split():
         if len(word) >= 2:
             query = query.where(Card.name_en.ilike(f"%{word}%"))
