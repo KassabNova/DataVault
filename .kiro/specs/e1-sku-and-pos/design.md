@@ -44,8 +44,7 @@ All money columns are integer cents (`*_cents`); rates are basis points (`*_bp`,
 | card_id, condition, language, finish | singles only; unique together (partial unique index where `card_id` not null) |
 | catalog_product_id | sealed linked to E4 |
 | tax_category_id | null = category default |
-| price_cents | the amount staff entered: pre-tax for `add`, tax-included for `included` |
-| shelf_price_cents | stored, recomputed on save: what the customer pays; indexed for display |
+| shelf_price_cents | **the stored price**: what the customer pays per unit, tax included; indexed for display |
 | cost_cents | weighted average cost, null when unknown |
 | quantity, reserved_quantity | `CHECK (reserved_quantity <= quantity AND reserved_quantity >= 0)`; untracked SKUs keep 0 |
 | tracked | bool |
@@ -56,7 +55,7 @@ All money columns are integer cents (`*_cents`); rates are basis points (`*_bp`,
 | quick_button, quick_sort | shown on the POS quick grid, in this order |
 | notes, created_at, updated_at | |
 
-Storing both `price_cents` and `shelf_price_cents` keeps D3 exact: an `add` SKU priced at $86.21 net shows $100.00; an `included` drink entered at $25.00 shows $25.00. `shelf_price_cents` is the single number every screen shows.
+Only the shelf price is stored. For `add` SKUs staff may type a pre-tax price and the UI converts it once (`shelf = round(net × 1.16)`); suggestions are computed the same way. Storing the pre-tax price instead would not work: about 14 % of shelf prices can't be produced from any whole-cent pre-tax amount (checked for every price up to $2,000), so a $100.00 label could come out as $99.99. The pre-tax amount of a sale is always derived from the shelf price per line (next section).
 
 **`sku_barcode`**: `(barcode PK, sku_id)`. A SKU can have several (UPC, EAN, old label). Lookup tries barcode, then `sku.code`.
 
@@ -88,7 +87,7 @@ All in integer cents, half-up rounding (`app/money.py`).
 - Ticket discount share: spread in proportion to `unit_shelf × qty − line_discount`, largest-remainder method, so shares add up exactly to the ticket discount.
 - Ticket: `total = Σ line total`, `tax = Σ line tax` (receipt groups tax by rate).
 
-Example: Booster box `add`, price $1,896.55 → shelf $2,200.00. Coke `included` $25.00 → net $21.55, tax $3.45. Ticket total $2,225.00, tax $306.90.
+Example: Booster box `add`, shelf $2,200.00 → net $1,896.55, tax $303.45. Coke `included` $25.00 → net $21.55, tax $3.45. Ticket total $2,225.00, tax $306.90.
 
 The same function computes the cart on the client (for display) and on the server (authoritative); the server rejects a sale whose submitted totals don't match by even one cent.
 
@@ -151,7 +150,7 @@ sequenceDiagram
 ## Migration (one Alembic revision plus a check script)
 
 1. Create the new tables and seed categories and tax categories.
-2. `inventory_item` → `sku` (category `single`, `finish = foil` if `is_foil`, price from `listed_price`, cost from `purchase_price`, both to cents). Existing listed prices are treated as **tax-included shelf prices** (that's what was charged), so `price_cents` is derived back from them for `add` SKUs. One `stock_movement` (`migration`) per SKU.
+2. `inventory_item` → `sku` (category `single`, `finish = foil` if `is_foil`, price from `listed_price`, cost from `purchase_price`, both to cents). Existing listed prices become `shelf_price_cents` as they are (tax-included, resolved 2026-12-12). One `stock_movement` (`migration`) per SKU.
 3. `product` rows with stock, sales or orders → sealed SKUs, linked to `catalog_product` by `tcg-<id>` in `product.sku` when it exists; the MTG Bloomburrow box (`MTG-BLB-BOX`) has no TCGplayer ID and becomes an unlinked sealed SKU.
 4. Sales, lines, orders, lines, trade-in lines rewritten to the new shape with an `old_id → sku_id` map; voided sales detected from the `[VOIDED]` prefix. Old sales' tax is recorded as 0 (it was never charged) and marked `legacy`.
 5. Remaining `product` rows (30,546 TCGTracking imports with no stock or references) are dropped; the pre-migration backup keeps them.
@@ -191,9 +190,9 @@ Receipt printing uses a dedicated print stylesheet (`@media print`, 80 mm width 
 | Two terminals selling the last copy | Conditional UPDATE in the inventory service; second sale fails with a clear message |
 | Shelf price law (prices must be shown with tax) | Every display uses the tax-included `shelf_price_cents` |
 
-## Open questions
+## Resolved questions (2026-12-12)
 
-1. **Shelf prices with IVA:** Mexican consumer law (LFPC Art. 7 Bis) requires showing the total price including taxes. The design keeps D3 (tax is applied on top of the market-based price) but every label and screen shows the tax-included price. OK?
-2. **Payment methods:** cash, card terminal and transfer. Also MercadoPago QR or other wallets?
-3. **Cash drawer shifts:** one drawer for the whole store, or one per staff member?
-4. **Existing listed prices:** the 6 singles and the booster box have prices that were charged as-is. Treat them as tax-included (design default) or as pre-tax?
+1. **Shelf prices with IVA:** tax is still applied on top of the market-based price (D3), and every label and screen shows the tax-included price (LFPC Art. 7 Bis).
+2. **Payment methods:** cash, card terminal, transfer. No wallets for now.
+3. **Cash drawer:** one drawer for the whole store (one open shift at a time).
+4. **Existing listed prices:** treated as tax-included shelf prices.

@@ -36,6 +36,8 @@ All money is stored and sent over the API as integer centavos (`*_cents`), never
 Each SKU category has a tax rate setting (IVA 16% by default; the store's contador sets the real rates, including 0% or IEPS where they apply).
 - TCG products and other goods: shelf price = market price × pricing rule, then tax is added.
 - Food catalog: staff enter the tax-inclusive customer price; the system derives the net amount and tax.
+- Every label and screen shows the tax-included shelf price (Mexican consumer law, LFPC Art. 7 Bis). Prices set before E1 are treated as tax-included.
+- POS payment methods: cash, card terminal, transfer (store credit and points come with E2). One cash drawer for the store.
 
 ## D4. Store credit and loyalty points
 

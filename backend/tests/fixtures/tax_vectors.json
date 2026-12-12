@@ -1,0 +1,504 @@
+{
+ "shelf_from_net": [
+  {
+   "net": 189655,
+   "rate_bp": 1600,
+   "shelf": 220000
+  },
+  {
+   "net": 8621,
+   "rate_bp": 1600,
+   "shelf": 10000
+  },
+  {
+   "net": 100,
+   "rate_bp": 1600,
+   "shelf": 116
+  },
+  {
+   "net": 0,
+   "rate_bp": 1600,
+   "shelf": 0
+  },
+  {
+   "net": 1000,
+   "rate_bp": 0,
+   "shelf": 1000
+  },
+  {
+   "net": 4,
+   "rate_bp": 1600,
+   "shelf": 5
+  },
+  {
+   "net": 12345,
+   "rate_bp": 800,
+   "shelf": 13333
+  }
+ ],
+ "split_tax": [
+  {
+   "total": 220000,
+   "rate_bp": 1600,
+   "net": 189655,
+   "tax": 30345
+  },
+  {
+   "total": 2500,
+   "rate_bp": 1600,
+   "net": 2155,
+   "tax": 345
+  },
+  {
+   "total": 10000,
+   "rate_bp": 1600,
+   "net": 8621,
+   "tax": 1379
+  },
+  {
+   "total": 1,
+   "rate_bp": 1600,
+   "net": 1,
+   "tax": 0
+  },
+  {
+   "total": 0,
+   "rate_bp": 1600,
+   "net": 0,
+   "tax": 0
+  },
+  {
+   "total": 999,
+   "rate_bp": 0,
+   "net": 999,
+   "tax": 0
+  },
+  {
+   "total": 4,
+   "rate_bp": 1600,
+   "net": 3,
+   "tax": 1
+  },
+  {
+   "total": 12345,
+   "rate_bp": 800,
+   "net": 11431,
+   "tax": 914
+  }
+ ],
+ "spread": [
+  {
+   "amount": 100,
+   "weights": [
+    1,
+    1,
+    1
+   ],
+   "shares": [
+    34,
+    33,
+    33
+   ]
+  },
+  {
+   "amount": 1000,
+   "weights": [
+    220000,
+    2500
+   ],
+   "shares": [
+    989,
+    11
+   ]
+  },
+  {
+   "amount": 7,
+   "weights": [
+    3,
+    3,
+    1
+   ],
+   "shares": [
+    3,
+    3,
+    1
+   ]
+  },
+  {
+   "amount": 0,
+   "weights": [
+    5,
+    5
+   ],
+   "shares": [
+    0,
+    0
+   ]
+  },
+  {
+   "amount": 10,
+   "weights": [
+    0,
+    10
+   ],
+   "shares": [
+    0,
+    10
+   ]
+  },
+  {
+   "amount": 5,
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "shares": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "amount": 3,
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "shares": [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "tickets": [
+  {
+   "name": "box and coke (design example)",
+   "lines": [
+    {
+     "unit_shelf_cents": 220000,
+     "quantity": 1,
+     "rate_bp": 1600
+    },
+    {
+     "unit_shelf_cents": 2500,
+     "quantity": 1,
+     "rate_bp": 1600
+    }
+   ],
+   "ticket_discount_cents": 0,
+   "expected": {
+    "lines": [
+     {
+      "gross_cents": 220000,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 0,
+      "total_cents": 220000,
+      "net_cents": 189655,
+      "tax_cents": 30345,
+      "rate_bp": 1600
+     },
+     {
+      "gross_cents": 2500,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 0,
+      "total_cents": 2500,
+      "net_cents": 2155,
+      "tax_cents": 345,
+      "rate_bp": 1600
+     }
+    ],
+    "subtotal_cents": 222500,
+    "discount_cents": 0,
+    "net_cents": 191810,
+    "tax_cents": 30690,
+    "total_cents": 222500,
+    "tax_by_rate": {
+     "1600": {
+      "net": 191810,
+      "tax": 30690,
+      "total": 222500
+     }
+    }
+   }
+  },
+  {
+   "name": "mixed with line and ticket discount",
+   "lines": [
+    {
+     "unit_shelf_cents": 220000,
+     "quantity": 1,
+     "rate_bp": 1600
+    },
+    {
+     "unit_shelf_cents": 2500,
+     "quantity": 1,
+     "rate_bp": 1600
+    },
+    {
+     "unit_shelf_cents": 4500,
+     "quantity": 3,
+     "rate_bp": 1600,
+     "line_discount_cents": 500
+    },
+    {
+     "unit_shelf_cents": 1999,
+     "quantity": 2,
+     "rate_bp": 0
+    }
+   ],
+   "ticket_discount_cents": 10000,
+   "expected": {
+    "lines": [
+     {
+      "gross_cents": 220000,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 9186,
+      "total_cents": 210814,
+      "net_cents": 181736,
+      "tax_cents": 29078,
+      "rate_bp": 1600
+     },
+     {
+      "gross_cents": 2500,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 104,
+      "total_cents": 2396,
+      "net_cents": 2066,
+      "tax_cents": 330,
+      "rate_bp": 1600
+     },
+     {
+      "gross_cents": 13500,
+      "line_discount_cents": 500,
+      "ticket_discount_cents": 543,
+      "total_cents": 12457,
+      "net_cents": 10739,
+      "tax_cents": 1718,
+      "rate_bp": 1600
+     },
+     {
+      "gross_cents": 3998,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 167,
+      "total_cents": 3831,
+      "net_cents": 3831,
+      "tax_cents": 0,
+      "rate_bp": 0
+     }
+    ],
+    "subtotal_cents": 239998,
+    "discount_cents": 10500,
+    "net_cents": 198372,
+    "tax_cents": 31126,
+    "total_cents": 229498,
+    "tax_by_rate": {
+     "0": {
+      "net": 3831,
+      "tax": 0,
+      "total": 3831
+     },
+     "1600": {
+      "net": 194541,
+      "tax": 31126,
+      "total": 225667
+     }
+    }
+   }
+  },
+  {
+   "name": "whole ticket free",
+   "lines": [
+    {
+     "unit_shelf_cents": 2500,
+     "quantity": 1,
+     "rate_bp": 1600
+    },
+    {
+     "unit_shelf_cents": 1999,
+     "quantity": 2,
+     "rate_bp": 0
+    }
+   ],
+   "ticket_discount_cents": 6498,
+   "expected": {
+    "lines": [
+     {
+      "gross_cents": 2500,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 2500,
+      "total_cents": 0,
+      "net_cents": 0,
+      "tax_cents": 0,
+      "rate_bp": 1600
+     },
+     {
+      "gross_cents": 3998,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 3998,
+      "total_cents": 0,
+      "net_cents": 0,
+      "tax_cents": 0,
+      "rate_bp": 0
+     }
+    ],
+    "subtotal_cents": 6498,
+    "discount_cents": 6498,
+    "net_cents": 0,
+    "tax_cents": 0,
+    "total_cents": 0,
+    "tax_by_rate": {
+     "0": {
+      "net": 0,
+      "tax": 0,
+      "total": 0
+     },
+     "1600": {
+      "net": 0,
+      "tax": 0,
+      "total": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "one cent line",
+   "lines": [
+    {
+     "unit_shelf_cents": 1,
+     "quantity": 1,
+     "rate_bp": 1600
+    }
+   ],
+   "ticket_discount_cents": 0,
+   "expected": {
+    "lines": [
+     {
+      "gross_cents": 1,
+      "line_discount_cents": 0,
+      "ticket_discount_cents": 0,
+      "total_cents": 1,
+      "net_cents": 1,
+      "tax_cents": 0,
+      "rate_bp": 1600
+     }
+    ],
+    "subtotal_cents": 1,
+    "discount_cents": 0,
+    "net_cents": 1,
+    "tax_cents": 0,
+    "total_cents": 1,
+    "tax_by_rate": {
+     "1600": {
+      "net": 1,
+      "tax": 0,
+      "total": 1
+     }
+    }
+   }
+  }
+ ],
+ "suggested": [
+  {
+   "market_usd_cents": 1499,
+   "usd_to_mxn": "17.50",
+   "sell_multiplier": "1.15",
+   "rate_bp": 1600,
+   "rounding": "up_5",
+   "floor_cents": 500,
+   "expected": {
+    "shelf_cents": 35000,
+    "net_cents": 30172,
+    "market_mxn_cents": 26233
+   }
+  },
+  {
+   "market_usd_cents": 5,
+   "usd_to_mxn": "17.50",
+   "sell_multiplier": "1.15",
+   "rate_bp": 1600,
+   "rounding": "up_5",
+   "floor_cents": 500,
+   "expected": {
+    "shelf_cents": 500,
+    "net_cents": 431,
+    "market_mxn_cents": 88
+   }
+  },
+  {
+   "market_usd_cents": 273920,
+   "usd_to_mxn": "17.50",
+   "sell_multiplier": "1.10",
+   "rate_bp": 1600,
+   "rounding": "nearest_10",
+   "floor_cents": 500,
+   "expected": {
+    "shelf_cents": 6117000,
+    "net_cents": 5273276,
+    "market_mxn_cents": 4793600
+   }
+  },
+  {
+   "market_usd_cents": 1000,
+   "usd_to_mxn": "18.25",
+   "sell_multiplier": "1.00",
+   "rate_bp": 1600,
+   "rounding": "none",
+   "floor_cents": 0,
+   "expected": {
+    "shelf_cents": 21170,
+    "net_cents": 18250,
+    "market_mxn_cents": 18250
+   }
+  }
+ ],
+ "errors": [
+  {
+   "lines": [
+    {
+     "unit_shelf_cents": 100,
+     "quantity": 1,
+     "rate_bp": 1600,
+     "line_discount_cents": 101
+    }
+   ],
+   "ticket_discount_cents": 0
+  },
+  {
+   "lines": [
+    {
+     "unit_shelf_cents": 100,
+     "quantity": 1,
+     "rate_bp": 1600
+    }
+   ],
+   "ticket_discount_cents": 101
+  },
+  {
+   "lines": [
+    {
+     "unit_shelf_cents": 100,
+     "quantity": 0,
+     "rate_bp": 1600
+    }
+   ],
+   "ticket_discount_cents": 0
+  }
+ ]
+}
