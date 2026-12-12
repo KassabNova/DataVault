@@ -38,7 +38,7 @@ For each player (byes excluded from opponent lists):
 - `mwp = max(mp / (3·rounds_played), 1/3)`; `gwp = max(games_won_points / (3·games_played), 1/3)` where a game win = 3, game draw = 1.
 - `omw = mean(mwp of each opponent)`, `ogw = mean(gwp of each opponent)`; no opponents → 0.
 - Percentages kept as `Fraction` to avoid float ties; displayed to 2 decimals.
-- Profile `mtr` (default for every game): sort by (mp, omw, gwp, ogw) descending, then by player id for a stable order. A second profile `pokemon` (mp, omw with 25 % floor, oomw) is defined for Pokémon so it can be selected per game; per-game defaults are settings.
+- Profile `mtr` (default for every game, owner decision): sort by (mp, omw, gwp, ogw) descending, then by player id for a stable order. A second profile `pokemon` (mp, omw with 25 % floor, oomw) exists but is opt-in per event.
 
 Matches against dropped players still count; matches in top cut don't affect Swiss standings.
 
@@ -128,9 +128,12 @@ For each old round, parse `pairings` JSON into `tournament_match` rows (`p1_wins
 | Integration | Full event: create → sign-ups with waitlist → check-in → charge through POS → 4 Swiss rounds → top 8 → complete → attendance points and prize credit in the ledger; void entry sale marks unpaid; late registration; drop; result edit locked after next pairing; recurring generation; public routes don't expose customer emails |
 | Migration | Old 4 events: match counts, player records |
 
+## Resolved questions (2026-12-12)
+
+1. **Tiebreakers:** MTR order for every game (the `pokemon` profile stays available but isn't the default).
+2. **Guests:** allowed; they earn no points or credit.
+3. **Prizes:** store credit by default for placings; product prizes stay available as text.
+
 ## Open questions
 
-1. **Tiebreakers per game:** MTR order (match points, OMW%, GW%, OGW%) for every game, with a Pokémon profile available. Do Riftbound or other games you run use a different official order?
-2. **Guests:** allow guest players without an account (no points or credit), or require every player to be a customer?
-3. **Prizes:** default to store credit for placings, or do you mostly give packs (product prizes recorded as text)?
-4. **Recurring events:** which weekly events do you run (game, day, time, fee), so they can be seeded?
+1. **Recurring events:** which weekly events to seed (game, day, time, fee)? Until answered, none are seeded.

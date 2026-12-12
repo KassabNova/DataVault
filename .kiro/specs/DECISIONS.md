@@ -20,7 +20,7 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 | E3 | Event calendar, registration, Swiss pairings with tiebreakers, top cut, fees through the POS, store screen, prize credit and attendance points | E1, E2 |
 | E4 | Pricing and catalog sync: Scryfall for MTG singles, TCGCSV for sealed and other games, TCGCSV as Riftbound catalog, game enable page (Riftbound first) | E0; E1 for repricing |
 | E5 | Card recognition, scanner intake, drawers and chaos stacks, binder tiers | E0, E7 (recognition); E1, E4 (intake, stacks, tiers) |
-| E6 | Remaining staff UI and operations (orders, buylist, settings, backups) | E1 |
+| E6 | Orders page, buylist/trade-ins, CSV import, stock count, nightly backups, auto-start, system page | E0 (backups, auto-start), E1, E2 |
 | E7 | Image mirror | E0, E4 |
 
 ## D1. One SKU table
@@ -75,6 +75,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 
 - Every account has a password. Customers register themselves, or staff create the account and the customer receives a one-time set-password link by email. Google sign-in is added later through a separate login-method table.
 - Staff accounts have roles: owner, employee.
+- (E3) Tournaments use MTR tiebreakers for every game; guest players allowed (no points or credit); placings paid in store credit by default.
 - Email goes through an abstract sender; production uses Brevo's free tier via SMTP relay, swappable by configuration.
 - The in-store kiosk uses public routes (card search, price lookup) and needs no login.
 - Deployment for the MVP: local server with Cloudflare Tunnel on a public domain, plus a hosted static frontend. Only public routes (shop, customer login) are reachable from outside; staff routes are not. The POS must keep working when the internet is down.
