@@ -1,10 +1,12 @@
 import { useState, useRef } from 'react'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
+import { recognizeText } from '../services/ocr'
 
 interface ScanResult {
   filename: string
   matches: { card_id: string; name: string; confidence: number; image_url: string | null }[]
+  debug?: { method?: string; closest_match?: string; closest_distance?: number; top_distance?: number; size_bytes?: number; ocr_text?: string }
   timestamp: string
   confirmed?: boolean
   rejected?: boolean
@@ -40,9 +42,128 @@ export default function ScanIntake() {
 
     socket.onopen = () => { setConnected(true); toast('Scanner connected', 'info') }
     socket.onclose = () => { setConnected(false) }
-    socket.onmessage = (event) => {
+    socket.onmessage = async (event) => {
       const data = JSON.parse(event.data)
       if (data.type === 'scan_result') {
+        if (data.debug?.cropped_b64) {
+          try {
+            const blob = await fetch(`data:image/jpeg;base64,${data.debug.cropped_b64}`).then(r => r.blob())
+            const ocrText = await recognizeText(blob)
+            const lines = ocrText.split('\n').map((l: string) => l.trim()).filter((l: string) => l.length >= 3)
+
+            data.debug.ocr_text = lines
+              .filter((l: string) => {
+                // Only show lines that look like real text (not gibberish)
+                const alphaRatio = (l.match(/[a-zA-Z]/g) || []).length / l.length
+                return alphaRatio > 0.5 && l.length >= 3
+              })
+              .slice(0, 5).join(' | ') || '(no readable text)'
+
+            // Strategy 0: Look for collector number patterns
+            // Riftbound: "OGN * 168/298" or "168/298"
+            // MTG: "C0267" or "0271" with set code "EOE"
+            const collectorMatch = ocrText.match(/(\d{1,3})\s*\/\s*(\d{2,3})/);
+            const setCodeMatch = ocrText.match(/([A-Z]{3})\s*[\*\-·]\s*(\d{1,3})/);
+            const mtgCollector = ocrText.match(/[CO]?(\d{3,4})\b/);
+            const mtgSetCode = ocrText.match(/([A-Z]{3})\s*\+\s*EN/);
+
+            if (collectorMatch || setCodeMatch || (mtgCollector && mtgSetCode)) {
+              let searchQ = ''
+              if (collectorMatch) {
+                // Riftbound style: 168/298
+                searchQ = `${collectorMatch[1]}/${collectorMatch[2]}`
+              } else if (setCodeMatch) {
+                // OGN-168 style
+                searchQ = `${setCodeMatch[1]}-${setCodeMatch[2]}`
+              } else if (mtgCollector && mtgSetCode) {
+                // MTG style: set EOE, number 0267 → search as "267" in that set
+                const num = mtgCollector[1].replace(/^0+/, '')  // strip leading zeros
+                searchQ = num
+              }
+
+              if (searchQ) {
+                const params: Record<string, string> = { q: searchQ, per_page: '5' }
+                if (gameFilter) params.game = gameFilter
+
+                // For collector number with slash
+                if (collectorMatch) {
+                  const fullNum = `${collectorMatch[1]}/${collectorMatch[2]}`
+                  const resp2 = await api.get('/cards/search', { params: { ...params, q: fullNum } })
+                  if (resp2.data.length === 1) {
+                    data.matches = [{ card_id: resp2.data[0].id, name: resp2.data[0].name, image_url: resp2.data[0].image_url, confidence: 0.98, distance: 0 }]
+                    data.debug.method = 'collector_number'
+                  }
+                }
+
+                // For MTG: search by collector number in the detected set
+                if (data.matches.length === 0 && mtgSetCode) {
+                  const setCode = mtgSetCode[1].toLowerCase()
+                  const num = (mtgCollector?.[1] || '').replace(/^0+/, '')
+                  // Try to find card by set + number
+                  const resp = await api.get('/cards/search', { params: { q: `${setCode}:${num}`, per_page: '3', game: gameFilter || '' } })
+                  if (resp.data.length >= 1) {
+                    data.matches = [{ card_id: resp.data[0].id, name: resp.data[0].name, image_url: resp.data[0].image_url, confidence: 0.98, distance: 0 }]
+                    data.debug.method = 'collector_number'
+                  }
+                }
+
+                if (data.matches.length === 0) {
+                  const resp = await api.get('/cards/search', { params })
+                  if (resp.data.length === 1) {
+                    data.matches = [{ card_id: resp.data[0].id, name: resp.data[0].name, image_url: resp.data[0].image_url, confidence: 0.95, distance: 0 }]
+                    data.debug.method = 'collector_number'
+                  }
+                }
+              }
+            }
+
+            // Strategy: Search for known card names WITHIN the OCR text
+            // This is the reverse approach — instead of searching DB with OCR text,
+            // we check if any card name appears in the OCR output
+            const params: Record<string, string> = { per_page: '5' }
+            if (gameFilter) params.game = gameFilter
+
+            // Try each line as a direct search — but ONLY accept if the DB result name
+            // appears as a standalone phrase in the OCR text (not as part of rules text)
+            for (const line of lines.slice(0, 10)) {
+              if (data.matches.length > 0) break
+              if (line.length < 3 || line.length > 35) continue
+
+              // Skip obvious rules text
+              const wordCount = line.split(' ').length
+              if (wordCount > 5) continue
+
+              const resp = await api.get('/cards/search', { params: { ...params, q: line } })
+              for (const card of resp.data) {
+                // Strict: card name must exactly match an OCR line (not substring)
+                const cardNameLower = card.name.toLowerCase()
+                const exactMatch = lines.some((l: string) => l.toLowerCase() === cardNameLower)
+                if (exactMatch) {
+                  data.matches = [{ card_id: card.id, name: card.name, image_url: card.image_url, confidence: 0.95, distance: 0 }]
+                  data.debug.method = 'ocr_name_match'
+                  break
+                }
+              }
+            }
+
+            // Fallback: show candidates but at LOW confidence (user must confirm)
+            if (data.matches.length === 0 && lines.length > 0) {
+              // Try the shortest lines first (more likely to be card names)
+              const shortLines = [...lines].filter(l => l.length >= 3 && l.length <= 25 && l.split(' ').length <= 3).slice(0, 3)
+              for (const line of shortLines) {
+                if (data.matches.length > 0) break
+                const resp = await api.get('/cards/search', { params: { ...params, q: line } })
+                if (resp.data.length > 0) {
+                  data.matches = resp.data.slice(0, 3).map((c: any) => ({ card_id: c.id, name: c.name, image_url: c.image_url, confidence: 0.5, distance: 0 }))
+                  data.debug.method = 'ocr_candidates'
+                }
+              }
+            }
+
+            if (data.matches.length === 0) data.debug.method = 'no_match'
+          } catch (e) { console.error('OCR failed:', e); data.debug.method = 'ocr_error' }
+          delete data.debug.cropped_b64
+        }
         setResults(prev => [data, ...prev])
       }
     }
@@ -53,6 +174,8 @@ export default function ScanIntake() {
     if (ws.current) { ws.current.send(JSON.stringify({ action: 'end' })); ws.current.close() }
     if (sessionId) await api.post(`/scan-intake/sessions/${sessionId}/end`)
     setConnected(false)
+    setSessionId(null)
+    setResults([])
     toast('Session ended')
   }
 
@@ -74,6 +197,7 @@ export default function ScanIntake() {
     })
     toast(`✓ ${data.cards_added} cards added to inventory`)
     setSessionId(null)
+    setResults([])
   }
 
   const toggleReject = (idx: number) => {
@@ -145,6 +269,13 @@ export default function ScanIntake() {
                     </div>
                     <div className="text-[10px] text-gray-400">
                       {r.filename} · {r.matches[0] ? `${(r.matches[0].confidence * 100).toFixed(0)}%` : ''}
+                      {r.debug?.method && <span className="text-blue-500">via {r.debug.method}</span>}
+                      {r.debug?.ocr_text && <span className="ml-1 text-gray-300 truncate block max-w-xs">OCR: "{r.debug.ocr_text}"</span>}
+                      {r.debug && !r.matches.length && (
+                        <span className="ml-1 text-amber-500">
+                          closest: {r.debug.closest_match} (dist: {r.debug.closest_distance}) · {r.debug.size_bytes ? `${Math.round(r.debug.size_bytes/1024)}KB` : ''}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <button onClick={() => toggleReject(idx)} className={`text-xs px-2 py-1 rounded ${r.rejected ? 'bg-gray-200 dark:bg-gray-700' : 'text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'}`}>

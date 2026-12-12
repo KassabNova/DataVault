@@ -30,6 +30,16 @@ async def search_cards(
             if results:
                 return [_card_to_dict(c) for c in results]
 
+    # Handle collector number pattern (e.g., "168/298")
+    if '/' in q and len(q) <= 10:
+        results = (await db.execute(
+            select(Card).where(Card.collector_number == q)
+            .where(Card.game_id == game if game else True)
+            .limit(per_page)
+        )).scalars().all()
+        if results:
+            return [_card_to_dict(c) for c in results]
+
     # Try FTS5 first
     try:
         fts_results = await search_fts(db, q, game=game, limit=per_page, offset=offset)

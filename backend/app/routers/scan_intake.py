@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import async_session, get_db
 from app.models.scan import ScanSession
 from app.services.scanner import compute_phash, compute_phash16, find_matches
+from app.services.preprocess import preprocess_scan
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/scan-intake", tags=["scan-intake"])
@@ -137,19 +138,23 @@ async def scan_intake_ws(websocket: WebSocket, session_id: int):
                 try:
                     image_bytes = f.read_bytes()
 
-                    # First try OCR (extract text and search)
+                    # Preprocess: detect card region and crop from full-page scan
+                    cropped_bytes, crop_debug = preprocess_scan(image_bytes, game_id=game_id)
+                    debug_info = {"filename": f.name, "size_bytes": len(image_bytes), "cropped_size": len(cropped_bytes), **crop_debug}
+
                     matches = []
 
-                    # Try pHash match
-                    phash_matches = await find_matches(image_bytes, threshold=18, game_id=game_id)
-                    if phash_matches:
-                        matches = phash_matches
+                    # Send cropped image to client for OCR
+                    import base64
+                    debug_info["method"] = "ocr_pending"
+                    debug_info["cropped_b64"] = base64.b64encode(cropped_bytes).decode()
 
                     # Build result
                     result = {
                         "type": "scan_result",
                         "filename": f.name,
-                        "matches": matches[:5],
+                        "matches": matches,
+                        "debug": debug_info,
                         "timestamp": datetime.utcnow().isoformat(),
                     }
 
