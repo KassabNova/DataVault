@@ -27,12 +27,11 @@ pip install -r requirements-dev.txt   # app + test dependencies
 
 ```bash
 cd backend
-cp data/store.db data/store-backup-$(date +%Y%m%d).db   # if you already have a database
-alembic upgrade head
+alembic upgrade head   # backs up data/store.db to data/backups/ first when there are migrations to apply
 python -m seed
 ```
 
-`alembic upgrade head` creates or updates `backend/data/store.db`. `seed` adds the game list and skips if it already exists.
+`alembic upgrade head` creates or updates `backend/data/store.db`. Before an upgrade with pending migrations, or any downgrade, it saves a copy to `backend/data/backups/` (newest 10 kept). `seed` adds the game list and skips if it already exists.
 
 ### Frontend
 
@@ -56,10 +55,7 @@ Scanner files go in `./scans/` folder on your host (mounted into the container).
 
 To stop: `docker compose down`
 
-To back up your database:
-```bash
-docker compose cp backend:/app/data/store.db ./backup-store.db
-```
+To back up your database, see [Backup](#backup).
 
 ### Development (two terminals)
 
@@ -177,7 +173,22 @@ Environment variables (prefix `TCG_`):
 
 ## Backup
 
-The entire database is a single file:
+The database runs in WAL mode, so recent writes may still be in `store.db-wal`. Don't copy `store.db` with `cp`; use the backup script, which is safe while the app is running:
 ```bash
-cp backend/data/store.db backup/store-$(date +%Y%m%d).db
+cd backend
+python -m scripts.backup_db                  # writes data/backups/store-manual-<timestamp>.db
 ```
+
+From the Docker stack:
+```bash
+docker compose exec backend python -m scripts.backup_db
+docker compose cp backend:/app/data/backups ./backups
+```
+
+## Database checks
+
+```bash
+cd backend
+python -m scripts.report_orphans   # rows whose foreign keys point at missing records
+```
+Foreign key enforcement stays off until this report is clean.

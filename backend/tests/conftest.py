@@ -52,6 +52,10 @@ def _template_db():
 async def _fresh_db(_template_db):
     """Give each test a clean copy of the migrated schema."""
     await engine.dispose()
+    # The app opens the DB in WAL mode; drop leftover -wal/-shm files so they
+    # aren't replayed onto the fresh copy.
+    for suffix in ("-wal", "-shm"):
+        Path(f"{_DB_PATH}{suffix}").unlink(missing_ok=True)
     shutil.copyfile(_TEMPLATE_PATH, _DB_PATH)
     yield
     await engine.dispose()

@@ -7,12 +7,31 @@ try:
 except ImportError:
     pass
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
 
 engine = create_async_engine(settings.database_url, echo=False)
+
+# WAL lets background jobs write while API requests read; busy_timeout makes a
+# writer wait for a lock instead of failing with "database is locked".
+# foreign_keys stays off until existing orphan rows are cleaned up
+# (see scripts/report_orphans.py).
+SQLITE_PRAGMAS = (
+    "PRAGMA journal_mode=WAL",
+    "PRAGMA busy_timeout=5000",
+    "PRAGMA synchronous=NORMAL",
+)
+
+if engine.dialect.name == "sqlite":
+    @event.listens_for(engine.sync_engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, _record):
+        cursor = dbapi_connection.cursor()
+        for pragma in SQLITE_PRAGMAS:
+            cursor.execute(pragma)
+        cursor.close()
 async_session = async_sessionmaker(engine, expire_on_commit=False)
 
 

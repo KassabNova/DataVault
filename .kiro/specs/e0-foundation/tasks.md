@@ -9,11 +9,12 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Notes: per-test isolation copies a migrated template DB; `TCG_DATABASE_URL` is set before importing `app`, so tests never touch `data/store.db`. Verified on a clean checkout with a fresh venv from `requirements-dev.txt` (4 passed). FTS5 isn't created by migrations (the app creates it at runtime), so search tests will need a fixture that creates it.
   - _R9.1, R9.3_
 
-- [ ] 2. Database reliability
+- [x] 2. Database reliability
   - Connection pragmas (WAL, busy timeout) via an SQLAlchemy connect event.
   - Backup before migrations in `alembic/env.py` (SQLite online backup API to `data/backups/`).
   - `scripts/report_orphans.py` listing rows that break foreign keys. Turning on `foreign_keys=ON` waits until the report is clean (owner decision).
   - Tests: pragmas applied; backup file created on upgrade.
+  - Notes: pragmas are WAL, busy_timeout 5000, synchronous NORMAL. Backup runs on upgrade only when migrations are pending, and always on downgrade; newest 10 kept. `scripts/backup_db.py` replaces `cp` (unsafe with WAL). Orphan report on the real DB: 595 rows. 3 `inventory_item` and 592 `price_record` rows use old Riftbound IDs (`riftbound:ogn:160`) after the adapter switched to `riftbound:origins:160/298`. Needs a remap migration before `foreign_keys=ON`.
   - _R11_
 
 - [ ] 3. Settings store

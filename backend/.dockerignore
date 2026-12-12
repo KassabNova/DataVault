@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
-data/store.db
-data/scryfall_bulk.json
+data/
+scripts/__pycache__/
+tests/
