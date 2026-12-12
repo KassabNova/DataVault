@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.card import Card
+from app.routers.catalog import with_prices
 from app.services.search import ensure_fts_table, rebuild_fts_index, search_fts
 
 router = APIRouter(prefix="/api/v1/cards", tags=["cards"])
@@ -25,20 +26,21 @@ async def search_cards(
         if len(parts) == 2:
             set_code, num = parts[0].strip(), parts[1].strip()
             results = (await db.execute(
-                select(Card).where(Card.set_id.ilike(f"%:{set_code}"), Card.collector_number == num).limit(per_page)
+                select(Card).where(Card.set_id.ilike(f"%:{set_code}"), Card.collector_number == num,
+                                   Card.delisted_at.is_(None)).limit(per_page)
             )).scalars().all()
             if results:
-                return [_card_to_dict(c) for c in results]
+                return await with_prices(db, results)
 
     # Handle collector number pattern (e.g., "168/298")
     if '/' in q and len(q) <= 10:
         results = (await db.execute(
-            select(Card).where(Card.collector_number == q)
+            select(Card).where(Card.collector_number == q, Card.delisted_at.is_(None))
             .where(Card.game_id == game if game else True)
             .limit(per_page)
         )).scalars().all()
         if results:
-            return [_card_to_dict(c) for c in results]
+            return await with_prices(db, results)
 
     # Try FTS5 first
     try:
@@ -48,22 +50,21 @@ async def search_cards(
             cards = (await db.execute(select(Card).where(Card.id.in_(card_ids)))).scalars().all()
             cards_map = {c.id: c for c in cards}
             # Preserve FTS ranking order
-            return [
-                _card_to_dict(cards_map[r["card_id"]])
-                for r in fts_results if r["card_id"] in cards_map
-            ]
+            ordered = [cards_map[r["card_id"]] for r in fts_results
+                       if r["card_id"] in cards_map and cards_map[r["card_id"]].delisted_at is None]
+            return await with_prices(db, ordered)
     except Exception:
         pass  # FTS table may not exist yet, fall back to ILIKE
 
     # Fallback: ILIKE search (match all words independently)
-    query = select(Card)
+    query = select(Card).where(Card.delisted_at.is_(None))
     for word in q.split():
         if len(word) >= 2:
             query = query.where(Card.name_en.ilike(f"%{word}%"))
     if game:
         query = query.where(Card.game_id == game)
     results = (await db.execute(query.order_by(Card.name_en).offset(offset).limit(per_page))).scalars().all()
-    return [_card_to_dict(c) for c in results]
+    return await with_prices(db, results)
 
 
 @router.post("/search/rebuild-index")
@@ -83,15 +84,3 @@ async def import_csv(file: UploadFile = File(...)):
     count = await adapter.import_csv(content)
     return {"imported": count}
 
-
-def _card_to_dict(c: Card) -> dict:
-    return {
-        "id": c.id,
-        "name": c.name_en,
-        "game_id": c.game_id,
-        "set_id": c.set_id,
-        "rarity": c.rarity,
-        "collector_number": c.collector_number,
-        "image_url": c.image_url_small,
-        "card_type": c.card_type,
-    }

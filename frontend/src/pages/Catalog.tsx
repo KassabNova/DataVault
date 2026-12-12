@@ -1,14 +1,28 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
+import { finishLabel, formatMXN } from '../services/money'
+import type { EffectivePrice } from '../services/money'
+import { Price, PriceChange } from '../components/PriceChange'
 
 interface CardItem {
   id: string; name: string; game_id: string; set_id: string
   rarity: string | null; collector_number: string; image_url: string | null; card_type: string | null
+  prices: EffectivePrice[]
+}
+interface SetItem { id: string; name: string; abbreviation: string | null; published_on: string | null; cards: number; sealed: number }
+interface SealedItem {
+  id: string; tcgplayer_id: number; name: string; set_id: string | null; product_type: string
+  upc: string | null; image_url: string | null; price: EffectivePrice | null
+}
+interface PriceRow {
+  finish: string; label: string | null; source: string; stale: boolean; data_date: string | null
+  mxn_cents: Record<'low' | 'mid' | 'high' | 'market', number | null>
+  prev_mxn_cents: Record<'low' | 'mid' | 'high' | 'market', number | null>
 }
 
 const GAMES = [
-  { id: '', label: 'All' },
+  { id: 'riftbound', label: 'Riftbound' },
   { id: 'mtg', label: 'MTG' },
   { id: 'pokemon', label: 'Pokémon' },
   { id: 'yugioh', label: 'Yu-Gi-Oh' },
@@ -16,21 +30,189 @@ const GAMES = [
   { id: 'onepiece', label: 'One Piece' },
   { id: 'swu', label: 'Star Wars' },
   { id: 'fab', label: 'FaB' },
-  { id: 'riftbound', label: 'Riftbound' },
+  { id: '', label: 'All' },
 ]
+const SEALED_TYPES: Record<string, string> = {
+  pack: 'Sobres', box: 'Cajas / displays', case: 'Cases', bundle: 'Bundles', deck: 'Decks',
+  event_kit: 'Kits de evento', other: 'Otros', unclassified: 'Sin clasificar',
+}
+const PER_PAGE = 48
+
+function pctChange(now: number | null, prev: number | null) {
+  if (!now || !prev) return null
+  return ((now - prev) * 100) / prev
+}
+
+function TilePrice({ prices }: { prices: EffectivePrice[] }) {
+  if (!prices.length) return null
+  const normal = prices.find(p => p.finish === 'normal')
+  const foil = prices.find(p => p.finish === 'foil')
+  return (
+    <div className="flex justify-between gap-1 text-[10px] px-1 py-0.5 bg-white/90 dark:bg-gray-900/90">
+      {normal ? <span className="font-medium">{formatMXN(normal.mxn_cents, { round: true })}</span> : <span />}
+      {foil && <span className="text-amber-600">✦ {formatMXN(foil.mxn_cents, { round: true })}</span>}
+    </div>
+  )
+}
+
+function CardDetail({ card, onClose }: { card: CardItem; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [rows, setRows] = useState<PriceRow[] | null>(null)
+  const [rate, setRate] = useState<string>('')
+  const [store, setStore] = useState<any>(null)
+
+  useEffect(() => {
+    api.get(`/cards/${card.id}/prices`).then(r => { setRows(r.data.rows); setRate(r.data.usd_to_mxn) }).catch(() => setRows([]))
+    api.get('/prices/lookup', { params: { card_id: card.id } }).then(r => setStore(r.data.store)).catch(() => setStore({}))
+  }, [card.id])
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex gap-4 flex-col sm:flex-row">
+          {card.image_url && <img src={card.image_url.replace('_200w.', '_400w.')} alt={card.name} className="w-48 rounded self-start" />}
+          <div className="flex-1 min-w-0">
+            <h2 className="text-lg font-bold">{card.name}</h2>
+            <p className="text-sm text-gray-500">{card.set_id} · #{card.collector_number}</p>
+            <p className="text-sm text-gray-500 mb-3">{card.rarity} · {card.card_type}</p>
+
+            <h3 className="text-xs font-semibold text-gray-500 uppercase mb-1">TCGplayer (MXN)</h3>
+            {rows === null && <div className="h-16 bg-gray-100 dark:bg-gray-700 rounded animate-pulse" />}
+            {rows && rows.length === 0 && <p className="text-xs text-gray-400">{t('catalog.no_price')}</p>}
+            {rows && rows.length > 0 && (
+              <table className="w-full text-sm mb-1">
+                <thead>
+                  <tr className="text-[11px] text-gray-400 text-right">
+                    <th className="text-left font-normal"></th><th className="font-normal">Low</th>
+                    <th className="font-normal">Mid</th><th className="font-normal">High</th><th className="font-normal">Market</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(r => (
+                    <tr key={`${r.finish}-${r.source}`} className="text-right border-t dark:border-gray-700">
+                      <td className="text-left py-1">
+                        {finishLabel(r)}{r.source !== 'tcgcsv' && <span className="text-[10px] text-gray-400"> · {r.source}</span>}
+                        {r.stale && <span className="ml-1 text-[10px] text-amber-600" title={`Datos de ${r.data_date}`}>desactualizado</span>}
+                      </td>
+                      <td><Price cents={r.mxn_cents.low} /></td>
+                      <td><Price cents={r.mxn_cents.mid} /></td>
+                      <td><Price cents={r.mxn_cents.high} /></td>
+                      <td className="font-semibold">
+                        <Price cents={r.mxn_cents.market} />
+                        <div className="text-[10px] font-normal"><PriceChange pct={pctChange(r.mxn_cents.market, r.prev_mxn_cents.market)} /></div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {rate && <p className="text-[10px] text-gray-400 mb-3">Tipo de cambio: ${rate} MXN/USD · datos del {rows?.[0]?.data_date ?? '—'}</p>}
+
+            {store?.market_price && (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded p-3 space-y-1 text-sm">
+                <div className="flex justify-between"><span>{t('catalog.sell')}</span><span className="font-medium text-green-600">${store.sell_price} MXN</span></div>
+                <div className="flex justify-between"><span>{t('catalog.buy')}</span><span className="font-medium text-blue-600">${store.buy_price} MXN</span></div>
+              </div>
+            )}
+          </div>
+        </div>
+        <button onClick={onClose} className="mt-4 w-full text-center text-sm text-gray-500 hover:text-gray-700">{t('add_modal.cancel')}</button>
+      </div>
+    </div>
+  )
+}
+
+function SealedGrid({ game, sets }: { game: string; sets: SetItem[] }) {
+  const [setId, setSetId] = useState('')
+  const [kind, setKind] = useState('')
+  const [q, setQ] = useState('')
+  const [types, setTypes] = useState<{ product_type: string; count: number }[]>([])
+  const [items, setItems] = useState<SealedItem[] | null>(null)
+  const [page, setPage] = useState(1)
+
+  useEffect(() => { setSetId(''); setKind(''); setPage(1) }, [game])
+  useEffect(() => { api.get('/catalog-products/types', { params: { game } }).then(r => setTypes(r.data)).catch(() => setTypes([])) }, [game])
+  useEffect(() => {
+    setItems(null)
+    const timer = setTimeout(() => {
+      api.get('/catalog-products', { params: { game, page, per_page: PER_PAGE, ...(setId && { set_id: setId }), ...(kind && { product_type: kind }), ...(q && { q }) } })
+        .then(r => setItems(r.data)).catch(() => setItems([]))
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [game, setId, kind, q, page])
+
+  return (
+    <>
+      <div className="flex gap-2 mb-3 flex-wrap items-center">
+        <input placeholder="Buscar producto sellado..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }}
+          className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm w-64" />
+        <select value={setId} onChange={e => { setSetId(e.target.value); setPage(1) }}
+          className="border dark:border-gray-700 dark:bg-gray-800 rounded px-2 py-1.5 text-sm">
+          <option value="">Todos los sets</option>
+          {sets.filter(s => s.sealed > 0).map(s => <option key={s.id} value={s.id}>{s.name} ({s.sealed})</option>)}
+        </select>
+      </div>
+      <div className="flex gap-1.5 mb-4 flex-wrap">
+        <button onClick={() => { setKind(''); setPage(1) }} className={`px-3 py-1 rounded-full text-xs ${kind === '' ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800'}`}>Todos</button>
+        {types.map(t => (
+          <button key={t.product_type} onClick={() => { setKind(t.product_type); setPage(1) }}
+            className={`px-3 py-1 rounded-full text-xs ${kind === t.product_type ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800'}`}>
+            {SEALED_TYPES[t.product_type] ?? t.product_type} ({t.count})
+          </button>
+        ))}
+      </div>
+      {items === null && <p className="text-gray-400 text-sm">Cargando...</p>}
+      {items && items.length === 0 && <p className="text-gray-400 text-center py-12">Sin productos sellados para este filtro.</p>}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        {items?.map(p => (
+          <div key={p.id} className="border dark:border-gray-700 rounded overflow-hidden bg-white dark:bg-gray-800 flex flex-col">
+            <div className="aspect-square bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+              {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain" />
+                : <span className="text-xs text-gray-400 p-2 text-center">{p.name}</span>}
+            </div>
+            <div className="p-2 flex-1 flex flex-col">
+              <div className="text-xs font-medium line-clamp-2">{p.name}</div>
+              <div className="text-[10px] text-gray-400 mt-0.5">{SEALED_TYPES[p.product_type] ?? p.product_type}{p.upc ? ` · UPC ${p.upc}` : ''}</div>
+              <div className="mt-auto pt-1 flex justify-between items-baseline">
+                <Price cents={p.price?.mxn_cents} className="text-sm font-semibold" />
+                <span className="text-[10px]"><PriceChange pct={p.price?.change_pct} /></span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {items && items.length === PER_PAGE && (
+        <div className="flex justify-center mt-4 gap-2">
+          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border dark:border-gray-700 rounded text-sm disabled:opacity-30">‹</button>
+          <span className="text-sm text-gray-500 py-1">{page}</span>
+          <button onClick={() => setPage(p => p + 1)} className="px-3 py-1 border dark:border-gray-700 rounded text-sm">›</button>
+        </div>
+      )}
+    </>
+  )
+}
 
 export default function Catalog() {
   const { t } = useTranslation()
+  const [tab, setTab] = useState<'cards' | 'sealed'>('cards')
   const [query, setQuery] = useState('')
-  const [game, setGame] = useState('')
+  const [game, setGame] = useState('riftbound')
+  const [sets, setSets] = useState<SetItem[]>([])
+  const [setId, setSetId] = useState('')
+  const [sort, setSort] = useState<'number' | 'price' | 'name'>('price')
   const [cards, setCards] = useState<CardItem[]>([])
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState<CardItem | null>(null)
-  const [priceData, setPriceData] = useState<any>(null)
   const [recentSearches, setRecentSearches] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('recent_searches') || '[]') } catch { return [] }
   })
+
+  useEffect(() => {
+    setSetId('')
+    if (!game) { setSets([]); return }
+    api.get('/sets', { params: { game } }).then(r => setSets(r.data)).catch(() => setSets([]))
+  }, [game])
 
   const saveSearch = (q: string) => {
     if (q.length < 2) return
@@ -39,140 +221,120 @@ export default function Catalog() {
     localStorage.setItem('recent_searches', JSON.stringify(updated))
   }
 
-  const search = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true)
-    if (query.length >= 2) {
-      saveSearch(query)
-      const params: Record<string, string> = { q: query, per_page: '24', page: String(page) }
-      if (game) params.game = game
-      const { data } = await api.get('/cards/search', { params })
-      setCards(data)
-    } else {
-      // Show recent cards from catalog when no search
-      const params: Record<string, string> = { per_page: '24', page: String(page) }
-      if (game) params.game = game
-      const { data } = await api.get('/cards/search', { params: { q: game ? `${game}*` : 'a', ...params } }).catch(() => ({ data: [] }))
-      setCards(data)
-    }
+    try {
+      if (query.length >= 2) {
+        saveSearch(query)
+        const { data } = await api.get('/cards/search', { params: { q: query, per_page: PER_PAGE, page, ...(game && { game }) } })
+        setCards(data)
+      } else if (game) {
+        const { data } = await api.get('/cards/browse', { params: { game, sort, page, per_page: PER_PAGE, ...(setId && { set_id: setId }) } })
+        setCards(data)
+      } else {
+        setCards([])
+      }
+    } catch { setCards([]) }
     setLoading(false)
-  }, [query, game, page])
+  }, [query, game, page, setId, sort])
 
   useEffect(() => {
-    const timer = setTimeout(search, 300)
+    if (tab !== 'cards') return
+    const timer = setTimeout(load, 300)
     return () => clearTimeout(timer)
-  }, [search])
-
-  const openDetail = async (card: CardItem) => {
-    setSelected(card)
-    setPriceData(null)
-    try {
-      const { data } = await api.get('/prices/lookup', { params: { card_id: card.id } })
-      setPriceData(data)
-    } catch { setPriceData({ store: {} }) }
-  }
+  }, [load, tab])
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">{t('catalog.title')}</h1>
-
-      {/* Search + filters */}
-      <div className="flex gap-3 mb-3 flex-wrap">
-        <input
-          autoFocus
-          placeholder={t('catalog.search_placeholder')}
-          value={query}
-          onChange={e => { setQuery(e.target.value); setPage(1) }}
-          className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-2 w-72"
-        />
+      <div className="flex items-center gap-4 mb-4 flex-wrap">
+        <h1 className="text-2xl font-bold">{t('catalog.title')}</h1>
+        <div className="flex rounded overflow-hidden border dark:border-gray-700 text-sm">
+          <button onClick={() => setTab('cards')} className={`px-3 py-1 ${tab === 'cards' ? 'bg-indigo-600 text-white' : ''}`}>Cartas</button>
+          <button onClick={() => setTab('sealed')} disabled={!game} className={`px-3 py-1 disabled:opacity-40 ${tab === 'sealed' ? 'bg-indigo-600 text-white' : ''}`}>Sellado</button>
+        </div>
       </div>
 
-      {/* Game filter chips */}
-      <div className="flex gap-1.5 mb-4 flex-wrap">
+      <div className="flex gap-1.5 mb-3 flex-wrap">
         {GAMES.map(g => (
-          <button
-            key={g.id}
-            onClick={() => { setGame(g.id); setPage(1) }}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition ${game === g.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-indigo-100 dark:hover:bg-indigo-900'}`}
-          >
+          <button key={g.id} onClick={() => { setGame(g.id); setPage(1); if (!g.id) setTab('cards') }}
+            className={`px-3 py-1 rounded-full text-xs font-medium transition ${game === g.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-indigo-100 dark:hover:bg-indigo-900'}`}>
             {g.label}
           </button>
         ))}
       </div>
 
-      {loading && <p className="text-gray-400 text-sm">{t('catalog.searching')}</p>}
+      {tab === 'sealed' && game && <SealedGrid game={game} sets={sets} />}
 
-      {/* Card Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-        {cards.map(card => (
-          <button key={card.id} onClick={() => openDetail(card)} className="group relative rounded overflow-hidden border dark:border-gray-700 hover:border-indigo-400 hover:shadow-md transition">
-            {card.image_url ? (
-              <img src={card.image_url} alt={card.name} className="w-full h-auto" loading="lazy" />
-            ) : (
-              <div className="aspect-[2.5/3.5] bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[10px] text-gray-400 p-1 text-center">{card.name}</div>
+      {tab === 'cards' && (
+        <>
+          <div className="flex gap-2 mb-4 flex-wrap items-center">
+            <input autoFocus placeholder={t('catalog.search_placeholder')} value={query}
+              onChange={e => { setQuery(e.target.value); setPage(1) }}
+              className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 w-72" />
+            {game && query.length < 2 && (
+              <>
+                <select value={setId} onChange={e => { setSetId(e.target.value); setPage(1) }}
+                  className="border dark:border-gray-700 dark:bg-gray-800 rounded px-2 py-1.5 text-sm">
+                  <option value="">Todos los sets</option>
+                  {sets.filter(s => s.cards > 0).map(s => (
+                    <option key={s.id} value={s.id}>{s.name}{s.abbreviation ? ` (${s.abbreviation})` : ''} · {s.cards}</option>
+                  ))}
+                </select>
+                <select value={sort} onChange={e => { setSort(e.target.value as any); setPage(1) }}
+                  className="border dark:border-gray-700 dark:bg-gray-800 rounded px-2 py-1.5 text-sm">
+                  <option value="price">Precio ↓</option>
+                  <option value="number">Número</option>
+                  <option value="name">Nombre</option>
+                </select>
+              </>
             )}
-            <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[9px] px-1 py-0.5 opacity-0 group-hover:opacity-100 transition truncate">
-              {card.name}
-            </div>
-          </button>
-        ))}
-      </div>
+          </div>
 
-      {cards.length === 24 && (
-        <div className="flex justify-center mt-4 gap-2">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border dark:border-gray-700 rounded text-sm disabled:opacity-30">{t('inventory.prev')}</button>
-          <span className="text-sm text-gray-500 py-1">{t('catalog.page')} {page}</span>
-          <button onClick={() => setPage(p => p + 1)} className="px-3 py-1 border dark:border-gray-700 rounded text-sm">{t('inventory.next')}</button>
-        </div>
-      )}
+          {loading && <p className="text-gray-400 text-sm mb-2">{t('catalog.searching')}</p>}
 
-      {query.length >= 2 && !loading && cards.length === 0 && (
-        <p className="text-gray-400 text-center py-12">{t('add_modal.no_results')}</p>
-      )}
-
-      {query.length < 2 && !game && recentSearches.length > 0 && cards.length === 0 && (
-        <div className="py-4">
-          <p className="text-xs text-gray-400 mb-2">Recent searches</p>
-          <div className="flex flex-wrap gap-2">
-            {recentSearches.map(s => (
-              <button key={s} onClick={() => setQuery(s)} className="text-xs bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded hover:bg-indigo-100 dark:hover:bg-indigo-900">{s}</button>
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+            {cards.map(card => (
+              <button key={card.id} onClick={() => setSelected(card)} title={card.name}
+                className="group relative rounded overflow-hidden border dark:border-gray-700 hover:border-indigo-400 hover:shadow-md transition text-left">
+                {card.image_url ? (
+                  <img src={card.image_url} alt={card.name} className="w-full h-auto" loading="lazy" />
+                ) : (
+                  <div className="aspect-[2.5/3.5] bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[10px] text-gray-400 p-1 text-center">{card.name}</div>
+                )}
+                <TilePrice prices={card.prices ?? []} />
+                <div className="absolute top-0 left-0 right-0 bg-black/70 text-white text-[9px] px-1 py-0.5 opacity-0 group-hover:opacity-100 transition truncate">
+                  {card.name}
+                </div>
+              </button>
             ))}
           </div>
-        </div>
-      )}
 
-      {/* Detail Modal */}
-      {selected && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setSelected(null)}>
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-lg w-full p-6" onClick={e => e.stopPropagation()}>
-            <div className="flex gap-4">
-              {selected.image_url && <img src={selected.image_url} alt={selected.name} className="w-36 rounded" />}
-              <div className="flex-1">
-                <h2 className="text-lg font-bold">{selected.name}</h2>
-                <p className="text-sm text-gray-500">{selected.set_id} · #{selected.collector_number}</p>
-                <p className="text-sm text-gray-500 mb-3">{selected.rarity} · {selected.card_type}</p>
+          {cards.length === PER_PAGE && (
+            <div className="flex justify-center mt-4 gap-2">
+              <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border dark:border-gray-700 rounded text-sm disabled:opacity-30">{t('inventory.prev')}</button>
+              <span className="text-sm text-gray-500 py-1">{t('catalog.page')} {page}</span>
+              <button onClick={() => setPage(p => p + 1)} className="px-3 py-1 border dark:border-gray-700 rounded text-sm">{t('inventory.next')}</button>
+            </div>
+          )}
 
-                {priceData === null && (
-                  <div className="bg-gray-50 dark:bg-gray-700 rounded p-3 animate-pulse space-y-2">
-                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-2/3"></div>
-                    <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-1/2"></div>
-                  </div>
-                )}
-                {priceData?.store?.market_price && (
-                  <div className="bg-gray-50 dark:bg-gray-700 rounded p-3 space-y-1 text-sm">
-                    <div className="flex justify-between"><span>{t('catalog.market')}</span><span className="font-medium">${priceData.store.market_price} MXN</span></div>
-                    <div className="flex justify-between"><span>{t('catalog.sell')}</span><span className="font-medium text-green-600">${priceData.store.sell_price} MXN</span></div>
-                    <div className="flex justify-between"><span>{t('catalog.buy')}</span><span className="font-medium text-blue-600">${priceData.store.buy_price} MXN</span></div>
-                  </div>
-                )}
-                {priceData && !priceData.store?.market_price && (
-                  <p className="text-xs text-gray-400">{t('catalog.no_price')}</p>
-                )}
+          {query.length >= 2 && !loading && cards.length === 0 && (
+            <p className="text-gray-400 text-center py-12">{t('add_modal.no_results')}</p>
+          )}
+
+          {query.length < 2 && !game && recentSearches.length > 0 && (
+            <div className="py-4">
+              <p className="text-xs text-gray-400 mb-2">Recent searches</p>
+              <div className="flex flex-wrap gap-2">
+                {recentSearches.map(s => (
+                  <button key={s} onClick={() => setQuery(s)} className="text-xs bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded hover:bg-indigo-100 dark:hover:bg-indigo-900">{s}</button>
+                ))}
               </div>
             </div>
-            <button onClick={() => setSelected(null)} className="mt-4 w-full text-center text-sm text-gray-500 hover:text-gray-700">{t('add_modal.cancel')}</button>
-          </div>
-        </div>
+          )}
+        </>
       )}
+
+      {selected && <CardDetail card={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }

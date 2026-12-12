@@ -33,37 +33,55 @@ async def get_applicable_rule(db: AsyncSession, card_id: str, game_id: str, rari
     return result.scalar_one_or_none()
 
 
+async def _effective_market_usd(db: AsyncSession, card_id: str, game_id: str) -> tuple[float, str] | None:
+    """Normal-finish effective price from current_price (E4), in USD."""
+    from app.models.catalog import CurrentPrice
+    from app.models.game import Game
+    from app.pricing.effective import pick
+
+    rows = (await db.execute(select(CurrentPrice).where(
+        CurrentPrice.subject_type == "card", CurrentPrice.subject_id == card_id))).scalars().all()
+    if not rows:
+        return None
+    game = await db.get(Game, game_id)
+    picked = pick(rows, prefer_scryfall=bool(game and game.price_source == "scryfall"))
+    if not picked:
+        return None
+    best = next((p for p in picked if p.finish == "normal"), picked[0])
+    return best.usd_cents / 100, best.source
+
+
 async def calculate_store_prices(db: AsyncSession, card_id: str, game_id: str, rarity: str | None) -> dict:
-    """Calculate sell and buy prices based on market data + rules."""
-    price = await get_latest_price(db, card_id)
-    if not price or not price.price_market:
-        return {"sell_price": None, "buy_price": None, "market_price": None, "currency": "MXN"}
+    """Calculate sell and buy prices based on market data + rules.
+
+    Uses the E4 effective price when the card has current prices, otherwise the
+    old price_record history (removed in E4 task 11)."""
+    effective = await _effective_market_usd(db, card_id, game_id)
+    if effective is not None:
+        market, currency, source = effective[0], "USD", effective[1]
+    else:
+        price = await get_latest_price(db, card_id)
+        if not price or not price.price_market:
+            return {"sell_price": None, "buy_price": None, "market_price": None, "currency": "MXN"}
+        market, currency, source = price.price_market, price.currency, price.source
 
     rule = await get_applicable_rule(db, card_id, game_id, rarity)
     usd_to_mxn = float(await get_setting(db, "usd_to_mxn"))
-
-    market = price.price_market
-    # Convert USD to MXN if needed
-    if price.currency == "USD":
+    if currency == "USD":
         market_mxn = market * usd_to_mxn
-    elif price.currency == "EUR":
+    elif currency == "EUR":
         market_mxn = market * usd_to_mxn * 1.08  # rough EUR->MXN
     else:
         market_mxn = market
 
-    if rule:
-        sell_price = round(market_mxn * rule.sell_multiplier, 2)
-        buy_price = round(market_mxn * rule.buy_multiplier, 2)
-    else:
-        sell_price = round(market_mxn * 1.10, 2)
-        buy_price = round(market_mxn * 0.60, 2)
-
+    sell_mult = rule.sell_multiplier if rule else 1.10
+    buy_mult = rule.buy_multiplier if rule else 0.60
     return {
         "market_price": round(market_mxn, 2),
-        "sell_price": sell_price,
-        "buy_price": buy_price,
+        "sell_price": round(market_mxn * sell_mult, 2),
+        "buy_price": round(market_mxn * buy_mult, 2),
         "currency": "MXN",
-        "source": price.source,
-        "source_currency": price.currency,
-        "source_price": price.price_market,
+        "source": source,
+        "source_currency": currency,
+        "source_price": market,
     }

@@ -36,9 +36,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: 2,509 price rows (1,640 foil, 784 normal, 85 sealed). Sealed types: box 16, bundle 17, case 12, deck 13, event kit 10, pack 16, other 1 (Bulk Runes), 0 unclassified. Applying one file uses a fixed number of bulk queries; the full Riftbound run takes ~1 s locally.
   - _R4.2, R4.3, R5.1, R5.2, R7_
 
-- [ ] 5. Riftbound in the UI
+- [x] 5. Riftbound in the UI
   - Card search and catalog return effective normal/foil prices in MXN with change; card prices endpoint; Sealed tab (staff) with type and set filters; kiosk and shop show the new prices.
   - Check by hand on the dev stack with the real DB copy; note anything that looks wrong.
+  - Notes: endpoints `/sets`, `/cards/browse` (by set, sorted by price/number/name), `/cards/{id}/prices` (8 values per finish in MXN), `/catalog-products` and `/catalog-products/types`; card search returns effective prices and hides delisted cards; `/prices/lookup` (kiosk, store sell/buy) uses the effective price. Catalog page: Riftbound default, set and sort selectors, Normal/Foil price on tiles, price table in the detail, Sealed tab. Shop listings still use stock prices (E1). Applied to the real `store.db` and the Docker volume from tcgcsv.com on 2026-12-12 (data of 2026-12-11). Waiting on the owner's visual check.
   - _R10, R7.3_
 
 ## Part B: scheduling, game page, other games

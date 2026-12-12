@@ -97,7 +97,10 @@ curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=mtg"
 curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=pokemon"
 curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=lorcana"
 curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=fab"
-curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=riftbound"
+
+# Riftbound catalog, sealed products and prices from TCGCSV (about 1 minute)
+cd backend && python -m scripts.tcgcsv_sync --game riftbound
+# Docker: docker compose exec backend python -m scripts.tcgcsv_sync --game riftbound
 
 # Build search index (after syncs complete)
 curl -X POST "http://localhost:8000/api/v1/cards/search/rebuild-index"
