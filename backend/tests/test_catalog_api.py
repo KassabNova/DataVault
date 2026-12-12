@@ -54,7 +54,8 @@ async def test_sealed_catalog(synced, client):
     assert types["case"] == 12 and "unclassified" not in types
     boxes = (await client.get("/api/v1/catalog-products", params={"game": "riftbound", "product_type": "box"})).json()
     assert len(boxes) == types["box"]
-    assert all(b["image_url"].endswith("_in_1000x1000.jpg") for b in boxes)
+    assert all(b["image_url"] is None or b["image_url"].endswith("_in_1000x1000.jpg") for b in boxes)
+    assert any(b["image_url"] for b in boxes)
     assert any(b["price"] and b["price"]["mxn_cents"] for b in boxes)
 
 

@@ -1,0 +1,3 @@
+Put an official card-back image per game here, named by game id:
+riftbound.webp (or .png / .jpg), mtg.webp, pokemon.webp, ...
+The catalog uses it when a card has no image. Without a file, a drawn back is shown.

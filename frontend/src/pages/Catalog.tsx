@@ -4,6 +4,7 @@ import { api } from '../services/api'
 import { finishLabel, formatMXN } from '../services/money'
 import type { EffectivePrice } from '../services/money'
 import { Price, PriceChange } from '../components/PriceChange'
+import CardImage from '../components/CardImage'
 
 interface CardItem {
   id: string; name: string; game_id: string; set_id: string
@@ -43,14 +44,67 @@ function pctChange(now: number | null, prev: number | null) {
   return ((now - prev) * 100) / prev
 }
 
-function TilePrice({ prices }: { prices: EffectivePrice[] }) {
-  if (!prices.length) return null
-  const normal = prices.find(p => p.finish === 'normal')
-  const foil = prices.find(p => p.finish === 'foil')
+function PriceLine({ p, big = false }: { p: EffectivePrice; big?: boolean }) {
   return (
-    <div className="flex justify-between gap-1 text-[10px] px-1 py-0.5 bg-white/90 dark:bg-gray-900/90">
-      {normal ? <span className="font-medium">{formatMXN(normal.mxn_cents, { round: true })}</span> : <span />}
-      {foil && <span className="text-amber-600">✦ {formatMXN(foil.mxn_cents, { round: true })}</span>}
+    <div className="flex items-baseline justify-between gap-1">
+      <span className={`text-[11px] ${p.finish === 'foil' ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}>
+        {p.finish === 'foil' ? '✦ Foil' : 'Normal'}{p.basis === 'mid' && <span title="Sin precio de mercado; se usa el precio medio de los listados"> · mid</span>}
+      </span>
+      <span className={`${big ? 'text-lg' : 'text-base'} font-bold tabular-nums`}>{formatMXN(p.mxn_cents, { round: p.mxn_cents >= 10000 })}</span>
+    </div>
+  )
+}
+
+function CardTile({ card, onOpen }: { card: CardItem; onOpen: () => void }) {
+  const prices = card.prices ?? []
+  const main = prices.find(p => p.finish === 'normal') ?? prices[0]
+  return (
+    <button onClick={onOpen} title={card.name}
+      className="group flex flex-col text-left rounded-lg overflow-hidden border dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-indigo-400 hover:shadow-lg transition">
+      <div className="p-1.5 pb-0"><CardImage src={card.image_url} game={card.game_id} name={card.name} className="w-full rounded" /></div>
+      <div className="p-2 flex flex-col gap-0.5 flex-1">
+        <div className="text-xs font-medium leading-tight line-clamp-2 min-h-[2rem]">{card.name}</div>
+        <div className="text-[10px] text-gray-400 truncate">{card.collector_number}{card.rarity ? ` · ${card.rarity}` : ''}</div>
+        <div className="mt-auto pt-1 border-t dark:border-gray-700 space-y-0.5">
+          {prices.length === 0 && <div className="text-xs text-gray-400 py-1">Sin precio</div>}
+          {prices.map(p => <PriceLine key={p.finish} p={p} big={p === main} />)}
+          {main?.change_pct ? <div className="text-right text-[10px]"><PriceChange pct={main.change_pct} /></div> : null}
+        </div>
+      </div>
+    </button>
+  )
+}
+
+function CardList({ cards, onOpen }: { cards: CardItem[]; onOpen: (c: CardItem) => void }) {
+  const price = (c: CardItem, f: string) => c.prices?.find(p => p.finish === f)
+  return (
+    <div className="overflow-x-auto rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800">
+      <table className="w-full text-sm">
+        <thead className="bg-gray-50 dark:bg-gray-900 text-xs text-gray-500">
+          <tr>
+            <th className="w-12"></th><th className="text-left p-2">Carta</th><th className="text-left p-2">Set · #</th>
+            <th className="text-left p-2">Rareza</th><th className="text-right p-2">Normal</th><th className="text-right p-2">✦ Foil</th>
+            <th className="text-right p-2">Cambio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cards.map(c => {
+            const n = price(c, 'normal'), f = price(c, 'foil')
+            const main = n ?? f
+            return (
+              <tr key={c.id} onClick={() => onOpen(c)} className="border-t dark:border-gray-700 hover:bg-indigo-50 dark:hover:bg-indigo-950 cursor-pointer">
+                <td className="p-1"><div className="w-9"><CardImage src={c.image_url} game={c.game_id} className="w-9 rounded" /></div></td>
+                <td className="p-2 font-medium">{c.name}</td>
+                <td className="p-2 text-gray-500 whitespace-nowrap">{c.set_id.split(':')[1]} · {c.collector_number}</td>
+                <td className="p-2 text-gray-500">{c.rarity}</td>
+                <td className="p-2 text-right font-bold tabular-nums whitespace-nowrap">{n ? formatMXN(n.mxn_cents) : '—'}{n?.basis === 'mid' && <span className="text-[10px] font-normal text-gray-400"> mid</span>}</td>
+                <td className="p-2 text-right font-bold tabular-nums whitespace-nowrap text-amber-600 dark:text-amber-400">{f ? formatMXN(f.mxn_cents) : '—'}{f?.basis === 'mid' && <span className="text-[10px] font-normal text-gray-400"> mid</span>}</td>
+                <td className="p-2 text-right text-xs"><PriceChange pct={main?.change_pct} /></td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -70,7 +124,7 @@ function CardDetail({ card, onClose }: { card: CardItem; onClose: () => void }) 
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex gap-4 flex-col sm:flex-row">
-          {card.image_url && <img src={card.image_url.replace('_200w.', '_400w.')} alt={card.name} className="w-48 rounded self-start" />}
+          <div className="w-48 shrink-0 self-start"><CardImage src={card.image_url?.replace('_200w.', '_400w.')} game={card.game_id} name={card.name} className="w-48 rounded" /></div>
           <div className="flex-1 min-w-0">
             <h2 className="text-lg font-bold">{card.name}</h2>
             <p className="text-sm text-gray-500">{card.set_id} · #{card.collector_number}</p>
@@ -167,14 +221,15 @@ function SealedGrid({ game, sets }: { game: string; sets: SetItem[] }) {
         {items?.map(p => (
           <div key={p.id} className="border dark:border-gray-700 rounded overflow-hidden bg-white dark:bg-gray-800 flex flex-col">
             <div className="aspect-square bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-              {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain" />
-                : <span className="text-xs text-gray-400 p-2 text-center">{p.name}</span>}
+              {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain"
+                  onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
+                : <span className="text-xs text-gray-400 p-2 text-center">📦 {p.name}</span>}
             </div>
             <div className="p-2 flex-1 flex flex-col">
               <div className="text-xs font-medium line-clamp-2">{p.name}</div>
               <div className="text-[10px] text-gray-400 mt-0.5">{SEALED_TYPES[p.product_type] ?? p.product_type}{p.upc ? ` · UPC ${p.upc}` : ''}</div>
               <div className="mt-auto pt-1 flex justify-between items-baseline">
-                <Price cents={p.price?.mxn_cents} className="text-sm font-semibold" />
+                <Price cents={p.price?.mxn_cents} className="text-lg font-bold tabular-nums" />
                 <span className="text-[10px]"><PriceChange pct={p.price?.change_pct} /></span>
               </div>
             </div>
@@ -200,6 +255,8 @@ export default function Catalog() {
   const [sets, setSets] = useState<SetItem[]>([])
   const [setId, setSetId] = useState('')
   const [sort, setSort] = useState<'number' | 'price' | 'name'>('price')
+  const [view, setView] = useState<'grid' | 'list'>(() => (localStorage.getItem('catalog_view') as any) || 'grid')
+  useEffect(() => localStorage.setItem('catalog_view', view), [view])
   const [cards, setCards] = useState<CardItem[]>([])
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
@@ -288,26 +345,21 @@ export default function Catalog() {
                 </select>
               </>
             )}
+            <div className="ml-auto flex rounded overflow-hidden border dark:border-gray-700 text-sm">
+              <button onClick={() => setView('grid')} className={`px-2.5 py-1 ${view === 'grid' ? 'bg-gray-200 dark:bg-gray-700' : ''}`} title="Cuadrícula">▦</button>
+              <button onClick={() => setView('list')} className={`px-2.5 py-1 ${view === 'list' ? 'bg-gray-200 dark:bg-gray-700' : ''}`} title="Lista">☰</button>
+            </div>
           </div>
 
           {loading && <p className="text-gray-400 text-sm mb-2">{t('catalog.searching')}</p>}
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-            {cards.map(card => (
-              <button key={card.id} onClick={() => setSelected(card)} title={card.name}
-                className="group relative rounded overflow-hidden border dark:border-gray-700 hover:border-indigo-400 hover:shadow-md transition text-left">
-                {card.image_url ? (
-                  <img src={card.image_url} alt={card.name} className="w-full h-auto" loading="lazy" />
-                ) : (
-                  <div className="aspect-[2.5/3.5] bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[10px] text-gray-400 p-1 text-center">{card.name}</div>
-                )}
-                <TilePrice prices={card.prices ?? []} />
-                <div className="absolute top-0 left-0 right-0 bg-black/70 text-white text-[9px] px-1 py-0.5 opacity-0 group-hover:opacity-100 transition truncate">
-                  {card.name}
-                </div>
-              </button>
-            ))}
-          </div>
+          {view === 'list' ? (
+            <CardList cards={cards} onOpen={setSelected} />
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              {cards.map(card => <CardTile key={card.id} card={card} onOpen={() => setSelected(card)} />)}
+            </div>
+          )}
 
           {cards.length === PER_PAGE && (
             <div className="flex justify-center mt-4 gap-2">

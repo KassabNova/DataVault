@@ -71,6 +71,16 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - After every enabled game has synced successfully: backup, drop `price_record`, remove `services/tcgtracking.py`, `workers/price_sync.py` and TCGTracking adapter code; point remaining readers at `current_price`.
   - _R4.4_
 
+- [x] 5b. Missing images and catalog readability
+  - Store no image URL when `imageCount = 0`; `CardImage` component with card-back fallback (uploaded per game or drawn); catalog tiles with the price always visible (Normal / ✦ Foil, `mid` marker when market is missing), larger grid, list view with Normal and Foil columns.
+  - Notes: 119 Riftbound cards and 16 sealed products have no TCGplayer image (e.g. Galio T1 Serial Numbered, Akali Metal Prize Wall).
+  - _R11_
+
+- [ ] 5c. Popular cards view (follow-up)
+  - `card_popularity(card_id, date, score, signals JSON)`; daily job computing signals (b) store sales/searches/views and (c) market-price change frequency from the archive; "Popular" sort in the catalog with a note naming the signals. Add (a) when a volume source is chosen.
+  - Needs: view/search logging (small table), at least 14 days of archive for (c).
+  - _R12_
+
 ## Part C: repricing (after E1)
 
 - [ ] 12. Repricing suggestions

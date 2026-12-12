@@ -104,6 +104,22 @@ Decisions referenced: D2, D5, D6 in `../DECISIONS.md`.
 1. The catalog, card detail, shop and kiosk SHALL show the effective price for each finish in MXN, with the change since the previous value.
 2. Prices marked `stale` SHALL show their age.
 
+### R11. Card images
+
+1. WHEN TCGCSV reports `imageCount = 0` for a product, THE system SHALL store no image URL for it (TCGplayer's CDN answers 403 for every size of those products).
+2. WHEN a card has no image or its image fails to load, THE UI SHALL show the game's card back: an uploaded image at `/card-backs/<game>.webp|png|jpg` if present, otherwise a drawn back with the card name.
+
+### R12. Popular cards view (follow-up)
+
+**User story:** As staff and customers, I want the most traded cards first, so the catalog opens on what people actually buy.
+
+1. THE catalog SHALL offer a "Popular" sort that ranks cards by a popularity score per game.
+2. THE score SHALL be computed daily by a job and stored per card with the date and the signals used.
+3. Signals, in order of preference once available: (a) market sales volume from a source that publishes it, (b) the store's own sales, searches and detail views over the last 30 days, (c) market-price movement from the daily archive (cards whose market price changed most often in the last 14 days are being sold).
+4. THE UI SHALL say which signals the ranking is based on.
+
+Open question for R12: TCGCSV publishes no sales volume (its columns are prices only). TCGplayer's sales history is only available through its partner API (access closed to new developers) or unofficial endpoints, which would break its terms. Until a volume source is chosen, R12 uses signals (b) and (c).
+
 ## Out of scope
 
 Automatic exchange-rate download, price history charts (a later job over the archive), CardMarket, TCGplayer API, applying prices to stock automatically, Pokémon Japanese, buylist prices (E6).

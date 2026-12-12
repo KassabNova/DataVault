@@ -50,6 +50,12 @@ def slug(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "set"
 
 
+def has_image(row: dict) -> bool:
+    """TCGCSV's imageCount is 0 when TCGplayer has no picture; the CDN then
+    answers 403 for every size, so we store no URL and the UI shows a card back."""
+    return bool(row.get("imageUrl")) and row.get("imageCount", "1") != "0"
+
+
 def image_sizes(url: str) -> tuple[str | None, str | None, str | None]:
     """TCGCSV gives `<id>_200w.jpg`; the CDN also serves `_400w` and `_in_1000x1000`."""
     if not url:
@@ -60,7 +66,7 @@ def image_sizes(url: str) -> tuple[str | None, str | None, str | None]:
 
 
 def _card_fields(r: dict) -> dict:
-    small, normal, large = image_sizes(r.get("imageUrl", ""))
+    small, normal, large = image_sizes(r.get("imageUrl", "") if has_image(r) else "")
     meta = {k: v for k, v in {
         "clean_name": r.get("cleanName"), "rules_text": r.get("extDescription"),
         "flavor_text": r.get("extFlavorText"), "energy_cost": r.get("extEnergyCost"),
@@ -219,7 +225,7 @@ class TcgcsvApplier:
         product.clean_name = r.get("cleanName") or None
         product.product_type = classify(game.id, r["name"])
         product.upc = r.get("extUPC") or product.upc
-        product.image_url = image_sizes(r.get("imageUrl", ""))[2] or product.image_url
+        product.image_url = image_sizes(r.get("imageUrl", ""))[2] if has_image(r) else None
         product.tcgplayer_url = r.get("url") or None
         product.modified_on = r.get("modifiedOn") or None
         product.delisted_at = None

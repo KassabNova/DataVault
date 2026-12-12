@@ -297,3 +297,11 @@ async def test_card_whose_product_moved_set_follows_it(riftbound, snapshot, tmp_
     card = await db.get(Card, "riftbound:old:x")
     await db.refresh(card)
     assert (card.set_id, card.collector_number, card.delisted_at) == ("riftbound:ogn", "001/298", None)
+
+
+async def test_products_without_image_get_no_url(riftbound, snapshot, tmp_path, db):
+    await run_sync(snapshot, tmp_path)
+    galio = (await db.execute(select(Card).where(Card.tcgplayer_id == 716022))).scalar_one()  # imageCount=0
+    blazing = (await db.execute(select(Card).where(Card.tcgplayer_id == 652771))).scalar_one()
+    assert galio.image_url_small is None and galio.image_url_large is None
+    assert blazing.image_url_small.endswith("_200w.jpg")
