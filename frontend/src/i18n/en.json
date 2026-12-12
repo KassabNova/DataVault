@@ -119,7 +119,20 @@
     "added": "Added",
     "session": "Session",
     "empty_session": "Scanned cards will appear here",
-    "hint": "Place a card in front of the camera and press Capture"
+    "hint": "Place a card in front of the camera and press Capture",
+    "stop_camera": "Stop",
+    "starting": "Starting...",
+    "align_hint": "Line the card up with the box",
+    "no_match": "No match found",
+    "add_failed": "Couldn't add to inventory",
+    "captured": "Captured",
+    "text_match": "text match, confirm",
+    "batch_hint": "Batch: only image matches at ≥95% with a clear lead over the runner-up are added automatically. Text matches need a click.",
+    "err_insecure": "The camera needs HTTPS or localhost. Open the page through localhost (SSH tunnel) or HTTPS.",
+    "err_denied": "Camera permission denied. Allow it in the browser settings and try again.",
+    "err_no_camera": "No camera found.",
+    "err_busy": "The camera is in use by another app.",
+    "err_generic": "Couldn't start the camera"
   },
   "catalog": {
     "title": "Catalog",

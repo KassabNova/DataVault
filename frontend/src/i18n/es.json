@@ -119,7 +119,20 @@
     "added": "Agregado",
     "session": "Sesión",
     "empty_session": "Las cartas escaneadas aparecerán aquí",
-    "hint": "Coloca una carta frente a la cámara y presiona Capturar"
+    "hint": "Coloca una carta frente a la cámara y presiona Capturar",
+    "stop_camera": "Detener",
+    "starting": "Iniciando...",
+    "align_hint": "Alinea la carta con el recuadro",
+    "no_match": "No se encontró la carta",
+    "add_failed": "No se pudo agregar al inventario",
+    "captured": "Captura",
+    "text_match": "por texto, confirma",
+    "batch_hint": "Batch: solo se agregan solas las coincidencias de imagen con ≥95% y clara ventaja sobre la segunda. Las de texto requieren clic.",
+    "err_insecure": "La cámara requiere HTTPS o localhost. Abre la página por localhost (túnel SSH) o por HTTPS.",
+    "err_denied": "Permiso de cámara denegado. Actívalo en la configuración del navegador y vuelve a intentar.",
+    "err_no_camera": "No se encontró una cámara.",
+    "err_busy": "La cámara está en uso por otra aplicación.",
+    "err_generic": "No se pudo iniciar la cámara"
   },
   "catalog": {
     "title": "Catálogo",
