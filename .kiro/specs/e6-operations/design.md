@@ -78,7 +78,7 @@ $TCG_BACKUP_DIR/
 
 - Database: `backup_database()` (E0) into a temp file → `PRAGMA integrity_check` on the copy → gzip → atomic rename. Retention: keep 14 daily; promote the Sunday copy to weekly (8) and the first of the month to monthly (12).
 - Files: walk the E7 manifest and the archive folder; copy files missing in the backup (compare size and, for E7, sha256 in the file name). Never delete from the backup.
-- `TCG_BACKUP_DIR` must not be on the same device as `TCG_DATA_DIR` (checked with `os.stat().st_dev`); same-device backups still run but raise a warning alert.
+- `TCG_BACKUP_DIR` must be a mounted directory (`os.path.ismount` on it or a parent mount point other than `/`) on a different device than `TCG_DATA_DIR` (`os.stat().st_dev`); otherwise the job fails with an alert rather than filling the main disk. A `.tcg-backup-disk` marker file written at setup guards against the folder existing while the disk isn't mounted.
 - Restore (`scripts/restore_db.py <backup>`): stop the app, back up the current DB, decompress, integrity check, replace, `alembic upgrade head`, start. CI test: create DB → backup → corrupt original → restore → data matches.
 - Off-site: if `TCG_RCLONE_REMOTE` is set, run `rclone copy $TCG_BACKUP_DIR <remote>` as the last item; failure only alerts.
 
@@ -117,8 +117,11 @@ Plus the Cloudflare Tunnel connector as its own service (`cloudflared service in
 | Integration | Order pickup through the POS; cancel releases; trade-in accept for cash and for credit (stock, ledger, shift); import preview → resolve → confirm; count close adjusts stock; backup job creates a verified copy and copies only new files; restore test; same-device warning |
 | Manual | systemd unit on the store server survives a reboot; update script rollback |
 
+## Resolved questions (2026-12-12)
+
+1. **Credit bonus:** 130 % default, editable on the Settings page (`buylist_credit_bonus_pct`, already added). Staff can still change a trade-in total at the counter.
+2. **Backup disk:** a dedicated SATA HDD in the store server, mounted (e.g. `/mnt/backup`, `ext4`, by UUID in `/etc/fstab` with `nofail`) and passed as `TCG_BACKUP_DIR`. The job checks it is mounted and on a different device than `TCG_DATA_DIR`; if it isn't, the backup fails with an alert instead of writing to the main disk. The README gets the mount steps.
+
 ## Open questions
 
-1. **Credit bonus on trade-ins:** default 130 % of the cash offer, with staff able to change the total at the counter (D4). OK as a default?
-2. **Second disk:** what will hold backups on the store server (internal second disk, USB drive, NAS)? Needed for `TCG_BACKUP_DIR`.
-3. **Off-site copy:** do you want an off-site copy (e.g. Google Drive or Backblaze via rclone), or local only?
+1. **Off-site copy:** do you want one (e.g. Google Drive or Backblaze via rclone), or local only?

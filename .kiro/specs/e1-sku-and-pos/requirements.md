@@ -39,12 +39,11 @@ Decisions referenced: D1, D2, D3 in `../DECISIONS.md`.
 5. Quantity SHALL only change through the inventory service, which records a stock movement (reason, delta, reference, staff, time) for every change.
 6. Reserved quantity SHALL never exceed quantity; sellable quantity = quantity − reserved.
 
-### R2. Migration
+### R2. Legacy proof-of-concept data
 
-1. THE migration SHALL convert the 19 `inventory_item` rows into single SKUs and the stocked `product` row into a sealed SKU linked to its catalog product, keeping quantities, prices and costs, converted to cents.
-2. Sales, sale lines, orders, order lines and trade-in lines SHALL be migrated to reference SKUs; totals SHALL be identical before and after.
-3. `product` rows with no stock, no sales and no orders (TCGTracking imports) SHALL be dropped after a backup; E4 `catalog_product` replaces them.
-4. A check script SHALL compare row counts, stock totals and money totals on a copy of the real DB before the migration runs on it.
+1. The existing stock, sales, orders and trade-ins are proof-of-concept data (owner decision 2026-12-12) and SHALL NOT be migrated.
+2. THE switch-over migration SHALL back up the database, then delete all rows from `inventory_item`, `product`, `sale_item`, `sale`, `order_item`, `order`, `trade_in_item` and `trade_in`, and drop the old tables that the new ones replace.
+3. Card catalog, sets, prices, catalog products, settings, jobs and the image mirror SHALL be untouched.
 
 ### R3. Tax categories
 

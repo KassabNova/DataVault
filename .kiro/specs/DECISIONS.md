@@ -36,7 +36,7 @@ All money is stored and sent over the API as integer centavos (`*_cents`), never
 Each SKU category has a tax rate setting (IVA 16% by default; the store's contador sets the real rates, including 0% or IEPS where they apply).
 - TCG products and other goods: shelf price = market price × pricing rule, then tax is added.
 - Food catalog: staff enter the tax-inclusive customer price; the system derives the net amount and tax.
-- Every label and screen shows the tax-included shelf price (Mexican consumer law, LFPC Art. 7 Bis). Prices set before E1 are treated as tax-included.
+- Every label and screen shows the tax-included shelf price (Mexican consumer law, LFPC Art. 7 Bis). Legacy stock, sales, orders and trade-ins are proof-of-concept data and are deleted at the E1 switch-over, not migrated.
 - POS payment methods: cash, card terminal, transfer (store credit and points come with E2). One cash drawer for the store.
 
 ## D4. Store credit and loyalty points
@@ -75,6 +75,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 
 - Every account has a password. Customers register themselves, or staff create the account and the customer receives a one-time set-password link by email. Google sign-in is added later through a separate login-method table.
 - Staff accounts have roles: owner, employee.
+- (E6) Trade-in credit bonus defaults to 130 % of the cash offer (setting). Backups go to a dedicated SATA HDD in the store server.
 - (E3) Tournaments use MTR tiebreakers for every game; guest players allowed (no points or credit); placings paid in store credit by default.
 - Email goes through an abstract sender; production uses Brevo's free tier via SMTP relay, swappable by configuration.
 - The in-store kiosk uses public routes (card search, price lookup) and needs no login.

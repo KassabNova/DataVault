@@ -52,6 +52,12 @@ register(SettingDef(
     group="pricing",
 ))
 register(SettingDef(
+    key="buylist_credit_bonus_pct", kind="int", default=130, min=100, max=200,
+    label="Bono de crédito en compras (%)",
+    description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",
+    group="buylist",
+))
+register(SettingDef(
     key="currency", kind="choice", default="MXN", choices=("MXN",),
     label="Store currency", group="general",
 ))

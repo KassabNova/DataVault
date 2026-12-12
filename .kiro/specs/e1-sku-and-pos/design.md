@@ -147,16 +147,19 @@ sequenceDiagram
 
 `/api/v1/inventory` endpoints become thin wrappers over single SKUs during the transition and are removed at the end (task 11). The inventory valuation and CSV export move to SKUs.
 
-## Migration (one Alembic revision plus a check script)
+## Migration
 
-1. Create the new tables and seed categories and tax categories.
-2. `inventory_item` → `sku` (category `single`, `finish = foil` if `is_foil`, price from `listed_price`, cost from `purchase_price`, both to cents). Existing listed prices become `shelf_price_cents` as they are (tax-included, resolved 2026-12-12). One `stock_movement` (`migration`) per SKU.
-3. `product` rows with stock, sales or orders → sealed SKUs, linked to `catalog_product` by `tcg-<id>` in `product.sku` when it exists; the MTG Bloomburrow box (`MTG-BLB-BOX`) has no TCGplayer ID and becomes an unlinked sealed SKU.
-4. Sales, lines, orders, lines, trade-in lines rewritten to the new shape with an `old_id → sku_id` map; voided sales detected from the `[VOIDED]` prefix. Old sales' tax is recorded as 0 (it was never charged) and marked `legacy`.
-5. Remaining `product` rows (30,546 TCGTracking imports with no stock or references) are dropped; the pre-migration backup keeps them.
-6. Old tables are dropped after the copy. `scripts/check_e1_migration.py` runs the migration on a copy of `store.db` and compares: stock per card/condition, number of sales/orders, sale and order totals in cents, then prints the diff.
+Two revisions:
 
-This migration also converts these tables' money to cents, which covers most of E0 task 4; E0 task 4 is reduced to `trade_in` and `tournament`.
+1. **`8e5f3b2c1d66` (done, task 2):** additive. Creates the new tables and seeds tax and SKU categories; old tables untouched, so the old POS keeps working.
+2. **Switch-over (end of task 5):** runs after the backup that every migration takes, then
+   - deletes the proof-of-concept rows (owner decision 2026-12-12: "those were just for a poc") from `inventory_item`, `product`, `sale_item`, `sale`, `order_item`, `order`, `trade_in_item`, `trade_in`;
+   - drops `inventory_item`, `product`, `sale_item`, `order_item`;
+   - rebuilds `sale`, `order` and `trade_in`/`trade_in_item` in the new shape (cents, status, number, customer/staff columns, `sku_id` on trade-in lines).
+
+   Nothing is copied, so there is no data check; the backup is the way back. The old routers and models are removed in the same change.
+
+This also covers most of E0 task 4, which is reduced to `tournament` and `pricing_rule`.
 
 ## Frontend
 
@@ -179,13 +182,13 @@ Receipt printing uses a dedicated print stylesheet (`@media print`, 80 mm width 
 | Unit | Tax function (both modes, discounts, largest-remainder spread, net + tax = total, examples above); shelf price from add price; suggested price rounding and floor; sale number sequence |
 | Property | Inventory service invariants over random operations; tax spread sums |
 | Integration | Mixed ticket (single + sealed + drink + custom) with split payment; oversell rejected; client/server total mismatch rejected; void restores stock; partial return with restock and without; shift expected cash with sales, refunds and movements; online order reserve → pickup → sale; cancel releases; receipt data; reports by method/category/game |
-| Migration | On a copy of the real DB: counts and totals unchanged; Bloomburrow box stock 5; 19 singles kept |
+| Migration | Switch-over on a copy of the real DB: catalog, prices and settings unchanged; old POS tables empty or gone; new POS works from an empty stock |
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| Migration loses or changes data | Backup, check script on a copy, totals compared to the cent |
+| Switch-over deletes something that mattered | Only the listed POC tables are touched; automatic backup before the migration |
 | Tax totals off by a cent between client and server | One shared algorithm with the same test vectors in Python and TypeScript |
 | Two terminals selling the last copy | Conditional UPDATE in the inventory service; second sale fails with a clear message |
 | Shelf price law (prices must be shown with tax) | Every display uses the tax-included `shelf_price_cents` |
@@ -195,4 +198,4 @@ Receipt printing uses a dedicated print stylesheet (`@media print`, 80 mm width 
 1. **Shelf prices with IVA:** tax is still applied on top of the market-based price (D3), and every label and screen shows the tax-included price (LFPC Art. 7 Bis).
 2. **Payment methods:** cash, card terminal, transfer. No wallets for now.
 3. **Cash drawer:** one drawer for the whole store (one open shift at a time).
-4. **Existing listed prices:** treated as tax-included shelf prices.
+4. **Existing listed prices:** moot. All legacy stock, sales, orders and trade-ins are proof-of-concept data and are deleted at switch-over, not migrated.

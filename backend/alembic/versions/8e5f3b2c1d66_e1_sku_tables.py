@@ -6,8 +6,9 @@ Create Date: 2026-12-12 08:10:00
 
 Creates the new E1 tables and seeds tax and SKU categories. It does not move
 any data and does not touch inventory_item, product, sale, order or
-trade_in: the old POS keeps working until the switch-over migration (E1
-tasks 4-5), which copies the data with app.pos.legacy_migration.
+trade_in: the old POS keeps working until the switch-over migration at
+the end of E1 task 5, which drops the proof-of-concept data in those tables
+(owner decision 2026-12-12) instead of copying it.
 """
 from typing import Sequence, Union
 

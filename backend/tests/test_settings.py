@@ -93,3 +93,10 @@ async def test_store_prices_use_the_setting(client, db):
     prices = await calculate_store_prices(db, "mtg:x:1", "mtg", None)
 
     assert prices["market_price"] == 200.0
+
+
+async def test_buylist_credit_bonus_setting(client, db):
+    assert await get_setting(db, "buylist_credit_bonus_pct") == 130
+    assert (await client.patch("/api/v1/settings/buylist_credit_bonus_pct", json={"value": 125})).status_code == 200
+    assert (await client.patch("/api/v1/settings/buylist_credit_bonus_pct", json={"value": 90})).status_code == 422
+    assert await get_setting(db, "buylist_credit_bonus_pct") == 125
