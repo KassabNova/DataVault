@@ -5,7 +5,7 @@ from alembic import command
 from sqlalchemy import create_engine, inspect, text
 
 from app.database import Base
-from app.models import audit, card, customer, game, inventory, order, price, product, sale, scan, setting, tournament  # noqa: F401
+from app.models import audit, card, catalog, customer, game, inventory, order, price, product, sale, scan, setting, tournament  # noqa: F401
 from app.services.search import CREATE_FTS
 
 from tests.conftest import alembic_config
@@ -91,3 +91,27 @@ def test_catch_up_migration_keeps_existing_rows(tmp_path, table):
         count = conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
     engine.dispose()
     assert count == 1
+
+
+def test_e4_schema_backfills_riftbound_tcgplayer_id(tmp_path):
+    db_path = tmp_path / "e4.db"
+    cfg = alembic_config(db_path)
+    command.upgrade(cfg, "5b2f0c6e8a11")
+    engine = create_engine(f"sqlite:///{db_path}")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO game (id, name, enabled, created_at) VALUES ('riftbound', 'Riftbound', 1, CURRENT_TIMESTAMP), ('mtg', 'Magic', 1, CURRENT_TIMESTAMP)"))
+        conn.execute(text("INSERT INTO card_set (id, game_id, code, name) VALUES ('riftbound:origins', 'riftbound', 'origins', 'Origins')"))
+        conn.execute(text(
+            "INSERT INTO card (id, game_id, set_id, collector_number, name_en, external_ids, created_at, updated_at) VALUES "
+            "('riftbound:origins:001/298', 'riftbound', 'riftbound:origins', '001/298', 'Blazing Scorcher', "
+            "'{\"tcg_product_id\": 652771}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+    engine.dispose()
+
+    command.upgrade(cfg, "head")
+
+    engine = create_engine(f"sqlite:///{db_path}")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT tcgplayer_id FROM card")).scalar_one() == 652771
+        rows = dict(conn.execute(text("SELECT id, catalog_source FROM game")).all())
+    engine.dispose()
+    assert rows == {"riftbound": "tcgcsv", "mtg": "scryfall"}

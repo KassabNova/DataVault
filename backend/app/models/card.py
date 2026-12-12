@@ -23,6 +23,9 @@ class Card(Base):
     image_url_normal: Mapped[str | None] = mapped_column(String)
     image_url_large: Mapped[str | None] = mapped_column(String)
     external_ids: Mapped[str | None] = mapped_column(String)  # JSON
+    tcgplayer_id: Mapped[int | None] = mapped_column(Integer)
+    tcgplayer_etched_id: Mapped[int | None] = mapped_column(Integer)
+    delisted_at: Mapped[datetime | None] = mapped_column(DateTime)
     metadata_: Mapped[str | None] = mapped_column("metadata", String)  # JSON
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

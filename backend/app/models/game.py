@@ -12,6 +12,10 @@ class Game(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     name: Mapped[str] = mapped_column(String, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    tcgcsv_category_id: Mapped[int | None] = mapped_column(Integer)
+    catalog_source: Mapped[str | None] = mapped_column(String)  # scryfall | tcgcsv | adapter
+    price_source: Mapped[str | None] = mapped_column(String)  # scryfall | tcgcsv
+    enabled_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     sets: Mapped[list["CardSet"]] = relationship(back_populates="game")
@@ -27,5 +31,9 @@ class CardSet(Base):
     released_at: Mapped[str | None] = mapped_column(String)
     card_count: Mapped[int | None] = mapped_column(Integer)
     icon_url: Mapped[str | None] = mapped_column(String)
+    tcgcsv_group_id: Mapped[int | None] = mapped_column(Integer)
+    abbreviation: Mapped[str | None] = mapped_column(String)
+    published_on: Mapped[str | None] = mapped_column(String)
+    is_supplemental: Mapped[bool | None] = mapped_column(Boolean)
 
     game: Mapped["Game"] = relationship(back_populates="sets")

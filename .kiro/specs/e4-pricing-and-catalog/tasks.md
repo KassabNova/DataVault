@@ -8,9 +8,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 
 ## Part A: Riftbound first
 
-- [ ] 1. Schema
+- [x] 1. Schema
   - Migration: `game` columns and seeded categories/sources; `card_set` and `card` columns; `catalog_product`, `current_price`, `tcgcsv_file`; backfill `card.tcgplayer_id` from `external_ids.tcg_product_id` for Riftbound.
   - Tests: migration on a fresh DB and on a copy shape with Riftbound rows; backfill count.
+  - Notes: on a copy of the real DB, 1,198 of 1,198 Riftbound cards got `tcgplayer_id`. 96 existing Riftbound "cards" are really sealed products (e.g. "Origins - Booster Display") imported by the old adapter; none are in inventory. Task 3 delists them as cards and task 4 creates them as catalog products.
   - _R4.1, R4.5, R6.2_
 
 - [ ] 2. TCGCSV client, file store and archive
