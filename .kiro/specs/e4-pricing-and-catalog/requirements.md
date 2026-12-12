@@ -65,14 +65,14 @@ Decisions referenced: D2, D5, D6 in `../DECISIONS.md`.
 
 1. THE effective price of a single SHALL be, for its finish: Scryfall market for MTG singles, TCGCSV market for every other game; IF there is no market price, THEN TCGCSV mid; ELSE none (`unpriced`).
 2. THE effective price of a sealed product SHALL be TCGCSV market, falling back to mid.
-3. Prices in MXN SHALL use the `usd_to_mxn` setting. An optional daily job SHALL update it from a configured exchange-rate source; IF the job fails, THEN the last value stays and an alert is raised.
+3. Prices in MXN SHALL use the `usd_to_mxn` setting, which is set by hand. An admin settings view SHALL show the current rate, when and by whom it was last changed, and let it be changed; every change is written to the audit log. There is no automatic exchange-rate download.
 4. Binder tiers (E5 R11) and repricing (R9) SHALL use the effective price.
 
 ### R6. Riftbound catalog from TCGCSV
 
 **User story:** As the owner, I want every Riftbound set and card, including the newest, without waiting for a community data file.
 
-1. THE Riftbound catalog SHALL come from TCGCSV: one set per group, one card per single product, with name, collector number, rarity, card type, domain, energy/power/might costs, rules text, flavor text and image URL.
+1. THE Riftbound catalog SHALL come from TCGCSV: one set per group, including promo groups (Judge, Organized Play, Worlds and championship bundles), one card per single product, with name, collector number, rarity, card type, domain, energy/power/might costs, rules text, flavor text and image URL.
 2. Cards SHALL be matched to existing rows by TCGplayer product ID, and existing card IDs SHALL NOT change.
 3. New cards SHALL get the ID `riftbound:<set abbreviation, lowercase>:<collector number>` (e.g. `riftbound:ven:001/221`); IF that ID is taken, THEN the product ID is appended.
 4. THE migration SHALL remap the 3 orphan inventory items using old IDs (`riftbound:ogn:<n>`) to the matching card by set abbreviation and number, and list any it can't match.
@@ -106,4 +106,4 @@ Decisions referenced: D2, D5, D6 in `../DECISIONS.md`.
 
 ## Out of scope
 
-Price history charts (a later job over the archive), CardMarket, TCGplayer API, applying prices to stock automatically, Pokémon Japanese, buylist prices (E6).
+Automatic exchange-rate download, price history charts (a later job over the archive), CardMarket, TCGplayer API, applying prices to stock automatically, Pokémon Japanese, buylist prices (E6).

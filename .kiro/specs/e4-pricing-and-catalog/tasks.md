@@ -59,8 +59,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Set alias tables and mapping for Pokémon, Lorcana, FaB, Yu-Gi-Oh, One Piece, SWU; classification rules; unmatched reports. One game per commit.
   - _R8.4_
 
-- [ ] 10. Exchange rate
-  - `fx_sync` job with Banxico and manual sources; alert on failure.
+- [ ] 10. Exchange rate admin view
+  - Settings page section for `usd_to_mxn`: current value, last change and author, edit with validation; audit log entry. (Built early with E0 task 3; this task adds the author once staff accounts exist.)
   - _R5.3_
 
 - [ ] 11. Remove the old price pipeline

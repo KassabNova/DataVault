@@ -2,7 +2,7 @@
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
+from app.settings_registry import get_setting
 from app.models.price import PriceRecord, PricingRule
 
 
@@ -40,15 +40,14 @@ async def calculate_store_prices(db: AsyncSession, card_id: str, game_id: str, r
         return {"sell_price": None, "buy_price": None, "market_price": None, "currency": "MXN"}
 
     rule = await get_applicable_rule(db, card_id, game_id, rarity)
-    sell_mult = rule.sell_multiplier if rule else settings.usd_to_mxn * 1.10
-    buy_mult = rule.buy_multiplier if rule else settings.usd_to_mxn * 0.60
+    usd_to_mxn = float(await get_setting(db, "usd_to_mxn"))
 
     market = price.price_market
     # Convert USD to MXN if needed
     if price.currency == "USD":
-        market_mxn = market * settings.usd_to_mxn
+        market_mxn = market * usd_to_mxn
     elif price.currency == "EUR":
-        market_mxn = market * settings.usd_to_mxn * 1.08  # rough EUR->MXN
+        market_mxn = market * usd_to_mxn * 1.08  # rough EUR->MXN
     else:
         market_mxn = market
 

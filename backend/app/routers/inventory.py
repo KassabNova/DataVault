@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.settings_registry import get_setting
 from app.models.card import Card
 from app.models.inventory import InventoryItem
 from app.schemas.inventory import (
@@ -155,8 +156,8 @@ async def export_csv(db: AsyncSession = Depends(get_db)):
 @router.get("/valuation")
 async def inventory_valuation(db: AsyncSession = Depends(get_db)):
     """Inventory valuation report: cost vs market value."""
+    usd_to_mxn = float(await get_setting(db, "usd_to_mxn"))
     from app.models.price import PriceRecord
-    from app.config import settings
 
     items = (await db.execute(
         select(InventoryItem, Card.name_en, Card.game_id)
@@ -183,7 +184,7 @@ async def inventory_valuation(db: AsyncSession = Depends(get_db)):
 
         market_val = 0.0
         if price_row and price_row[0]:
-            rate = settings.usd_to_mxn if price_row[1] == "USD" else settings.usd_to_mxn * 1.08 if price_row[1] == "EUR" else 1
+            rate = usd_to_mxn if price_row[1] == "USD" else usd_to_mxn * 1.08 if price_row[1] == "EUR" else 1
             market_val = price_row[0] * rate * qty
 
         total_cost += cost

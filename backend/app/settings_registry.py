@@ -1,0 +1,151 @@
+"""Business settings: definitions, defaults and validation live here; the
+`setting` table only stores overrides (E0 R7).
+
+Secrets (signing keys, SMTP passwords, API keys) are NOT settings; they stay in
+environment configuration (app.config).
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.setting import Setting
+
+
+@dataclass(frozen=True)
+class SettingDef:
+    key: str
+    kind: str  # "decimal" | "int" | "str" | "bool" | "choice"
+    default: Any
+    label: str
+    description: str = ""
+    min: Decimal | int | None = None
+    max: Decimal | int | None = None
+    choices: tuple[str, ...] = field(default_factory=tuple)
+    group: str = "general"
+
+
+REGISTRY: dict[str, SettingDef] = {}
+
+
+def register(d: SettingDef) -> SettingDef:
+    REGISTRY[d.key] = d
+    return d
+
+
+register(SettingDef(
+    key="usd_to_mxn", kind="decimal", default="17.50", min=Decimal("1"), max=Decimal("100"),
+    label="Exchange rate (MXN per USD)",
+    description="Converts TCGplayer and Scryfall USD prices to MXN. Set by hand.",
+    group="pricing",
+))
+register(SettingDef(
+    key="currency", kind="choice", default="MXN", choices=("MXN",),
+    label="Store currency", group="general",
+))
+register(SettingDef(
+    key="default_locale", kind="choice", default="es", choices=("es", "en"),
+    label="Default language", group="general",
+))
+
+
+class SettingError(ValueError):
+    pass
+
+
+def validate(d: SettingDef, raw: Any) -> Any:
+    """Return the canonical stored form of `raw`, or raise SettingError."""
+    if d.kind == "decimal":
+        try:
+            value = Decimal(str(raw).strip())
+        except (InvalidOperation, ValueError):
+            raise SettingError(f"{d.key}: not a number")
+        if not value.is_finite():
+            raise SettingError(f"{d.key}: not a number")
+        if d.min is not None and value < Decimal(d.min):
+            raise SettingError(f"{d.key}: must be at least {d.min}")
+        if d.max is not None and value > Decimal(d.max):
+            raise SettingError(f"{d.key}: must be at most {d.max}")
+        return str(value)
+    if d.kind == "int":
+        if isinstance(raw, bool) or not isinstance(raw, int):
+            try:
+                raw = int(str(raw))
+            except ValueError:
+                raise SettingError(f"{d.key}: not an integer")
+        if d.min is not None and raw < d.min:
+            raise SettingError(f"{d.key}: must be at least {d.min}")
+        if d.max is not None and raw > d.max:
+            raise SettingError(f"{d.key}: must be at most {d.max}")
+        return raw
+    if d.kind == "bool":
+        if not isinstance(raw, bool):
+            raise SettingError(f"{d.key}: must be true or false")
+        return raw
+    if d.kind == "choice":
+        if raw not in d.choices:
+            raise SettingError(f"{d.key}: must be one of {', '.join(d.choices)}")
+        return raw
+    if d.kind == "str":
+        if not isinstance(raw, str):
+            raise SettingError(f"{d.key}: must be text")
+        return raw
+    raise SettingError(f"{d.key}: unknown kind {d.kind}")
+
+
+def _typed(d: SettingDef, stored: Any) -> Any:
+    return Decimal(stored) if d.kind == "decimal" else stored
+
+
+def _definition(key: str) -> SettingDef:
+    try:
+        return REGISTRY[key]
+    except KeyError:
+        raise SettingError(f"unknown setting: {key}")
+
+
+async def get_setting(db: AsyncSession, key: str) -> Any:
+    """Typed value: Decimal for decimals, otherwise the JSON value."""
+    d = _definition(key)
+    row = await db.get(Setting, key)
+    return _typed(d, json.loads(row.value) if row else d.default)
+
+
+async def list_settings(db: AsyncSession) -> list[dict]:
+    rows = {r.key: r for r in (await db.execute(select(Setting))).scalars()}
+    out = []
+    for d in REGISTRY.values():
+        row = rows.get(d.key)
+        out.append({
+            "key": d.key, "kind": d.kind, "group": d.group, "label": d.label, "description": d.description,
+            "value": json.loads(row.value) if row else d.default,
+            "default": d.default,
+            "overridden": row is not None,
+            "min": str(d.min) if d.min is not None else None,
+            "max": str(d.max) if d.max is not None else None,
+            "choices": list(d.choices),
+            "updated_at": row.updated_at.isoformat() if row and row.updated_at else None,
+            "updated_by": row.updated_by if row else None,
+        })
+    return out
+
+
+async def set_setting(db: AsyncSession, key: str, raw: Any, actor: str = "staff") -> tuple[Any, Any]:
+    """Validate and store. Returns (old, new) canonical values. Caller commits."""
+    d = _definition(key)
+    new = validate(d, raw)
+    row = await db.get(Setting, key)
+    old = json.loads(row.value) if row else d.default
+    if row:
+        row.value = json.dumps(new)
+        row.updated_by = actor
+        row.updated_at = datetime.utcnow()
+    else:
+        db.add(Setting(key=key, value=json.dumps(new), updated_by=actor))
+    return old, new

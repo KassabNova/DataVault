@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import { api } from '../services/api'
+import { useToast } from '../components/Toast'
+
+interface SettingRow {
+  key: string; kind: string; group: string; label: string; description: string
+  value: any; default: any; overridden: boolean; min: string | null; max: string | null
+  choices: string[]; updated_at: string | null; updated_by: string | null
+}
+
+const GROUP_TITLES: Record<string, string> = { pricing: 'Precios', general: 'General' }
+
+function formatWhen(iso: string | null) {
+  if (!iso) return 'nunca'
+  return new Date(iso.endsWith('Z') ? iso : `${iso}Z`).toLocaleString()
+}
+
+function SettingEditor({ s, onSaved }: { s: SettingRow; onSaved: (r: SettingRow) => void }) {
+  const toast = useToast()
+  const [draft, setDraft] = useState(String(s.value))
+  const [saving, setSaving] = useState(false)
+  useEffect(() => setDraft(String(s.value)), [s.value])
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const { data } = await api.patch(`/settings/${s.key}`, { value: draft })
+      onSaved(data)
+      toast('Guardado')
+    } catch (err: any) {
+      toast(err?.response?.data?.detail || 'No se pudo guardar', 'error')
+    }
+    setSaving(false)
+  }
+
+  const dirty = draft !== String(s.value)
+  return (
+    <div className="border dark:border-gray-700 rounded p-4 bg-white dark:bg-gray-800">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="min-w-0">
+          <div className="font-medium">{s.label}</div>
+          {s.description && <div className="text-xs text-gray-500 mt-0.5">{s.description}</div>}
+          <div className="text-[11px] text-gray-400 mt-1">
+            Último cambio: {formatWhen(s.updated_at)}{s.updated_by ? ` · ${s.updated_by}` : ''}
+            {!s.overridden && ` · valor por defecto (${s.default})`}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {s.kind === 'choice' ? (
+            <select value={draft} onChange={e => setDraft(e.target.value)}
+              className="border dark:border-gray-700 dark:bg-gray-900 rounded px-2 py-1.5 text-sm">
+              {s.choices.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          ) : (
+            <input value={draft} onChange={e => setDraft(e.target.value)} inputMode="decimal"
+              onKeyDown={e => { if (e.key === 'Enter' && dirty) save() }}
+              className="border dark:border-gray-700 dark:bg-gray-900 rounded px-2 py-1.5 text-sm w-28 text-right" />
+          )}
+          <button onClick={save} disabled={!dirty || saving}
+            className="bg-indigo-600 text-white px-3 py-1.5 rounded text-sm disabled:opacity-40">
+            {saving ? '...' : 'Guardar'}
+          </button>
+        </div>
+      </div>
+      {(s.min || s.max) && <div className="text-[10px] text-gray-400 mt-2">Rango: {s.min ?? '—'} a {s.max ?? '—'}</div>}
+    </div>
+  )
+}
+
+export default function Settings() {
+  const [rows, setRows] = useState<SettingRow[] | null>(null)
+  useEffect(() => { api.get('/settings').then(r => setRows(r.data)).catch(() => setRows([])) }, [])
+
+  if (rows === null) return <div className="p-6 text-gray-400">Cargando...</div>
+  const groups = [...new Set(rows.map(r => r.group))].sort((a, b) => (a === 'pricing' ? -1 : b === 'pricing' ? 1 : 0))
+  const replace = (r: SettingRow) => setRows(rs => rs!.map(x => (x.key === r.key ? r : x)))
+
+  return (
+    <div className="p-6 max-w-3xl">
+      <h1 className="text-2xl font-bold mb-4">Configuración</h1>
+      {groups.map(g => (
+        <section key={g} className="mb-6">
+          <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">{GROUP_TITLES[g] ?? g}</h2>
+          <div className="space-y-2">
+            {rows.filter(r => r.group === g).map(s => <SettingEditor key={s.key} s={s} onSaved={replace} />)}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}

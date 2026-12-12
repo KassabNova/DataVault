@@ -13,6 +13,7 @@ import Catalog from './pages/Catalog'
 import Scanner from './pages/Scanner'
 import ScanIntake from './pages/ScanIntake'
 import Tournaments from './pages/Tournaments'
+import Settings from './pages/Settings'
 import Kiosk from './pages/Kiosk'
 import ShopLayout from './pages/shop/ShopLayout'
 import { CartProvider } from './pages/shop/ShopCart'
@@ -47,6 +48,9 @@ function Sidebar() {
       { to: '/scanner', label: `📷 ${t('nav.scanner')}` },
       { to: '/scan-intake', label: '📠 Intake' },
       { to: '/tournaments', label: '🏆 Torneos' },
+    ]},
+    { items: [
+      { to: '/settings', label: '⚙️ Configuración' },
     ]},
   ]
 
@@ -101,6 +105,7 @@ function StaffLayout() {
           <Route path="/scanner" element={<Scanner />} />
           <Route path="/scan-intake" element={<ScanIntake />} />
           <Route path="/tournaments" element={<Tournaments />} />
+          <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>
     </div>

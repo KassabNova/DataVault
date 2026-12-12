@@ -217,7 +217,7 @@ def effective_price(game, subject, finish) -> Price | None:
 
 `to_mxn(usd_cents)` uses the `usd_to_mxn` setting with half-up rounding to the cent. A single SQL view `v_effective_price` mirrors this for list queries (catalog, binder report), so pages don't run per-row Python.
 
-**Exchange rate job (R5.3):** `fx_sync`, daily. Source interface with two implementations: Banxico SIE series `SF43718` (FIX rate, needs a free token in `TCG_BANXICO_TOKEN`) and manual (no job). Writes the `usd_to_mxn` setting with audit `updated_by = system`.
+**Exchange rate (R5.3):** manual only. The `usd_to_mxn` setting (E0 settings store) is edited on the admin Settings page, which shows the value, last change time and who changed it; changes go to the audit log.
 
 ## Game support page (R1)
 
@@ -264,7 +264,7 @@ API: `GET /api/v1/games/admin`, `POST /api/v1/games/{id}/enable`, `POST /api/v1/
 | Mid outliers | Effective price uses market first (D6) |
 | Big MTG apply transactions | Per-file transactions; MTG files are at most a few thousand rows |
 
-## Open questions
+## Resolved questions
 
-1. **Exchange rate:** use Banxico FIX (needs a free token you request at banxico.org.mx), or keep a manual rate?
-2. **Riftbound promos:** should promo groups (Judge, Organized Play, Worlds bundles) be included as singles like any other set? Default: yes.
+1. **Exchange rate:** manual, set in the admin Settings page; no download job. (2026-12-12)
+2. **Riftbound promos:** promo groups are included as normal sets and singles. (2026-12-12)

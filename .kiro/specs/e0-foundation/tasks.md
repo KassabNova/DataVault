@@ -17,10 +17,11 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Notes: pragmas are WAL, busy_timeout 5000, synchronous NORMAL. Backup runs on upgrade only when migrations are pending, and always on downgrade; newest 10 kept. `scripts/backup_db.py` replaces `cp` (unsafe with WAL). Orphan report on the real DB: 595 rows. 3 `inventory_item` and 592 `price_record` rows use old Riftbound IDs (`riftbound:ogn:160`) after the adapter switched to `riftbound:origins:160/298`. Needs a remap migration before `foreign_keys=ON`.
   - _R11_
 
-- [ ] 3. Settings store
+- [x] 3. Settings store
   - `setting` table migration, `app/settings_registry.py`, typed `get_setting()`; register `currency`, `usd_to_mxn`, `default_locale`; replace direct uses of `settings.usd_to_mxn` / `settings.currency`.
   - `GET/PATCH /api/v1/settings` (owner-only wiring comes in task 7; until then mounted with the existing open routers).
   - Tests: defaults, override, type and range validation, secrets not exposed.
+  - Notes: also added `app/money.py` (from task 4) and a Settings page in the staff UI with the exchange rate (E4 R5.3). `updated_by` is `staff` until accounts exist (task 6). Settings routes get owner-only protection in task 7.
   - _R7_
 
 - [ ] 4. Money in integer cents
