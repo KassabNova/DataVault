@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
+import JobsPanel from '../components/JobsPanel'
 
 interface SettingRow {
   key: string; kind: string; group: string; label: string; description: string
@@ -86,6 +87,10 @@ export default function Settings() {
           </div>
         </section>
       ))}
+      <section className="mb-6">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">Tareas programadas</h2>
+        <JobsPanel />
+      </section>
     </div>
   )
 }

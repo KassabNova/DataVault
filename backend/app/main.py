@@ -6,15 +6,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, buylist, cards, catalog, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, system, tournaments
-from app.workers.price_sync import price_sync_loop
+from app.routers import auth, buylist, cards, catalog, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, system, tournaments
+from app.database import async_session
+from app.jobs.scheduler import scheduler_loop
 
 logging.basicConfig(level=logging.INFO)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task = asyncio.create_task(price_sync_loop())
+    # One process only (E0 design): the scheduler, rate limits and scan intake
+    # state assume a single uvicorn worker.
+    task = asyncio.create_task(scheduler_loop(async_session))
     yield
     task.cancel()
 
@@ -34,6 +37,7 @@ app.include_router(auth.router)
 app.include_router(inventory.router)
 app.include_router(cards.router)
 app.include_router(catalog.router)
+app.include_router(jobs.router)
 app.include_router(products.router)
 app.include_router(prices.router)
 app.include_router(sales.router)

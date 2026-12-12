@@ -5,7 +5,7 @@ from alembic import command
 from sqlalchemy import create_engine, inspect, text
 
 from app.database import Base
-from app.models import audit, card, catalog, customer, game, inventory, order, price, product, sale, scan, setting, tournament  # noqa: F401
+from app.models import audit, card, catalog, job, customer, game, inventory, order, price, product, sale, scan, setting, tournament  # noqa: F401
 from app.services.search import CREATE_FTS
 
 from tests.conftest import alembic_config

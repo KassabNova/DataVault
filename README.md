@@ -98,15 +98,17 @@ curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=pokemon"
 curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=lorcana"
 curl -X POST "http://localhost:8000/api/v1/sync/cards?game_id=fab"
 
-# Riftbound catalog, sealed products and prices from TCGCSV (about 1 minute)
+# Riftbound catalog, sealed products and prices from TCGCSV (about 1 minute).
+# Runs by itself daily at 21:00 UTC while the backend is up; this runs it now.
 cd backend && python -m scripts.tcgcsv_sync --game riftbound
 # Docker: docker compose exec backend python -m scripts.tcgcsv_sync --game riftbound
 
 # Build search index (after syncs complete)
 curl -X POST "http://localhost:8000/api/v1/cards/search/rebuild-index"
 
-# Sync prices
-curl -X POST "http://localhost:8000/api/v1/prices/sync"
+# Sync prices now (jobs also run on their own schedule; see Settings → Tareas programadas)
+curl -X POST "http://localhost:8000/api/v1/prices/sync?job=tcgcsv_sync"
+curl -X POST "http://localhost:8000/api/v1/prices/sync?job=price_sync"   # legacy Scryfall/TCGTracking
 
 # Build card scanning hash index (run multiple times for more coverage)
 curl -X POST "http://localhost:8000/api/v1/scan/build-index?batch_size=500"

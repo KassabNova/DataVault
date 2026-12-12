@@ -7,22 +7,41 @@ from app.database import get_db
 from app.models.card import Card
 from app.models.price import PriceRecord, PricingRule
 from app.services.pricing import calculate_store_prices
-from app.workers.price_sync import get_sync_status, run_price_sync
+from app.database import async_session
+from app.jobs.runner import create_run, sync_jobs
+from app.jobs.scheduler import launch
+from app.models.job import Job, JobRun
 
 router = APIRouter(prefix="/api/v1", tags=["pricing"])
 
 
+PRICE_JOBS = ("tcgcsv_sync", "price_sync")
+
+
 @router.get("/prices/sync-status")
-async def sync_status():
-    return get_sync_status()
+async def sync_status(db: AsyncSession = Depends(get_db)):
+    """Latest run of each price job (details at /api/v1/jobs)."""
+    from app.routers.jobs import run_dict
+    out = {}
+    for name in PRICE_JOBS:
+        job = await db.get(Job, name)
+        run = await db.get(JobRun, job.last_run_id) if job and job.last_run_id else None
+        out[name] = run_dict(run) if run else None
+    return out
 
 
-@router.post("/prices/sync")
-async def trigger_sync():
-    """Manually trigger price sync."""
-    import asyncio
-    asyncio.create_task(run_price_sync())
-    return {"status": "started"}
+@router.post("/prices/sync", status_code=202)
+async def trigger_sync(job: str = "tcgcsv_sync", db: AsyncSession = Depends(get_db)):
+    """Start a price job now (default: the TCGCSV sync)."""
+    if job not in PRICE_JOBS:
+        raise HTTPException(404, f"unknown price job {job}")
+    await sync_jobs(db)
+    try:
+        run = await create_run(db, job, "manual")
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc))
+    launch(async_session, run.id)
+    return {"status": "started", "run_id": run.id}
 
 
 @router.get("/prices/lookup")

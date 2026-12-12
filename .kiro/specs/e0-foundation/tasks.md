@@ -58,13 +58,14 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Tests: anonymous and customer tokens get 401/403 on a sample of staff routes; employee gets 403 on owner routes; 429 after 5 failed logins; another customer's order returns 404.
   - _R4, R1.5, R3.3_
 
-- [ ] 8. Jobs and scheduler
+- [x] 8. Jobs and scheduler
   - Migration: `job`, `job_run`, `job_item`.
   - `app/jobs/`: handler base, registry, runner (retries with backoff, concurrency limit), scheduler loop in the lifespan, startup interrupt-and-resume, `HostThrottle`.
   - Endpoints: list jobs and runs, run now (owner), alerts, retry failed items, dismiss alert.
   - Replace `price_sync_loop` with a `price_sync` handler (one item per game, every 6 h); remove the in-memory status dict and point `/prices/sync-status` at the job tables.
   - Frontend: job alert banner on the dashboard.
   - Tests with a fake handler and frozen clock: daily and interval scheduling, no overlapping runs, retry then fail, interrupted run resumes only unfinished items, alert lists failed keys, retry-failed run contains only those keys.
+  - Notes: built ahead of tasks 4–7 because E4 task 6 needs it. Items run sequentially (no concurrency option yet). `HostThrottle` is deferred to E7; the TCGCSV client paces itself. A job that never ran counts its first interval from registration, so a fresh install doesn't start the 500 MB Scryfall download at boot. The legacy `price_sync` skips games whose catalog comes from TCGCSV and is not resumed after a restart. Endpoints are open until task 7.
   - _R6_
 
 - [ ] 9. Pokémon import fix

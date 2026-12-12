@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
+import JobAlerts from '../components/JobAlerts'
 
 interface DashboardData {
   inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number }
@@ -24,10 +25,11 @@ export default function Dashboard() {
     api.get('/dashboard').then(r => setData(r.data)).catch(() => {})
   }, [])
 
-  if (!data) return <div className="p-8 text-gray-400">{t('dashboard.loading')}</div>
+  if (!data) return <div className="p-8 text-gray-400"><JobAlerts />{t('dashboard.loading')}</div>
 
   return (
     <div className="p-6">
+      <JobAlerts />
       <h1 className="text-2xl font-bold mb-6">{t('dashboard.title')}</h1>
 
       {/* Top stats */}

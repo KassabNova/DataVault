@@ -44,9 +44,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 
 ## Part B: scheduling, game page, other games
 
-- [ ] 6. Scheduled sync job
+- [x] 6. Scheduled sync job
   - `tcgcsv_sync` as an E0 resumable handler: one item per file, pacing over the window, concurrency setting, 24 h request budget, retries, stale marking, partial-run alert with "retry these", freshness alert; replaces the manual script loop (script stays as `run-job`).
   - Tests: pacing; budget stop; resume after interruption; retry-failed run contains only failed files.
+  - Notes: `tcgcsv_sync` job, daily 21:00 UTC, one item per group file, 5 attempts with backoff; games from the `tcgcsv_sync_games` setting (default `riftbound`) until the game page (task 7); window from `tcgcsv_sync_window_minutes` (default 60). Delisting only runs at the end of a complete run in one process (not on retry/resume runs). Dashboard banner lists failed files with URL, HTTP status and error, with "Reintentar fallidos"; Settings page shows both jobs with "Ejecutar ahora" / "Forzar". Live check in Docker: manual run skipped with 1 request (TCGCSV still on 2026-12-11 data).
   - _R2.4–R2.6, R2.8_
 
 - [ ] 7. Game support page

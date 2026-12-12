@@ -8,7 +8,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.database import Base
 from app.db_tools import backup_database, should_backup_before
-from app.models import game, card, inventory, price, sale, scan, product, customer, order, setting, catalog  # noqa: F401
+from app.models import game, card, inventory, price, sale, scan, product, customer, order, setting, catalog, job  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

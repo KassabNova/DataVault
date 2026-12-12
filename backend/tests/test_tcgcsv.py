@@ -46,7 +46,8 @@ async def run_sync(snapshot, tmp_path, force=False):
     async with TcgcsvClient(interval=0.0, transport=LocalDirTransport(snapshot)) as client:
         client.interval = 0  # tests skip the 100 ms pacing
         return await sync_game(async_session, "riftbound", client, FileStore(tmp_path / "tcgcsv"),
-                               TcgcsvApplier(), window_seconds=0, force=force)
+                               TcgcsvApplier(), window_seconds=0, force=force,
+                               retry_base_seconds=0, max_attempts=2)
 
 
 def set_day(snapshot, stamp):

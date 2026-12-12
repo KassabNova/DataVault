@@ -20,9 +20,12 @@ async def list_games(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/sync/cards")
-async def sync_cards(game_id: str, background_tasks: BackgroundTasks):
+async def sync_cards(game_id: str, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     if game_id not in list_adapters():
         raise HTTPException(404, f"No adapter for game: {game_id}")
+    game = await db.get(Game, game_id)
+    if game is not None and game.catalog_source == "tcgcsv":
+        raise HTTPException(409, f"{game_id} catalog comes from TCGCSV; run POST /api/v1/prices/sync instead")
     background_tasks.add_task(_run_sync, game_id)
     return {"status": "started", "game_id": game_id}
 

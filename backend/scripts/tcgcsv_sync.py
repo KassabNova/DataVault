@@ -4,6 +4,7 @@
     python -m scripts.tcgcsv_sync --game riftbound --force          # ignore last-updated
     python -m scripts.tcgcsv_sync --game riftbound --from-dir tests/fixtures/tcgcsv   # offline
 
+Runs the `tcgcsv_sync` job now (the scheduler runs it daily at 21:00 UTC).
 Requests are spread over --window seconds (default 60) and never faster than
 one every 100 ms.
 """
@@ -13,8 +14,6 @@ import json
 import sys
 from pathlib import Path
 
-from app.catalog.riftbound_fixes import remap_old_inventory_ids
-from app.catalog.tcgcsv_apply import TcgcsvApplier
 from app.config import settings
 from app.database import async_session
 from app.tcgcsv.client import LocalDirTransport, TcgcsvClient
@@ -26,22 +25,12 @@ async def run(game: str, force: bool, window: float, from_dir: str | None, data_
     transport = LocalDirTransport(Path(from_dir)) if from_dir else None
     store = FileStore(data_dir / "tcgcsv")
     async with TcgcsvClient(interval=0.1 if from_dir else 1.0, transport=transport) as client:
-        result = await sync_game(async_session, game, client, store, TcgcsvApplier(),
+        result = await sync_game(async_session, game, client, store,
                                  window_seconds=0 if from_dir else window, force=force)
-    if game == "riftbound" and result.status in ("succeeded", "partial"):
-        async with async_session() as db:
-            remapped, unmatched = await remap_old_inventory_ids(db)
-            await db.commit()
-        result.stats["inventory_remapped"] = len(remapped)
-        result.stats["inventory_unmatched"] = len(unmatched)
-        for old, new in remapped:
-            print(f"remapped inventory {old} -> {new}")
-        for old in unmatched:
-            print(f"could not remap inventory {old}")
     print(json.dumps({
-        "game": result.game_id, "status": result.status, "last_updated": result.last_updated,
-        "groups": result.groups, "files_ok": result.files_ok, "requests": result.requests,
-        "archived": result.archived, "stats": result.stats,
+        "run_id": result.run_id, "game": result.game_id, "status": result.status, "error": result.error,
+        "last_updated": result.last_updated, "groups": result.groups, "files_ok": result.files_ok,
+        "requests": result.requests, "archived": result.archived, "stats": result.stats,
         "failures": [f.__dict__ for f in result.failures],
     }, indent=2))
     return 0 if result.status in ("succeeded", "skipped") else 1

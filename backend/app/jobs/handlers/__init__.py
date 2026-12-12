@@ -1,0 +1,2 @@
+"""Job handlers. Each module registers its handler on import."""
+from app.jobs.handlers import price_sync, tcgcsv_sync  # noqa: F401
