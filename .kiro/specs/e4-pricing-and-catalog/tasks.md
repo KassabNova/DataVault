@@ -1,0 +1,78 @@
+# E4 Pricing, Catalog Sync and Game Support — Tasks
+
+Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`.
+
+**Part A (tasks 1–5): Riftbound end to end, run by hand.** Needs only E0 tasks 1–2, plus `app/money.py` from E0 task 4 (task 1 here can add it if task 4 hasn't run yet). Ends with Riftbound singles, sealed and prices visible in the UI.
+**Part B (tasks 6–11):** scheduling, game page, MTG and other games, cleanup. Needs E0 tasks 3, 7 and 8.
+**Part C (task 12):** repricing. Needs E1.
+
+## Part A: Riftbound first
+
+- [ ] 1. Schema
+  - Migration: `game` columns and seeded categories/sources; `card_set` and `card` columns; `catalog_product`, `current_price`, `tcgcsv_file`; backfill `card.tcgplayer_id` from `external_ids.tcg_product_id` for Riftbound.
+  - Tests: migration on a fresh DB and on a copy shape with Riftbound rows; backfill count.
+  - _R4.1, R4.5, R6.2_
+
+- [ ] 2. TCGCSV client, file store and archive
+  - `app/tcgcsv/client.py` (User-Agent, timeouts, `last-updated.txt`), CSV validation (header, row ratio), tmp → `current/` rename, daily zip rotation, `tcgcsv_file` state.
+  - `python -m scripts.tcgcsv_sync --game riftbound` runs plan + all files sequentially with pacing (no scheduler yet).
+  - Commit the 2026-12-11 Riftbound files as test fixtures.
+  - Tests: validation rejects bad header and truncated file; rotation zips the previous day only once; skipped when `last-updated` is unchanged.
+  - _R2.1–R2.3, R2.7, R3_
+
+- [ ] 3. Riftbound catalog import
+  - Apply step for `catalog_source = tcgcsv`: set matching by product IDs, new sets, card upsert by `tcgplayer_id`, ID generation, `delisted_at`, FTS update; disable the old Riftbound adapter sync.
+  - Orphan remap of the 3 inventory items.
+  - Run on a copy of the real DB; record set and card counts (expected ≈ 16 sets, ≈ 1,812 cards) in the task notes.
+  - Tests: existing IDs unchanged; new IDs follow the rule and handle collisions; renamed product updates the card; disappeared product delisted.
+  - _R6_
+
+- [ ] 4. Prices and sealed catalog
+  - Price upsert with `prev_*` and finish mapping; sealed rows to `catalog_product` with Riftbound classification rules and overrides; failed group → stale.
+  - `app/pricing/effective.py` and `v_effective_price`; `usd_to_mxn` from the setting (or config until E0 task 3).
+  - Tests: two-day sequence moves values to `prev_*`; foil and normal kept apart; stale on failure; effective price fallbacks (market → mid → none); classification of all 88 Riftbound sealed rows (unclassified listed).
+  - _R4.2, R4.3, R5.1, R5.2, R7_
+
+- [ ] 5. Riftbound in the UI
+  - Card search and catalog return effective normal/foil prices in MXN with change; card prices endpoint; Sealed tab (staff) with type and set filters; kiosk and shop show the new prices.
+  - Check by hand on the dev stack with the real DB copy; note anything that looks wrong.
+  - _R10, R7.3_
+
+## Part B: scheduling, game page, other games
+
+- [ ] 6. Scheduled sync job
+  - `tcgcsv_sync` as an E0 resumable handler: one item per file, pacing over the window, concurrency setting, 24 h request budget, retries, stale marking, partial-run alert with "retry these", freshness alert; replaces the manual script loop (script stays as `run-job`).
+  - Tests: pacing; budget stop; resume after interruption; retry-failed run contains only failed files.
+  - _R2.4–R2.6, R2.8_
+
+- [ ] 7. Game support page
+  - Enable (full download run) / disable (hide, stop syncs, keep data); admin list with counts, last sync, failures, unclassified and unmatched links, archive size; public games list returns enabled games only.
+  - Tests: disabled game hidden from search, shop and POS; enabling queues a run; owner-only.
+  - _R1_
+
+- [ ] 8. MTG: Scryfall ids and prices, TCGCSV secondary and sealed
+  - Scryfall sync reads gzipped JSONL and JSON arrays; stores `tcgplayer_id` / `tcgplayer_etched_id`; writes Scryfall `current_price`. TCGCSV MTG singles as secondary prices, sealed as catalog products, MTG classification rules; unmapped report.
+  - Record mapping coverage in the task notes.
+  - _R5.1, R8.1–R8.3_
+
+- [ ] 9. Other games
+  - Set alias tables and mapping for Pokémon, Lorcana, FaB, Yu-Gi-Oh, One Piece, SWU; classification rules; unmatched reports. One game per commit.
+  - _R8.4_
+
+- [ ] 10. Exchange rate
+  - `fx_sync` job with Banxico and manual sources; alert on failure.
+  - _R5.3_
+
+- [ ] 11. Remove the old price pipeline
+  - After every enabled game has synced successfully: backup, drop `price_record`, remove `services/tcgtracking.py`, `workers/price_sync.py` and TCGTracking adapter code; point remaining readers at `current_price`.
+  - _R4.4_
+
+## Part C: repricing (after E1)
+
+- [ ] 12. Repricing suggestions
+  - Pricing rules with basis-point multipliers and rounding; nightly suggestion job; Repricing page with accept / accept all; audit log.
+  - _R9_
+
+## Order
+
+1 → 2 → 3 → 4 → 5 (Riftbound visible), then 6 → 7 → 8 → 9 → 10 → 11, and 12 after E1.

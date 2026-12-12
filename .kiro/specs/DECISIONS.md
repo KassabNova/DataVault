@@ -18,7 +18,7 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 | E1 | SKU table and POS for every product type | E0 |
 | E2 | Customers, store credit and loyalty points | E1 |
 | E3 | Tournaments linked to customers, fees and prizes | E2 |
-| E4 | Pricing: Scryfall for MTG singles, TCGCSV for sealed and other games, game enable page | E0 |
+| E4 | Pricing and catalog sync: Scryfall for MTG singles, TCGCSV for sealed and other games, TCGCSV as Riftbound catalog, game enable page (Riftbound first) | E0; E1 for repricing |
 | E5 | Card recognition, scanner intake, drawers and chaos stacks, binder tiers | E0, E7 (recognition); E1, E4 (intake, stacks, tiers) |
 | E6 | Remaining staff UI and operations (orders, buylist, settings, backups) | E1 |
 | E7 | Image mirror | E0, E4 |
@@ -48,6 +48,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 ## D5. Prices, catalogs and images
 
 - **MTG singles:** card data, images and prices from Scryfall.
+- **Riftbound catalog:** TCGCSV is the card catalog source (sets, cards, numbers, rarity, images), replacing the TCGTracking-based adapter, whose catalog was missing Radiance, Legacy and most of Vendetta. Cards are keyed by TCGplayer product ID; existing card IDs are kept.
 - **Sealed (all games) and other games' prices:** TCGCSV. Its per-set files mix singles and sealed, so all set files of an enabled game are downloaded.
 - **Game support page:** enabling a game queues a one-time full download; disabling hides it and stops syncs but keeps the data.
 - **Daily sync:** starts about 21:00 UTC (TCGCSV publishes about 20:00 UTC), checks `last-updated.txt` first, spreads requests over about one hour, retries failed files with backoff, keeps the last good prices for files that fail, and shows the failed file list with a retry action.
@@ -63,7 +64,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Condition is set per card during batch review (default NM).
 - A batch that fails checks (page count mismatch, double-feed) goes to the exception tray as a whole to be rescanned.
 - Stack audits: rescan a stack, review differences, accept corrections.
-- Binder tiers by TCG mid price in MXN: > $200 → special binder; > $1000 → super binder. A weekly report lists cards to move in either direction.
+- Binder tiers by TCG **market** price in MXN, falling back to mid when there is no market price: > $200 → special binder; > $1000 → super binder. A weekly report lists cards to move in either direction. (Changed from mid on 2026-12-12: on Riftbound, mid is set by one or two listings for rare cards, e.g. Kai'Sa Metal mid $10,000 vs market $2,739.)
 - Online orders reserve the unit so it can't be sold at the counter while being pulled.
 - **Card recognition (option B):** detect and straighten the card (OpenCV), search by image embedding (DINOv2-small, ONNX, runs locally on CPU), read the printed set code and collector number (RapidOCR) to pick the exact printing, and auto-accept only above thresholds calibrated on labeled real scans (target: ≥ 99.5% accepted precision). One endpoint serves the scanner intake and the webcam page. Chosen over improving pHash (0/8 correct on real scans) and over a paid cloud API (vendor and internet dependency).
 

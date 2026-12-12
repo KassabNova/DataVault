@@ -205,7 +205,7 @@ plan(items in seq order, game, stacks with free space, tier thresholds, prices) 
   [(item_seq, location_code)], new_stacks_needed
 ```
 
-1. Tier each item by MXN mid (R11). Special/super items → binder; listed separately ("pull these 3 out: #12, #57, #88").
+1. Tier each item by MXN market price, mid as fallback (R11). Special/super items → binder; listed separately ("pull these 3 out: #12, #57, #88").
 2. Remaining items in seq order fill: stacks of this game with `quantity < refill_threshold`, fullest first (so stacks reach 100 sooner), each up to `capacity`; then the open stack with the most free space; then new stacks `D{drawer}-S{next}` in the drawer staff chose.
 3. Output as contiguous ranges, so the physical pile is cut, not sorted: `1–48 → D03-S17`, `49–100 → D03-S18 (new)`. Binder items inside a range are pulled out first, so ranges skip their seq numbers.
 

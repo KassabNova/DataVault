@@ -2,7 +2,7 @@
 
 Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`.
 
-**Part A (tasks 1–7)** only needs E0 and the E7 image mirror. **Part B (tasks 8–14)** also needs E1 (SKU) and, for binder tiers, E4 (TCG mid prices).
+**Part A (tasks 1–7)** only needs E0 and the E7 image mirror. **Part B (tasks 8–14)** also needs E1 (SKU) and, for binder tiers, E4 (TCG prices).
 
 ## Part A: recognition
 

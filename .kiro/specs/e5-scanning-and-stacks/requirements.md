@@ -18,7 +18,7 @@ Decisions referenced: D1, D5, D6 in `../DECISIONS.md`.
 | Needs | From | Used for |
 |---|---|---|
 | `sku` table, POS selling a SKU | E1 | Cards are stocked and sold as SKUs (card + condition + language + finish) |
-| `current_price` with TCG mid, `card.tcgplayer_id` | E4 | Binder tiers |
+| `current_price` (market, mid fallback), `card.tcgplayer_id` | E4 | Binder tiers |
 | Local image originals | E7 | Building the embedding index |
 | Jobs, settings, staff auth, tests | E0 | Index builds, thresholds, protected routes |
 
@@ -123,8 +123,8 @@ E5 tasks are ordered so recognition (R1–R4) can start once E0 and E7 are done,
 
 ### R11. Binder tiers
 
-1. THE tier of a single SHALL be decided by its TCG mid price in MXN (USD mid × the `usd_to_mxn` setting): above the special threshold (default $200 MXN) → special binder; above the super threshold (default $1000 MXN) → super binder; otherwise a stack.
-2. IF a card has no TCG mid price, THEN THE system SHALL use the market price, and IF it has neither, it goes to a stack and is listed as `unpriced`.
+1. THE tier of a single SHALL be decided by its TCG market price in MXN (USD market × the `usd_to_mxn` setting), for the copy's finish (normal or foil): above the special threshold (default $200 MXN) → special binder; above the super threshold (default $1000 MXN) → super binder; otherwise a stack.
+2. IF a card has no market price, THEN THE system SHALL use the TCG mid price, and IF it has neither, it goes to a stack and is listed as `unpriced`.
 3. A scheduled weekly job SHALL produce a report of cards whose current location doesn't match their tier, in both directions, grouped by source location.
 4. Staff SHALL be able to mark report lines as moved, which updates location counts.
 5. Thresholds SHALL be settings.
