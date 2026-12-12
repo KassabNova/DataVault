@@ -104,8 +104,8 @@ class Adapter(BaseAdapter):
         names_batch: list[dict] = []
 
         for c in cards_data:
-            # Skip tokens, emblems, art_series, etc.
-            if c.get("layout") in ("token", "double_faced_token", "art_series"):
+            # Skip art_series only
+            if c.get("layout") in ("art_series",):
                 continue
             if c.get("digital", False):
                 continue
