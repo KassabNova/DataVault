@@ -19,7 +19,7 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 | E2 | Customers, store credit and loyalty points | E1 |
 | E3 | Tournaments linked to customers, fees and prizes | E2 |
 | E4 | Pricing: Scryfall for MTG singles, TCGCSV for sealed and other games, game enable page | E0 |
-| E5 | Scanner intake, drawers and chaos stacks, binder tiers | E1, E4 |
+| E5 | Card recognition, scanner intake, drawers and chaos stacks, binder tiers | E0, E7 (recognition); E1, E4 (intake, stacks, tiers) |
 | E6 | Remaining staff UI and operations (orders, buylist, settings, backups) | E1 |
 | E7 | Image mirror | E0, E4 |
 
@@ -65,6 +65,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Stack audits: rescan a stack, review differences, accept corrections.
 - Binder tiers by TCG mid price in MXN: > $200 → special binder; > $1000 → super binder. A weekly report lists cards to move in either direction.
 - Online orders reserve the unit so it can't be sold at the counter while being pulled.
+- **Card recognition (option B):** detect and straighten the card (OpenCV), search by image embedding (DINOv2-small, ONNX, runs locally on CPU), read the printed set code and collector number (RapidOCR) to pick the exact printing, and auto-accept only above thresholds calibrated on labeled real scans (target: ≥ 99.5% accepted precision). One endpoint serves the scanner intake and the webcam page. Chosen over improving pHash (0/8 correct on real scans) and over a paid cloud API (vendor and internet dependency).
 
 ## D7. Accounts and deployment
 
