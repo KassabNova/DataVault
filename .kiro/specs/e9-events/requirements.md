@@ -21,7 +21,7 @@ Decisions referenced: D4, D7, D9 in `../DECISIONS.md`.
 
 - `tournament` table with name, game, format, status, capacity and `entry_fee_cents`; no date, time or description. Staff page `Tournaments.tsx` creates and runs them. The shop home lists open tournaments with no date.
 - E3 R1 specifies events with date/time, recurring series and a public calendar; not built.
-- **Wizards:** stores schedule MTG events in EventLink. The public Store & Event Locator (`locator.wizards.com`) reads events from a GraphQL API (`api.tabletop.wizards.com/silverbeak-griffin-service/graphql`) without login. Wizards publishes no supported export API; this is the locator's own backend.
+- **Wizards:** stores schedule events in EventLink; they appear on the public Store & Event Locator. The store page `https://locator.wizards.com/store/<storeId>` is rendered on the server and lists the store's upcoming events (title, date, time, capacity, fee when set) with no login. Wizards publishes no supported export API. **Development store (2026-12-29):** until Sector Seven has its WPN id, use **Deathstar Games, Zapopan (store id 13279)**; a saved copy of its page is `backend/tests/fixtures/wizards/store-13279-2026-12-29.html` (17 events: D&D nights, Commander, Star Trek Standard Showdown, prerelease, store championship). Seed development events from it.
 - **Pokémon:** stores schedule sanctioned events in the Play! Pokémon Tournaments tool; they appear on the public event locator at `events.pokemon.com`. There is no documented API; community tools read the locator's data. The endpoint must be confirmed at implementation time.
 
 ## Competitor reference
@@ -93,6 +93,6 @@ El Duende's `/eventos` is a "Cartelera de eventos" plus a private-events offer: 
 ## Open questions
 
 1. **Spaces:** what spaces can be booked (whole store, play area, a table zone) and their capacities? Do we take private events at all at launch?
-2. **Store ids:** the store's Wizards (WPN) organization id and Play! Pokémon store/location id.
+2. **Store ids:** Sector Seven's WPN store id and Play! Pokémon store id don't exist yet. Development uses Deathstar Games (13279) for Wizards; find a Guadalajara/Zapopan Play! Pokémon store for the same purpose.
 3. **Other games:** Riftbound, One Piece, Lorcana and SWU organized play use their own tools (e.g. Bandai TCG+, Melee, Ravensburger Play Hub). Import any of them, or enter those by hand?
 4. **Which weekly events to seed** (carried over from E3): game, day, time, fee.

@@ -103,5 +103,5 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 
 - In-store board game library like El Duende's: an access fee per person (a `service` SKU sold at the POS), one game at a time per visit, copies tracked by code. Library copies are assets, never sale stock.
 - Board game metadata from BoardGameGeek when a token is configured, otherwise by hand.
-- Open: take-home rentals, the fee and its rules.
+- In-store only (no take-home rentals). Access is $70 MXN per person and includes one free Calpis drink, added to the ticket at $0 so drink stock stays right (2026-12-29).
 

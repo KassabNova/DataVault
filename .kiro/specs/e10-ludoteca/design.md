@@ -22,7 +22,7 @@ erDiagram
 
 **`library_loan`**: `id`, `visit_id`, `copy_id`, `out_at`, `back_at`, `returned_complete` (bool), `return_note`, `staff_user_id`. Partial unique index: one open loan per copy (`back_at IS NULL`).
 
-The access fee is a normal `service` SKU (`code` setting `ludoteca_access_sku_id`). Selling it at the POS with the "Ludoteca" quick button opens a visit (people = quantity) and asks for the table label. No new money tables.
+The access fee is a normal `service` SKU (setting `ludoteca_access_sku_id`, $70 MXN). Its included drink: settings `ludoteca_included_drink_sku_id` (Calpis) and `ludoteca_included_drink_choices` (SKU ids). The POS adds the drink as a $0 line (`line_discount` = full price, reason `incluido en ludoteca`) so stock, the ticket and reports all show it. Selling it at the POS with the "Ludoteca" quick button opens a visit (people = quantity) and asks for the table label. No new money tables.
 
 ## Services
 

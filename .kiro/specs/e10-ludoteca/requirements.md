@@ -55,7 +55,8 @@ Decisions referenced: D1 (SKUs), D3 (tax), D10 in `../DECISIONS.md`.
 
 ### R3. Access fee through the POS
 
-1. THE access fee SHALL be a `service` SKU ("Acceso ludoteca", per person per day) priced by the owner; staff sell it at the POS like any item, with the tax of its category.
+1. THE access fee SHALL be a `service` SKU ("Acceso ludoteca", per person per day, $70 MXN IVA included by default) priced by the owner; staff sell it at the POS like any item, with the tax of its category.
+4. Each access SHALL include one drink from a configured drink SKU (default: Calpis). Selling the access at the POS SHALL add that drink to the ticket at $0 so its stock goes down; staff MAY swap it for another drink in the "incluido" list, or remove it if the customer doesn't want it.
 2. Optional settings SHALL allow: a time-limited fee (e.g. per 3 hours) instead of all day, and free access with a purchase above an amount or for members (E2, later).
 3. A visit SHALL record the people count, the sale, and the table, so staff know who has paid today.
 
@@ -75,7 +76,7 @@ Decisions referenced: D1 (SKUs), D3 (tax), D10 in `../DECISIONS.md`.
 
 ## Open questions
 
-1. **In-store only, or also take-home rental?** El Duende lends for play in the store. If Sector Seven also rents games to take home, that needs deposits, due dates and late fees (an extra requirement set).
-2. **Fee:** price per person, all day or per hours, and any free-access rules (with purchase, members, tournament players).
+1. ~~In-store only, or also take-home rental?~~ **Resolved 2026-12-29: in-store only.** No deposits, due dates or late fees.
+2. ~~Fee~~ **Resolved 2026-12-29: $70 MXN per person (IVA included), and it includes one free Calpis drink.** Duration (all day vs hours) defaults to all day until decided; free-access rules (with purchase, members) stay optional settings, off.
 3. **BoardGameGeek:** BGG's XML API now needs a registered application token. Register one for Sector Seven, or enter metadata by hand?
 4. **Initial library:** how many games and copies at launch? A CSV import (title, language, copies) would save time if there are more than ~30.

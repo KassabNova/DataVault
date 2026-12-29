@@ -43,7 +43,7 @@ class EventSource(Protocol):
 
 `ExternalEvent` = external id, title, starts_at, ends_at?, format, game, fee_text, capacity?, url.
 
-- **Wizards:** POST to the locator's GraphQL (`api.tabletop.wizards.com/silverbeak-griffin-service/graphql`) for the organization's upcoming events. The query and response are captured as fixtures; a contract test runs the adapter against them. Because this is an internal API, the adapter validates the response shape and raises `SourceChanged` instead of guessing.
+- **Wizards:** GET `https://locator.wizards.com/store/{wizards_store_id}` and parse the server-rendered "Upcoming Events" list (title, date, time, capacity, fee). Event links/ids are taken from the markup when present, else a stable hash of store+title+start. Contract test against `tests/fixtures/wizards/store-13279-2026-12-29.html`. The adapter checks the page structure (store name, "Upcoming Events" heading) and raises `SourceChanged` instead of guessing. The locator's GraphQL backend (`api.tabletop.wizards.com/...`) is a fallback if the page changes.
 - **Pokémon:** adapter for the public event locator data, endpoint confirmed at implementation; if none is usable, only the paste-a-URL fallback ships (R6.2), which parses the event page's structured data.
 
 `events_import` job (every 6 hours, one item per source, E0 job runner): fetch → upsert `external_event` by hash → create/update `event` for changed ones → mark `gone_at` and cancel events whose external row disappeared for 2 consecutive runs (avoids cancelling on a transient partial response). Settings: `wizards_org_id`, `pokemon_store_id`, `events_import_enabled`.
