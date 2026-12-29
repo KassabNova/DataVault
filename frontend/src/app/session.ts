@@ -26,5 +26,5 @@ export const useSession = () => useContext(Ctx)
 /** Where to go after logging in: the page they came from, else POS for staff, shop for customers. */
 export function homeFor(account: Account, from: string | null) {
   if (from && from.startsWith('/') && !from.startsWith('//')) return from
-  return account.type === 'staff' ? '/sales' : '/shop'
+  return account.type === 'staff' ? '/sales' : '/'
 }

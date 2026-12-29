@@ -152,7 +152,7 @@ function Welcome({ account }: { account: Account }) {
   const next = [
     { to: '/shop/catalog?type=single', title: 'Busca tus cartas', text: 'Singles revisados una por una, con precio por condición.' },
     { to: '/shop/catalog?type=sealed', title: 'Aparta sellado', text: 'Sobres, cajas y bundles; recoges en tienda.' },
-    { to: '/shop#torneos', title: 'Juega con nosotros', text: 'Torneos cada semana. Muy pronto te inscribes desde aquí.' },
+    { to: '/#torneos', title: 'Juega con nosotros', text: 'Torneos cada semana. Muy pronto te inscribes desde aquí.' },
   ]
   return (
     <div className="max-w-4xl mx-auto py-6">

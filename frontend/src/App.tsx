@@ -40,7 +40,7 @@ function Sidebar() {
 
   const navSections = [
     { items: [
-      { to: '/', label: `📊 ${t('nav.dashboard')}` },
+      { to: '/tienda', label: `📊 ${t('nav.dashboard')}` },
     ]},
     { items: [
       { to: '/inventory', label: `📦 ${t('nav.inventory')}` },
@@ -86,7 +86,7 @@ function Sidebar() {
 
         {/* Quick links to other views */}
         <div className="text-[10px] text-gray-500 space-y-1 mb-3">
-          <a href="/shop" className="block hover:text-gray-300">→ Tienda online</a>
+          <a href="/" className="block hover:text-gray-300">→ Tienda online</a>
           <a href="/kiosk" className="block hover:text-gray-300">→ Modo kiosko</a>
         </div>
 
@@ -115,7 +115,7 @@ function StaffLayout() {
       <Sidebar />
       <main className="flex-1 md:ml-0">
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/tienda" element={<Dashboard />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/products" element={<Placeholder title="Productos Sellados" />} />
           <Route path="/catalog" element={<Catalog />} />
@@ -152,8 +152,13 @@ export default function App() {
           <Route path="/contrasena/:token" element={<SetPassword />} />
         </Route>
 
-        <Route path="/shop" element={<ShopLayout />}>
+        {/* The public home page is the root for everyone (E8 R1). */}
+        <Route path="/" element={<ShopLayout />}>
           <Route index element={<ShopHome />} />
+        </Route>
+
+        <Route path="/shop" element={<ShopLayout />}>
+          <Route index element={<Navigate to="/" replace />} />
           <Route path="catalog" element={<ShopBrowse />} />
           <Route path="card" element={<ShopCard />} />
           <Route path="cart" element={<ShopCheckout />} />

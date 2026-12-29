@@ -150,7 +150,7 @@ async def register_customer(db: AsyncSession, name: str, email_addr: str, passwo
     await db.flush()
     await _set_password(db, password, customer_id=customer.id)
     await email.send(db, addr, "welcome", customer.locale, name=customer.name,
-                     url=f"{settings.public_base_url.rstrip('/')}/shop")
+                     url=f"{settings.public_base_url.rstrip('/')}/")
     return _session(customer)
 
 

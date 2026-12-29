@@ -7,6 +7,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - _R6_
 
 - [ ] 2. One route table and the shared shell
+  - Partly done (2026-12-29): `/` is the public home for everyone (was the staff dashboard, which redirected guests to login); staff dashboard at `/tienda`; `/shop` redirects to `/`. Remaining: Spanish paths, staff pages under `/tienda/`, shared shell, legacy redirect table.
   - `app/Router.tsx` with the page map (public and customer paths now, staff paths under `/tienda/`), `app/Shell.tsx` from `ShopLayout`, staff pages moved under the shell with a section sub-header; sidebar removed.
   - Legacy redirects for `/shop/*`, the old staff paths and `/kiosk`, with a test over the table.
   - _R1, R5.1, R5.2_

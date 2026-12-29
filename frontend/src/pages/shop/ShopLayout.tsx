@@ -43,7 +43,7 @@ function ShopHeader() {
       </div>
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
         <button className="md:hidden text-2xl text-s7-neon" onClick={() => setMenu(m => !m)} aria-label="Menú">☰</button>
-        <Link to="/shop" className="shrink-0" aria-label="Sector Seven, inicio">
+        <Link to="/" className="shrink-0" aria-label="Sector Seven, inicio">
           <img src="/brand/s77-light.png" alt="Sector Seven" className="h-11 w-auto" />
         </Link>
         <form onSubmit={search} className="flex-1 max-w-xl hidden sm:flex">
@@ -53,7 +53,7 @@ function ShopHeader() {
         </form>
         <nav className="ml-auto flex items-center gap-4 text-sm">
           {isStaff && <Link to="/sales" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
-          {isStaff && <Link to="/" className="hover:text-white hidden sm:block">Tienda</Link>}
+          {isStaff && <Link to="/tienda" className="hover:text-white hidden sm:block">Tienda</Link>}
           {account?.type === 'customer' && <Link to="/shop/orders" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
           {account
             ? <button onClick={signOut} className="hover:text-white hidden sm:block" title={account.email}>Salir</button>
@@ -84,7 +84,7 @@ function ShopHeader() {
               {CATEGORY_LABEL[c]}
             </NavLink>
           ))}
-          <a href="/shop#torneos" onClick={() => setMenu(false)} className="whitespace-nowrap py-1 text-s7-cyan hover:text-white">Torneos</a>
+          <a href="/#torneos" onClick={() => setMenu(false)} className="whitespace-nowrap py-1 text-s7-cyan hover:text-white">Torneos</a>
         </div>
       </div>
     </header>
@@ -112,7 +112,7 @@ function ShopFooter() {
           {store.address && <p>{store.address}</p>}
           {store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} className="block hover:text-white">WhatsApp</a>}
           {store.instagram && <a href={`https://instagram.com/${store.instagram}`} className="block hover:text-white">@{store.instagram}</a>}
-          <a href="/shop#visitanos" className="block hover:text-white">Horario y ubicación</a>
+          <a href="/#visitanos" className="block hover:text-white">Horario y ubicación</a>
         </div>
       </div>
       <p className="text-center font-s7-mono text-[10px] tracking-widest text-gray-600 pb-6">SECTORSEVEN.MX · PRECIOS EN MXN CON IVA INCLUIDO</p>

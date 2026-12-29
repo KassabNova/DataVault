@@ -63,7 +63,7 @@ export default function ShopCard() {
   return (
     <div>
       <nav className="font-s7-mono text-xs uppercase tracking-widest text-gray-500 mb-6 flex gap-2 flex-wrap">
-        <Link to="/shop" className="hover:text-white">Inicio</Link><span>/</span>
+        <Link to="/" className="hover:text-white">Inicio</Link><span>/</span>
         <Link to={`/shop/catalog?game=${card.game_id}`} className="hover:text-white" style={{ color: g.accent }}>{g.short}</Link><span>/</span>
         <Link to={`/shop/catalog?game=${card.game_id}&type=single`} className="hover:text-white">Singles</Link>
       </nav>
