@@ -83,13 +83,16 @@ Decisions referenced: D7 (accounts and deployment), D8 (one site, role-aware nav
 1. THE site SHALL use the purple logo by default and the lime variants (`#ceff05`) as the secondary accent only for promotions, "nuevo" and event highlights, so purple stays the action colour.
 2. Mascot poses SHALL be assigned by mood: welcome/hero (card), success (throw), opening product or new arrivals (pack), errors and "no encontramos nada" (table flip).
 
-### R7. Taller (deferred)
+### R7. Taller (3D-printed inserts and parts)
 
-1. THE page map SHALL reserve `/taller` but THE site SHALL NOT link to it until the store offers made-in-store accessories (open question).
+1. `/taller` SHALL present the store's 3D-printed inserts, organizers and parts: what they are, how ordering works, and a catalog filtered by game (board game or TCG) and type (inserto, organizador, pieza).
+2. Taller items SHALL be SKUs in a new category `printed_3d` (tax like accessories), sold in the shop and the POS like any product; made-to-order items SHALL show "sobre pedido" with an estimated lead time instead of stock.
+3. A logged-in customer SHALL request a custom piece (game, what they need, photos, notes); staff reply with a price and lead time, and an accepted request becomes an online order.
+4. THE header SHALL link to Taller once at least one item or the request form is published.
 
 ## Open questions
 
 1. ~~Remote staff access~~ **Resolved 2026-12-29 (D8):** staff and owner pages are reachable from anywhere with a login; access is gated by role, not network. No two-step login and no Cloudflare Access for now; Google sign-in later (E0 task 6c).
 2. **Same email for staff and customer:** if an employee is also a customer with the same email, the login page logs into the staff account and shows a switch to "ver como cliente". OK?
-3. **Taller:** does Sector Seven offer stickers, 3D prints or custom inserts? If not, we drop the page.
-4. **Domain:** is the public site `sectorseven.mx` with the staff area on the same domain, or a separate subdomain like `caja.sectorseven.mx` for the in-store devices?
+3. ~~Taller~~ **Resolved 2026-12-29:** yes, Sector Seven sells 3D-printed inserts and parts; R7 is in scope.
+4. ~~Domain~~ **Resolved 2026-12-29:** one address for everything (`sectorseven.mx`, staff area at `/tienda`).

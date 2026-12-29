@@ -21,6 +21,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - `/visitanos` (store settings, map link, how apartados work), legal pages with editable text from settings, `/producto/:skuId` for non-card items, Spanish paths for catalog/card/cart.
   - _R4_
 
+- [ ] 4b. Taller
+  - `printed_3d` SKU category, `/taller` page with catalog and filters, "sobre pedido" lead time, custom request form with photos, staff inbox (reply price and lead time → order).
+  - _R7_
+
 - [ ] 5. One login page (needs E0 task 6)
   - `POST /auth/login` for staff and customers with `remember`; `/entrar`, `/recuperar`, `/contrasena/:token` pages; return to `from`; staff land on the POS; logout.
   - Update E0 design to the unified endpoint.

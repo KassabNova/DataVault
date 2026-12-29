@@ -284,6 +284,6 @@ Model export: `scripts/export_dinov2_onnx.py` (one-time, needs `torch`, run on a
 
 ## Open questions
 
-1. **Drawer numbering:** `D01…`, `S01…` per drawer, or a store-wide stack number? Default in this design: `D03-S17`.
-2. **Label printer:** a Brother QL with 62 mm tape is assumed for label sizing; tell me if you have something else.
-3. **How many cards does a drawer hold?** Used for "drawer full" warnings; default 30 stacks.
+1. ~~Drawer numbering~~ **Resolved 2026-12-29:** each location has a staff-chosen external label (what's written on the furniture) plus a system internal code (`D03`, `D03-S17`). Staff open the drawer by its label and search inside by the internal code.
+2. ~~Label printer~~ **Resolved:** Brother QL-1110NWB (network/USB, up to 102 mm). Labels are rendered for 62 mm continuous tape by default, 102 mm as an option, printed from the browser.
+3. ~~Drawer capacity~~ **Resolved:** staff pick the drawer when placing a batch and reassign when one is full; capacity per drawer is a setting (default 30 stacks) used only for "drawer full" warnings.

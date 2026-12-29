@@ -63,6 +63,8 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 
 ## D6. Scanner intake, drawers and chaos stacks
 
+- (2026-12-29) Each drawer/stack has a staff-chosen external label on the furniture plus a system internal code; staff choose the drawer when placing and can reassign when full. Labels print on the store's Brother QL-1110NWB.
+
 - The fi-8170 scanner feed is the only intake input.
 - Physical layout: drawers hold chaos stacks of about 100 cards from one game. Drawers and stacks have unique labeled IDs.
 - Each SKU has a total count, and a per-stack count says how many copies are in which stack. Cards inside a stack are not ordered; staff search the stack by hand.
@@ -91,6 +93,8 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Staff pages use the same shell and theme as the public site (the sidebar goes away).
 - Brand: purple (`#5d00ff`) is the action colour; the lime logo variant (`#ceff05`) is a secondary accent for promotions, "nuevo" and event highlights. Mascot poses by mood (welcome, success, pack opening, table flip for errors).
 - **Access is gated by user, not by network (2026-12-29).** Staff and owner pages work from anywhere with a staff login; every route has a role and the API enforces it. To make up for the exposure: staff sessions last 12 hours, login is rate-limited, and the audit log records the staff user and IP. Owner-only API routes live under `/api/v1/admin/` so an extra edge lock (e.g. Cloudflare Access) can be added later without code changes; not used for now.
+- One address for everything: `sectorseven.mx`, staff area at `/tienda` (2026-12-29).
+- Taller is in scope: the store sells 3D-printed inserts and parts (E8 R7).
 - A per-action "in-store only" flag stays possible for specific actions (e.g. cash drawer), off by default.
 
 ## D9. Events calendar
