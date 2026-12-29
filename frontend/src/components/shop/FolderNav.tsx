@@ -103,7 +103,7 @@ export function FolderNav() {
       </div>
       {current && (
         <div id="s7-folder-panel" key={current.id} onMouseEnter={() => hover(current.id)}
-          className="absolute inset-x-0 top-full z-50 border-y border-s7-line bg-s7-panel/95 backdrop-blur shadow-2xl shadow-black/50 s7-folder-panel">
+          className="absolute inset-x-0 top-full z-50 border-y border-s7-line bg-s7-panel shadow-2xl shadow-black/50 s7-folder-panel">
           <div className="max-w-7xl mx-auto px-4 py-5"><Panel f={current} /></div>
         </div>
       )}
