@@ -20,9 +20,16 @@ export interface CartLine {
   meta?: { condition?: string | null; language?: string | null; finish?: string | null; image?: string | null; code?: string | null }
 }
 
-export interface Cart { lines: CartLine[]; ticketDiscount: Discount | null }
+/** Customer on the ticket (E2): balances as they were when selected. */
+export interface CartCustomer { id: number; name: string; code: string | null; credit_cents: number; points_cents: number }
 
-export const EMPTY_CART: Cart = { lines: [], ticketDiscount: null }
+export interface Cart {
+  lines: CartLine[]; ticketDiscount: Discount | null
+  customer?: CartCustomer | null
+  pointsRedeem?: number          // cents (1 point = 100), a ticket discount on top of the staff discount
+}
+
+export const EMPTY_CART: Cart = { lines: [], ticketDiscount: null, customer: null, pointsRedeem: 0 }
 export const STORAGE_KEY = 's7_pos_cart'
 
 export interface SkuLike {
@@ -47,10 +54,18 @@ export function ticketDiscountCents(cart: Cart): number {
   return Math.min(d.kind === 'percent' ? percentOf(afterLine, d.value) : d.value, afterLine)
 }
 
+const ticketLines = (cart: Cart) => cart.lines.map(l => ({
+  unit_shelf_cents: l.unit_shelf_cents, quantity: l.quantity, rate_bp: l.rate_bp, line_discount_cents: lineDiscountCents(l),
+}))
+
+/** Ticket with every discount, points included: what the customer pays. */
 export function totals(cart: Cart): TicketResult {
-  return computeTicket(cart.lines.map(l => ({
-    unit_shelf_cents: l.unit_shelf_cents, quantity: l.quantity, rate_bp: l.rate_bp, line_discount_cents: lineDiscountCents(l),
-  })), ticketDiscountCents(cart))
+  return computeTicket(ticketLines(cart), ticketDiscountCents(cart) + (cart.pointsRedeem ?? 0))
+}
+
+/** Total before points: the base for the redemption limit (server does the same). */
+export function totalBeforePoints(cart: Cart): number {
+  return computeTicket(ticketLines(cart), ticketDiscountCents(cart)).total_cents
 }
 
 /** Add a SKU (or one more of it). Throws when it would sell more than is sellable. */
@@ -102,7 +117,7 @@ export function priceWarning(l: CartLine, unitCents: number): string | null {
   return null
 }
 
-export interface PaymentDraft { method: 'cash' | 'card' | 'transfer'; amount_cents: number; tendered_cents?: number | null; reference?: string }
+export interface PaymentDraft { method: 'cash' | 'card' | 'transfer' | 'store_credit'; amount_cents: number; tendered_cents?: number | null; reference?: string }
 
 /** Payload for POST /sales. Discounts are sent as cents so server and POS agree to the cent. */
 export function salePayload(cart: Cart, payments: PaymentDraft[], notes?: string) {
@@ -114,6 +129,8 @@ export function salePayload(cart: Cart, payments: PaymentDraft[], notes?: string
     })),
     ticket_discount_cents: ticketDiscountCents(cart),
     expected_total_cents: t.total_cents,
+    ...(cart.customer ? { customer_id: cart.customer.id } : {}),
+    ...(cart.pointsRedeem ? { points_redeem_cents: cart.pointsRedeem } : {}),
     payments: payments.filter(p => p.amount_cents > 0).map(p => ({
       method: p.method, amount_cents: p.amount_cents,
       ...(p.method === 'cash' && p.tendered_cents ? { tendered_cents: p.tendered_cents } : {}),
@@ -133,7 +150,9 @@ export function balance(totalCents: number, payments: PaymentDraft[]) {
 export function loadCart(raw: string | null): Cart {
   try {
     const c = raw ? JSON.parse(raw) : null
-    return c && Array.isArray(c.lines) ? { lines: c.lines, ticketDiscount: c.ticketDiscount ?? null } : EMPTY_CART
+    return c && Array.isArray(c.lines)
+      ? { lines: c.lines, ticketDiscount: c.ticketDiscount ?? null, customer: c.customer ?? null, pointsRedeem: c.pointsRedeem ?? 0 }
+      : EMPTY_CART
   } catch {
     return EMPTY_CART
   }

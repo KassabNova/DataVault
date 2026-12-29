@@ -24,6 +24,8 @@ class Sale(Base):
     tax_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     change_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    points_earned_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)    # E2
+    points_redeemed_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # E2, inside discount_cents
     voided_at: Mapped[datetime | None] = mapped_column(DateTime)
     voided_by: Mapped[int | None] = mapped_column(Integer)
     void_reason: Mapped[str | None] = mapped_column(String)

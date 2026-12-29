@@ -12,6 +12,7 @@ import Inventory from './pages/Inventory'
 import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
+import Customers from './pages/customers/Customers'
 import StockCounts from './pages/inventory/StockCounts'
 import ImportCsv from './pages/inventory/ImportCsv'
 import Buylist from './pages/buylist/Buylist'
@@ -59,6 +60,7 @@ function Sidebar() {
       { to: '/sales/history', label: '🧾 Ventas' },
       { to: '/sales/shifts', label: '🗄️ Cortes' },
       { to: '/orders', label: '📋 Pedidos' },
+      { to: '/customers', label: '🧑 Clientes' },
       { to: '/buylist', label: '💸 Compras' },
     ]},
     { items: [
@@ -135,6 +137,7 @@ function StaffLayout() {
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/sales" element={<Pos />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/customers" element={<Customers />} />
           <Route path="/sales/history" element={<SalesHistory />} />
           <Route path="/sales/shifts" element={<Shifts />} />
           <Route path="/buylist" element={<Buylist />} />

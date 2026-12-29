@@ -5,7 +5,7 @@ import { balance, type PaymentDraft } from './cart'
 import { Modal } from './ShiftBar'
 import { methodLabel } from './util'
 
-const METHODS: PaymentDraft['method'][] = ['cash', 'card', 'transfer']
+const METHODS: PaymentDraft['method'][] = ['cash', 'card', 'transfer', 'store_credit']
 
 /** Cash quick amounts: exact, next $50/$100/$500 bills above the amount. */
 function quickCash(amount: number) {
@@ -14,8 +14,8 @@ function quickCash(amount: number) {
   return [...out].filter(v => v >= amount).sort((a, b) => a - b).slice(0, 5)
 }
 
-export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose }: {
-  total: number; shiftOpen: boolean; busy: boolean
+export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose, creditCents = 0 }: {
+  total: number; shiftOpen: boolean; busy: boolean; creditCents?: number
   onPay: (payments: PaymentDraft[]) => void; onClose: () => void
 }) {
   const [payments, setPayments] = useState<PaymentDraft[]>([])
@@ -24,9 +24,11 @@ export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose }: {
   const [tendered, setTendered] = useState('')
   const [reference, setReference] = useState('')
   const { remaining, change } = balance(total, payments)
+  const creditLeft = creditCents - payments.filter(p => p.method === 'store_credit').reduce((s, p) => s + p.amount_cents, 0)
+  const methods = METHODS.filter(m => m !== 'store_credit' || creditCents > 0)
 
   const add = (override?: Partial<PaymentDraft>) => {
-    const amt = override?.amount_cents ?? parseMXN(amount) ?? remaining
+    const amt = Math.min(override?.amount_cents ?? parseMXN(amount) ?? remaining, method === 'store_credit' ? creditLeft : Infinity)
     if (amt <= 0) return
     const applied = Math.min(amt, remaining)
     const tend = method === 'cash' ? (override?.tendered_cents ?? (parseMXN(tendered) ?? amt)) : null
@@ -56,8 +58,8 @@ export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose }: {
       )}
       {remaining > 0 && (
         <>
-          <div className="grid grid-cols-3 gap-2 mb-3">
-            {METHODS.map(m => (
+          <div className={`grid ${methods.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-2 mb-3`}>
+            {methods.map(m => (
               <button key={m} disabled={m === 'cash' && !shiftOpen} onClick={() => setMethod(m)}
                       title={m === 'cash' && !shiftOpen ? 'Abre la caja para cobrar en efectivo' : undefined}
                       className={`py-3 rounded border dark:border-gray-700 font-semibold disabled:opacity-40 ${method === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>
@@ -86,11 +88,13 @@ export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose }: {
             </>
           ) : (
             <div className="space-y-2">
-              <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder={`Monto (${formatMXN(remaining)})`} className={field} />
-              <input value={reference} onChange={e => setReference(e.target.value)}
-                     placeholder={method === 'card' ? 'Últimos 4 dígitos (opcional)' : 'Referencia (opcional)'} className={field} />
+              {method === 'store_credit' && <p className="text-xs text-gray-500">Crédito disponible: {formatMXN(creditLeft)}</p>}
+              <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)}
+                     placeholder={`Monto (${formatMXN(method === 'store_credit' ? Math.min(remaining, creditLeft) : remaining)})`} className={field} />
+              {method !== 'store_credit' && <input value={reference} onChange={e => setReference(e.target.value)}
+                     placeholder={method === 'card' ? 'Últimos 4 dígitos (opcional)' : 'Referencia (opcional)'} className={field} />}
               <button disabled={busy} onClick={() => add()} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded py-3">
-                Cobrar {formatMXN(parseMXN(amount) ?? remaining)} con {methodLabel(method).toLowerCase()}
+                Cobrar {formatMXN(Math.min(parseMXN(amount) ?? remaining, method === 'store_credit' ? creditLeft : Infinity))} con {methodLabel(method).toLowerCase()}
               </button>
             </div>
           )}

@@ -64,7 +64,7 @@ async def test_transfer_credit_flags_and_cancel(riftbound, snapshot, tmp_path, c
     t = (await client.post("/api/v1/trade-ins", json={"lines": [{"card_id": CARD, "offer_cents": 25000}]})).json()
     assert t["lines"][0]["flagged"] and t["flagged_count"] == 1
     r = await client.post(f"/api/v1/trade-ins/{t['id']}/accept", json={"payout_method": "credit"})
-    assert r.status_code == 409 and "E2" in r.json()["detail"]
+    assert r.status_code == 409 and "cliente" in r.json()["detail"]
     r = await client.post(f"/api/v1/trade-ins/{t['id']}/accept", json={"payout_method": "transfer"})
     assert r.status_code == 409 and "revisar" in r.json()["detail"]
     r = await client.post(f"/api/v1/trade-ins/{t['id']}/accept",
@@ -85,3 +85,19 @@ async def test_exclusions_owner_only(anon, db):
     h = {"Authorization": f"Bearer {tok}"}
     assert (await anon.post("/api/v1/buylist/exclusions", headers=h, json={"game_id": "mtg", "reason": "no"})).status_code == 403
     assert (await anon.get("/api/v1/buylist/exclusions", headers=h)).status_code == 200
+
+
+async def test_store_credit_payout_posts_ledger_and_costs_cash_equivalent(riftbound, snapshot, tmp_path, client):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+    m = (await client.post("/api/v1/customers", json={"name": "Mariana", "email": "m@x.mx"})).json()
+    t = (await client.post("/api/v1/trade-ins", json={"customer_id": m["id"], "lines": [{"card_id": CARD, "quantity": 2, "offer_cents": 5000}]})).json()
+    assert t["customer"]["id"] == m["id"] and t["seller_name"] == "Mariana" and t["credit_offer_cents"] == 13000
+    done = (await client.post(f"/api/v1/trade-ins/{t['id']}/accept", json={"payout_method": "credit"})).json()
+    assert done["total_payout_cents"] == 13000 and done["payout_method"] == "credit"
+    c = (await client.get(f"/api/v1/customers/{m['id']}")).json()
+    assert c["credit_cents"] == 13000
+    led = (await client.get(f"/api/v1/customers/{m['id']}/ledger")).json()
+    assert led[0]["reason"] == "trade_in" and led[0]["ref_id"] == t["id"]
+    sku = (await client.get(f"/api/v1/skus/{done['lines'][0]['sku_id']}")).json()
+    assert sku["cost_cents"] == 5000  # cash equivalent, not the 130 % credit
+    assert (await client.get("/api/v1/shifts/current")).json()["shift"] is None  # no drawer needed

@@ -135,6 +135,7 @@ class SaleLine(Base):
     card_id: Mapped[str | None] = mapped_column(String)
     condition: Mapped[str | None] = mapped_column(String)
     finish: Mapped[str | None] = mapped_column(String)
+    points_earned_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # E2, for proportional returns
 
 
 class SalePayment(Base):

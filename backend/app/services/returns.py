@@ -16,11 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.sale import Sale
 from app.models.sku import SaleLine, SaleReturn, SaleReturnLine, Sku
-from app.services import inventory
+from app.services import inventory, loyalty
 from app.services import shifts as shift_svc
 from app.settings_registry import get_setting
 
-REFUND_METHODS = ("cash", "card", "transfer")
+REFUND_METHODS = ("cash", "card", "transfer", "store_credit")
 
 
 class ReturnError(ValueError):
@@ -76,6 +76,7 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
     await db.flush()
     seen: set[int] = set()
     total = 0
+    refunded: list[tuple[SaleLine, int]] = []
     for req in lines:
         ln = sale_lines.get(req.sale_line_id)
         if ln is None:
@@ -97,6 +98,7 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
         db.add(SaleReturnLine(return_id=ret.id, sale_line_id=ln.id, quantity=req.quantity,
                               restock=req.restock, total_cents=t, net_cents=n, tax_cents=x))
         total += t
+        refunded.append((ln, t))
         if req.restock and ln.sku_id is not None:
             sku = await db.get(Sku, ln.sku_id)
             if sku is not None and sku.tracked:
@@ -105,6 +107,10 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
     if refund_method == "cash" and total > await shift_svc.expected_cash(db, shift):
         raise ReturnError("no hay suficiente efectivo en la caja para este reembolso")
     ret.refund_cents = total
+    try:
+        await loyalty.settle_return(db, sale, ret.id, refund_method, total, refunded, staff_id)
+    except loyalty.LoyaltyError as exc:
+        raise ReturnError(str(exc)) from exc
     await db.flush()
     return ret
 

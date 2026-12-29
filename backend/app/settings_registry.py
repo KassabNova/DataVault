@@ -88,6 +88,27 @@ for _key, _default, _max, _label in (("daily", 14, 60, "Respaldos diarios que se
                                     ("monthly", 12, 120, "Respaldos mensuales que se guardan")):
     register(SettingDef(key=f"backup_keep_{_key}", kind="int", default=_default, min=1, max=_max, label=_label,
                         group="backup"))
+# ---- E2 loyalty (group "loyalty"); changes are audited by the settings API --------
+_RATE_DEFAULTS = {"single": 100, "sealed": 200, "board_game": 500, "accessory": 500, "drink": 500, "snack": 500,
+                  "food": 500, "service": 0, "event": 0}
+_RATE_LABELS = {"single": "cartas sueltas", "sealed": "producto sellado", "board_game": "juegos de mesa",
+                "accessory": "accesorios", "drink": "bebidas", "snack": "snacks", "food": "comida",
+                "service": "servicios", "event": "eventos"}
+for _cat, _bp in _RATE_DEFAULTS.items():
+    register(SettingDef(key=f"points_rate_bp.{_cat}", kind="int", default=_bp, min=0, max=5000, group="loyalty",
+                        label=f"Puntos por compra en {_RATE_LABELS[_cat]} (centésimas de %)",
+                        description="100 = 1 % del total pagado regresa como puntos (1 punto = $1)."))
+for _key, _default, _max, _label, _desc in (
+        ("points_cash_bonus_bp", 200, 5000, "Bono por pagar en efectivo (centésimas de %)", "Se suma a la tasa de la categoría."),
+        ("points_cap_per_ticket", 500, 100000, "Máximo de puntos por ticket", ""),
+        ("points_redeem_step", 50, 10000, "Canjear en múltiplos de (puntos)", ""),
+        ("points_redeem_max_pct", 50, 100, "Canje máximo por ticket (% del total)", ""),
+        ("points_redeem_confirm_above", 500, 100000, "Pedir código al cliente arriba de (puntos)", ""),
+        ("points_tournament_attendance", 10, 10000, "Puntos por asistir a un torneo", ""),
+        ("points_birthday", 50, 10000, "Puntos de cumpleaños (0 = apagado)", "Una vez al año, en la primera visita del mes."),
+        ("credit_adjust_owner_above_cents", 50000, 10000000, "Ajustes de crédito arriba de (centavos) solo el dueño", "")):
+    register(SettingDef(key=_key, kind="int", default=_default, min=0, max=_max, label=_label, description=_desc,
+                        group="loyalty"))
 register(SettingDef(key="return_window_days", kind="int", default=30, min=0, max=365,
                     label="Días para aceptar devoluciones (después solo el dueño)", group="receipt"))
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),

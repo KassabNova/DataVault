@@ -145,7 +145,11 @@ async def register_customer(db: AsyncSession, name: str, email_addr: str, passwo
         raise AccountError("falta el nombre")
     if (await db.execute(select(Customer).where(Customer.email == addr))).scalar_one_or_none():
         raise EmailTaken("ya hay una cuenta con ese correo; entra o recupera tu contraseña")
-    customer = Customer(name=name.strip(), email=addr, phone=phone, is_active=True, marketing_opt_in=marketing_opt_in)
+    from app.services import customers as cust
+    phone = cust.norm_phone(phone)
+    await cust.ensure_unique_phone(db, phone)
+    customer = Customer(name=name.strip(), email=addr, phone=phone, is_active=True, marketing_opt_in=marketing_opt_in,
+                        code=await cust.new_code(db), privacy_accepted_at=datetime.utcnow())
     db.add(customer)
     await db.flush()
     await _set_password(db, password, customer_id=customer.id)
@@ -160,7 +164,10 @@ async def create_customer_by_staff(db: AsyncSession, name: str, email_addr: str,
     addr = norm_email(email_addr)
     if (await db.execute(select(Customer).where(Customer.email == addr))).scalar_one_or_none():
         raise EmailTaken("ya hay un cliente con ese correo")
-    customer = Customer(name=name.strip(), email=addr, phone=phone, is_active=True)
+    from app.services import customers as cust
+    phone = cust.norm_phone(phone)
+    await cust.ensure_unique_phone(db, phone)
+    customer = Customer(name=name.strip(), email=addr, phone=phone, is_active=True, code=await cust.new_code(db))
     db.add(customer)
     await db.flush()
     token = await links.create(db, customer_id=customer.id, created_by=by.id if by else None)

@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.sku import SaleLine, SalePayment, Shift, Sku, SkuCategory, TaxCategory
 from app.models.sale import Sale
 from app.pos.tax import LineInput, TaxError, compute_ticket, percent_of
-from app.services import inventory
+from app.services import inventory, loyalty
 
-PAYMENT_METHODS = ("cash", "card", "transfer")
+PAYMENT_METHODS = ("cash", "card", "transfer", "store_credit")
 
 
 class SaleError(ValueError):
@@ -65,7 +65,7 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
                         ticket_discount_cents: int = 0, ticket_discount_bp: int | None = None,
                         expected_total_cents: int | None = None, notes: str | None = None,
                         staff_user_id: int | None = None, customer_id: int | None = None,
-                        order_id: int | None = None) -> Sale:
+                        order_id: int | None = None, points_redeem_cents: int = 0, redeem_code: str | None = None) -> Sale:
     """Caller commits on success and rolls back on error."""
     if not lines:
         raise SaleError("the ticket has no lines")
@@ -104,8 +104,15 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
         gross_after_line = sum(u * r.quantity - d for r, _, u, _, _, d in resolved)
         ticket_discount = percent_of(gross_after_line, ticket_discount_bp) if ticket_discount_bp is not None \
             else ticket_discount_cents
-        ticket = compute_ticket([LineInput(u, r.quantity, rate, d) for r, _, u, rate, _, d in resolved], ticket_discount)
+        inputs = [LineInput(u, r.quantity, rate, d) for r, _, u, rate, _, d in resolved]
+        before_points = compute_ticket(inputs, ticket_discount).total_cents
+        # Points are a discount on the ticket (R6.1), so tax is computed on the reduced amount.
+        customer = await loyalty.customer_for_sale(db, customer_id)
+        await loyalty.check_redeem(db, customer, points_redeem_cents, before_points, redeem_code)
+        ticket = compute_ticket(inputs, ticket_discount + points_redeem_cents)
     except TaxError as exc:
+        raise SaleError(str(exc)) from exc
+    except loyalty.LoyaltyError as exc:
         raise SaleError(str(exc)) from exc
     if expected_total_cents is not None and expected_total_cents != ticket.total_cents:
         raise TotalMismatch(expected_total_cents, ticket.total_cents)
@@ -124,6 +131,8 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
             change += p.tendered_cents - p.amount_cents
         elif p.tendered_cents is not None:
             raise SaleError("only cash payments have a tendered amount")
+        if p.method == "store_credit" and customer is None:
+            raise SaleError("para pagar con crédito de tienda elige al cliente")
     paid = sum(p.amount_cents for p in payments)
     if paid != ticket.total_cents:
         raise SaleError(f"payments ({paid}) must equal the total ({ticket.total_cents})")
@@ -139,8 +148,9 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
                 change_cents=change, notes=notes, created_at=now)
     db.add(sale)
     await db.flush()
+    sale_lines = []
     for seq, ((req, sku, unit, rate, category_id, _), res) in enumerate(zip(resolved, ticket.lines)):
-        db.add(SaleLine(
+        sale_lines.append(SaleLine(
             sale_id=sale.id, seq=seq, sku_id=sku.id if sku else None,
             description=sku.name if sku else req.description, category_id=category_id,
             game_id=sku.game_id if sku else None, quantity=req.quantity, unit_shelf_cents=unit,
@@ -148,6 +158,7 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
             total_cents=res.total_cents, tax_rate_bp=rate, net_cents=res.net_cents, tax_cents=res.tax_cents,
             unit_cost_cents=sku.cost_cents if sku else None, card_id=sku.card_id if sku else None,
             condition=sku.condition if sku else None, finish=sku.finish if sku else None))
+        db.add(sale_lines[-1])
         if sku is not None and sku.tracked:
             if order_id is not None:
                 await inventory.pickup(db, sku.id, req.quantity, ref_type="sale", ref_id=sale.id, staff_user_id=staff_user_id)
@@ -156,6 +167,14 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
     for p in payments:
         db.add(SalePayment(sale_id=sale.id, method=p.method, amount_cents=p.amount_cents,
                            tendered_cents=p.tendered_cents, reference=p.reference))
+    await db.flush()
+    try:
+        await loyalty.settle_sale(db, sale, customer, sale_lines,
+                                  credit_paid=sum(p.amount_cents for p in payments if p.method == "store_credit"),
+                                  cash_kept=sum(p.amount_cents for p in payments if p.method == "cash"),
+                                  redeemed=points_redeem_cents, staff_id=staff_user_id)
+    except loyalty.LoyaltyError as exc:
+        raise SaleError(str(exc)) from exc
     await db.flush()
     return sale
 
@@ -182,6 +201,7 @@ async def void_sale(db: AsyncSession, sale: Sale, reason: str | None, staff_user
         if sku is not None and sku.tracked:
             await inventory.restock(db, sku.id, ln.quantity, "void", ref_type="sale", ref_id=sale.id,
                                     staff_user_id=staff_user_id)
+    await loyalty.void_sale(db, sale, staff_user_id)
     sale.status = "voided"
     sale.voided_at = datetime.utcnow()
     sale.voided_by = staff_user_id

@@ -4,7 +4,9 @@ transaction. Caller commits on success and rolls back on error.
 Accepting: pay the seller (cash out of the open shift, or a bank transfer),
 receive every line into its single SKU with the unit cost the store paid, and
 mark the trade-in accepted. When staff change the final total, unit costs are
-scaled to it so margins match what was really paid. Store credit needs E2.
+scaled to it so margins match what was really paid. Store credit (E2 task 5)
+posts a `trade_in` credit entry to the customer; its unit costs use the cash
+equivalent (credit ÷ bonus), so the bonus doesn't inflate the cost.
 """
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.buylist import offers
 from app.models.card import Card
 from app.models.scan import TradeIn, TradeInItem
-from app.services import shifts
+from app.services import ledger, shifts
 from app.services.skus import add_single_stock, price_suggestion
 from app.settings_registry import get_setting
 
@@ -74,6 +76,12 @@ async def update_draft(db: AsyncSession, trade: TradeIn, lines: list[LineIn] | N
     if "notes" in fields:
         trade.notes = (notes or "").strip() or None
     if "customer_id" in fields:
+        if customer_id is not None:
+            from app.models.customer import Customer
+            c = await db.get(Customer, customer_id)
+            if c is None or c.anonymized_at is not None:
+                raise TradeInError("cliente no encontrado")
+            trade.seller_name = trade.seller_name or c.name
         trade.customer_id = customer_id
     if lines is not None:
         await db.execute(delete(TradeInItem).where(TradeInItem.trade_in_id == trade.id))
@@ -121,12 +129,13 @@ async def accept(db: AsyncSession, trade: TradeIn, payout_method: str, staff_id:
         raise TradeInError("la compra no tiene cartas")
     if payout_method not in PAYOUTS:
         raise TradeInError(f"forma de pago inválida: {payout_method}")
-    if payout_method == "credit":
-        raise TradeInError("el crédito de tienda llega con Clientes y lealtad (E2); por ahora paga en efectivo o transferencia")
+    if payout_method == "credit" and trade.customer_id is None:
+        raise TradeInError("elige al cliente para darle crédito de tienda")
     if any(l.flagged for l in lines) and not flags_checked:
         raise TradeInError("hay cartas marcadas para revisar; confirma que revisaste autenticidad y condición")
     await _refresh_totals(db, trade)
-    total = trade.cash_offer_cents if total_cents is None else total_cents
+    default = trade.credit_offer_cents if payout_method == "credit" else trade.cash_offer_cents
+    total = default if total_cents is None else total_cents
     if total < 0:
         raise TradeInError("el total no puede ser negativo")
     if total == 0:
@@ -143,8 +152,18 @@ async def accept(db: AsyncSession, trade: TradeIn, payout_method: str, staff_id:
     else:
         current = await shifts.current(db)
         trade.shift_id = current.id if current else None
+    if payout_method == "credit":
+        try:
+            await ledger.post(db, trade.customer_id, "credit", total, "trade_in", ref_type="trade_in", ref_id=trade.id,
+                              staff_id=staff_id, note=f"Compra de cartas #{trade.id}")
+        except ledger.LedgerError as exc:
+            raise TradeInError(str(exc)) from exc
+        bonus = int(await get_setting(db, "buylist_credit_bonus_pct"))
+        cost_total = total * 100 // bonus
+    else:
+        cost_total = total
 
-    costs = scaled_costs([(l.offered_price_cents, l.quantity) for l in lines], total)
+    costs = scaled_costs([(l.offered_price_cents, l.quantity) for l in lines], cost_total)
     for line, cost in zip(lines, costs):
         if await db.get(Card, line.card_id) is None:
             raise TradeInError(f"la carta {line.card_id} ya no existe en el catálogo")
@@ -170,6 +189,15 @@ async def cancel(db: AsyncSession, trade: TradeIn) -> TradeIn:
     return trade
 
 
+async def _customer(db, customer_id: int | None) -> dict | None:
+    if customer_id is None:
+        return None
+    from app.models.customer import Customer
+    from app.services.customers import to_dict as cdict
+    c = await db.get(Customer, customer_id)
+    return cdict(c) if c else None
+
+
 async def to_dict(db: AsyncSession, trade: TradeIn) -> dict:
     from app.models.account import StaffUser
     lines = await _lines(db, trade.id)
@@ -178,6 +206,7 @@ async def to_dict(db: AsyncSession, trade: TradeIn) -> dict:
     iso = lambda d: d.isoformat() if d else None  # noqa: E731
     return {
         "id": trade.id, "status": trade.status, "seller_name": trade.seller_name, "customer_id": trade.customer_id,
+        "customer": await _customer(db, trade.customer_id),
         "notes": trade.notes, "payout_method": trade.payout_method, "payout_reference": trade.payout_reference,
         "cash_offer_cents": trade.cash_offer_cents, "credit_offer_cents": trade.credit_offer_cents,
         "total_payout_cents": trade.total_payout_cents, "shift_id": trade.shift_id, "staff_name": staff.name if staff else None,

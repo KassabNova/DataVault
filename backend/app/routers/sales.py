@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.models.customer import Customer
 from app.models.sale import Sale
 from app.models.sku import SaleLine, SalePayment, SaleReturn
 from app.models.account import StaffUser
@@ -44,6 +45,9 @@ class SaleIn(BaseModel):
     ticket_discount_bp: int | None = Field(None, ge=0, le=10000)
     expected_total_cents: int | None = None
     notes: str | None = None
+    customer_id: int | None = None                       # E2
+    points_redeem_cents: int = Field(0, ge=0)            # E2: ticket discount paid with points
+    redeem_code: str | None = None
 
 
 async def sale_dict(db: AsyncSession, s: Sale, with_lines: bool = True) -> dict:
@@ -52,6 +56,7 @@ async def sale_dict(db: AsyncSession, s: Sale, with_lines: bool = True) -> dict:
         "order_id": s.order_id, "subtotal_cents": s.subtotal_cents, "discount_cents": s.discount_cents,
         "net_cents": s.net_cents, "tax_cents": s.tax_cents, "total_cents": s.total_cents,
         "change_cents": s.change_cents, "notes": s.notes,
+        "points_earned_cents": s.points_earned_cents, "points_redeemed_cents": s.points_redeemed_cents,
         "created_at": s.created_at.isoformat() if s.created_at else None,
         "voided_at": s.voided_at.isoformat() if s.voided_at else None, "void_reason": s.void_reason,
     }
@@ -79,6 +84,9 @@ async def sale_dict(db: AsyncSession, s: Sale, with_lines: bool = True) -> dict:
         out["returns"] = [await ret_svc.return_dict(db, r) for r in rets]
         staff = await db.get(StaffUser, s.staff_user_id) if s.staff_user_id else None
         out["staff_name"] = staff.name if staff else None
+        c = await db.get(Customer, s.customer_id) if s.customer_id else None
+        out["customer"] = {"id": c.id, "name": c.name, "code": c.code, "credit_cents": c.credit_balance_cents,
+                           "points_cents": c.points_balance_cents} if c else None
     else:  # list row: enough to scan the day without opening each ticket
         out["methods"] = sorted(set((await db.execute(select(SalePayment.method).where(SalePayment.sale_id == s.id))).scalars()))
         out["item_count"] = (await db.execute(select(func.coalesce(func.sum(SaleLine.quantity), 0))
@@ -97,7 +105,8 @@ async def create_sale(body: SaleIn, db: AsyncSession = Depends(get_db), staff: S
             db, [svc.LineRequest(**l.model_dump()) for l in body.lines],
             [svc.PaymentRequest(**p.model_dump()) for p in body.payments],
             ticket_discount_cents=body.ticket_discount_cents, ticket_discount_bp=body.ticket_discount_bp,
-            expected_total_cents=body.expected_total_cents, notes=body.notes, staff_user_id=staff.id)
+            expected_total_cents=body.expected_total_cents, notes=body.notes, staff_user_id=staff.id,
+            customer_id=body.customer_id, points_redeem_cents=body.points_redeem_cents, redeem_code=body.redeem_code)
     except svc.TotalMismatch as exc:
         await db.rollback()
         raise HTTPException(409, {"message": str(exc), "expected": exc.expected, "actual": exc.actual})

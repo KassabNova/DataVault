@@ -1,7 +1,7 @@
 // POS cart model: totals, discounts, stock limits, payload, payments.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addCustom, addSku, balance, CartError, EMPTY_CART, loadCart, priceWarning, removeLine, salePayload, totals, updateLine } from '../src/pages/pos/cart.ts'
+import { addCustom, addSku, balance, CartError, EMPTY_CART, loadCart, priceWarning, removeLine, salePayload, totalBeforePoints, totals, updateLine } from '../src/pages/pos/cart.ts'
 
 const coke = { id: 1, name: 'Coca', category_id: 'drink', tax: { rate_bp: 1600 }, shelf_price_cents: 2500, cost_cents: 1200, sellable: 3, tracked: true }
 const box = { id: 2, name: 'Box', category_id: 'sealed', tax: { rate_bp: 1600 }, shelf_price_cents: 220000, cost_cents: 150000, sellable: 2, tracked: true }
@@ -54,4 +54,16 @@ test('cart survives reload; bad storage gives an empty cart', () => {
   const c = removeLine(addSku(addSku(EMPTY_CART, coke), box), 'sku-2')
   assert.deepEqual(loadCart(JSON.stringify(c)), JSON.parse(JSON.stringify(c)))
   assert.deepEqual(loadCart('{oops'), EMPTY_CART)
+})
+
+test('points redemption is a ticket discount and goes in the payload', () => {
+  let c = addSku(addSku(EMPTY_CART, box), coke)
+  c = { ...c, customer: { id: 9, name: 'M', code: 'ABCDE', credit_cents: 100000, points_cents: 10000 }, pointsRedeem: 10000 }
+  assert.equal(totalBeforePoints(c), 222500)
+  assert.equal(totals(c).total_cents, 212500)
+  const p = salePayload(c, [{ method: 'store_credit', amount_cents: 100000 }, { method: 'cash', amount_cents: 112500 }])
+  assert.equal(p.ticket_discount_cents, 0)
+  assert.equal(p.points_redeem_cents, 10000)
+  assert.equal(p.customer_id, 9)
+  assert.deepEqual(loadCart(JSON.stringify({ lines: [], ticketDiscount: null })), EMPTY_CART)
 })

@@ -92,6 +92,16 @@ TEMPLATES = {
          "If this was a mistake or you want to order again, write to us or visit the store."],
         ("See my order", url),
         "You get this email because you placed an order at Sector Seven."),
+    ("redeem_code", "es"): lambda name, url, code="", staff=False: (
+        f"Tu código para canjear puntos: {code} · {_BRAND}",
+        ["Hola " + escape(name) + ",", f"Dale este código al personal en caja para canjear tus puntos: <b style=\"font-size:22px;letter-spacing:4px\">{escape(code)}</b>",
+         "Vence en 10 minutos. Si no estás en la tienda, ignora este correo."],
+        None, "Recibes este correo porque alguien pidió canjear puntos de tu cuenta en Sector Seven."),
+    ("redeem_code", "en"): lambda name, url, code="", staff=False: (
+        f"Your code to redeem points: {code} · {_BRAND}",
+        ["Hi " + escape(name) + ",", f"Give this code to the staff at the counter to redeem your points: <b>{escape(code)}</b>",
+         "It expires in 10 minutes. If you're not at the store, ignore this email."],
+        None, "You get this email because someone asked to redeem points on your Sector Seven account."),
 }
 
 

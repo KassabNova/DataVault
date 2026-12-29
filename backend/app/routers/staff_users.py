@@ -25,12 +25,6 @@ class StaffUpdate(BaseModel):
     is_active: bool | None = None
 
 
-class CustomerCreate(BaseModel):
-    name: str = Field(..., min_length=1, max_length=120)
-    email: str
-    phone: str | None = None
-
-
 async def _row(db, s: StaffUser) -> dict:
     has_password = (await db.execute(select(LoginMethod.id).where(
         LoginMethod.staff_user_id == s.id, LoginMethod.provider == "password"))).first() is not None
@@ -88,18 +82,3 @@ async def resend_link(staff_id: int, db: AsyncSession = Depends(get_db),
     await db.commit()
     return {"message": f"enviamos un enlace a {staff.email}"}
 
-
-@router.post("/api/v1/customers", status_code=201)
-async def create_customer(body: CustomerCreate, db: AsyncSession = Depends(get_db),
-                          staff: StaffUser = Depends(require_staff), who: Actor = Depends(actor)):
-    try:
-        customer = await accounts.create_customer_by_staff(db, body.name, body.email, body.phone, staff)
-    except accounts.EmailTaken as exc:
-        await db.rollback()
-        raise HTTPException(409, str(exc))
-    except accounts.AccountError as exc:
-        await db.rollback()
-        raise HTTPException(422, str(exc))
-    await log_action(db, "customer", customer.id, "create", {"email": customer.email}, actor=who)
-    await db.commit()
-    return {"id": customer.id, "name": customer.name, "email": customer.email, "phone": customer.phone}

@@ -47,6 +47,7 @@ class DraftIn(BaseModel):
     lines: list[LineIn] | None = None
     seller_name: str | None = None
     notes: str | None = None
+    customer_id: int | None = None
 
 
 async def _get(db, trade_id: int) -> TradeIn:
@@ -67,7 +68,8 @@ async def create(body: DraftIn | None = None, db: AsyncSession = Depends(get_db)
     if body:
         try:
             await svc.update_draft(db, trade, [svc.LineIn(**l.model_dump()) for l in body.lines] if body.lines is not None else None,
-                                   seller_name=body.seller_name, notes=body.notes, fields=body.model_fields_set - {"lines"})
+                                   seller_name=body.seller_name, notes=body.notes, customer_id=body.customer_id,
+                                   fields=body.model_fields_set - {"lines"})
         except (svc.TradeInError, inventory.InventoryError) as exc:
             await db.rollback()
             _fail(exc)
@@ -81,7 +83,8 @@ async def save(trade_id: int, body: DraftIn, db: AsyncSession = Depends(get_db))
     trade = await _get(db, trade_id)
     try:
         await svc.update_draft(db, trade, [svc.LineIn(**l.model_dump()) for l in body.lines] if body.lines is not None else None,
-                               seller_name=body.seller_name, notes=body.notes, fields=body.model_fields_set - {"lines"})
+                               seller_name=body.seller_name, notes=body.notes, customer_id=body.customer_id,
+                                   fields=body.model_fields_set - {"lines"})
     except svc.TradeInError as exc:
         await db.rollback()
         _fail(exc)

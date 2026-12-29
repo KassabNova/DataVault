@@ -14,7 +14,7 @@ export function ReturnDialog({ shiftOpen, onDone, onClose, initial }: { shiftOpe
   const [sale, setSale] = useState<SaleOut | null>(initial ?? null)
   const [qty, setQty] = useState<Record<number, number>>({})
   const [damaged, setDamaged] = useState<Record<number, boolean>>({})
-  const [method, setMethod] = useState<'cash' | 'card' | 'transfer'>(shiftOpen ? 'cash' : 'card')
+  const [method, setMethod] = useState<'cash' | 'card' | 'transfer' | 'store_credit'>(shiftOpen ? 'cash' : 'card')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -82,8 +82,8 @@ export function ReturnDialog({ shiftOpen, onDone, onClose, initial }: { shiftOpe
           )}
           {chosen.length > 0 && (
             <>
-              <div className="grid grid-cols-3 gap-2 mb-2">
-                {(['cash', 'card', 'transfer'] as const).map(m => (
+              <div className={`grid ${sale.customer ? 'grid-cols-4' : 'grid-cols-3'} gap-2 mb-2`}>
+                {(['cash', 'card', 'transfer', ...(sale.customer ? ['store_credit' as const] : [])] as const).map(m => (
                   <button key={m} disabled={m === 'cash' && !shiftOpen} onClick={() => setMethod(m)}
                           className={`py-2 rounded border dark:border-gray-700 text-sm disabled:opacity-40 ${method === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>
                     {methodLabel(m)}
@@ -91,7 +91,7 @@ export function ReturnDialog({ shiftOpen, onDone, onClose, initial }: { shiftOpe
                 ))}
               </div>
               <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Motivo (opcional)" className={`${field} w-full mb-3`} />
-              <p className="text-xs text-gray-500 mb-2">Lo marcado como dañado no regresa al inventario.</p>
+              <p className="text-xs text-gray-500 mb-2">Lo marcado como dañado no regresa al inventario.{sale.customer && ` Los puntos que ganó con esto se le descuentan a ${sale.customer.name}.`}</p>
               <button disabled={busy} onClick={submit} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded py-3">
                 Reembolsar ≈ {formatMXN(estimate)}
               </button>

@@ -1,0 +1,27 @@
+{
+  "earn": [
+    {"name": "worked example (design.md): box + coke, $100 redeemed, $1,000 credit, $1,125 cash",
+     "line_totals": [210112, 2388], "rates_bp": [200, 500], "credit_paid": 100000, "cash_kept": 112500,
+     "cash_bonus_bp": 200, "cap_cents": 50000, "lines": [2225, 63], "cash_bonus": 2250, "total": 4538},
+    {"name": "card only, no bonus", "line_totals": [4500], "rates_bp": [100], "credit_paid": 0, "cash_kept": 0,
+     "cash_bonus_bp": 200, "cap_cents": 50000, "lines": [45], "cash_bonus": 0, "total": 45},
+    {"name": "all store credit earns nothing", "line_totals": [3500, 1500], "rates_bp": [500, 500], "credit_paid": 5000,
+     "cash_kept": 0, "cash_bonus_bp": 200, "cap_cents": 50000, "lines": [0, 0], "cash_bonus": 0, "total": 0},
+    {"name": "cap", "line_totals": [5000000], "rates_bp": [500], "credit_paid": 0, "cash_kept": 5000000,
+     "cash_bonus_bp": 200, "cap_cents": 50000, "lines": [250000], "cash_bonus": 100000, "total": 50000},
+    {"name": "services earn 0", "line_totals": [7000, 3500], "rates_bp": [0, 500], "credit_paid": 0, "cash_kept": 10500,
+     "cash_bonus_bp": 200, "cap_cents": 50000, "lines": [0, 175], "cash_bonus": 210, "total": 385}
+  ],
+  "max_redeem": [
+    {"ticket_total": 222500, "balance": 30000, "step_points": 50, "max_pct": 50, "result": 30000},
+    {"ticket_total": 22000, "balance": 30000, "step_points": 50, "max_pct": 50, "result": 10000},
+    {"ticket_total": 9900, "balance": 30000, "step_points": 50, "max_pct": 50, "result": 0},
+    {"ticket_total": 222500, "balance": -500, "step_points": 50, "max_pct": 50, "result": 0},
+    {"ticket_total": 222500, "balance": 7499, "step_points": 50, "max_pct": 50, "result": 5000}
+  ],
+  "reverse_fraction": [
+    {"earned": 2225, "returned": 105056, "line_total": 210112, "result": 1113},
+    {"earned": 63, "returned": 2388, "line_total": 2388, "result": 63},
+    {"earned": 45, "returned": 0, "line_total": 4500, "result": 0}
+  ]
+}

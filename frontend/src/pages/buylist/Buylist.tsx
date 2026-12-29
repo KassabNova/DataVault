@@ -10,6 +10,7 @@ import { useConfirm } from '../../components/ConfirmDialog'
 import { Modal, type ShiftReport } from '../pos/ShiftBar'
 import { errorText, methodLabel, printReceipt, utc, type PaperSize } from '../pos/util'
 import ExclusionsPanel from '../../components/ExclusionsPanel'
+import { CustomerPicker } from '../../components/CustomerPicker'
 import { TradeReceipt, type Trade, type TradeReceiptData } from './TradeReceipt'
 import { Mascot, MascotEmpty } from '../../components/Mascot'
 
@@ -62,7 +63,7 @@ export default function Buylist() {
   }, [q, game])
 
   /** Save lines/header and take the server's re-quoted trade. Calls are chained so they land in order. */
-  const save = useCallback((body: { lines?: Draft[]; seller_name?: string; notes?: string }) => {
+  const save = useCallback((body: { lines?: Draft[]; seller_name?: string; notes?: string; customer_id?: number | null }) => {
     saving.current = saving.current.then(async () => {
       try {
         const { data } = tradeId.current
@@ -171,12 +172,16 @@ export default function Buylist() {
         </div>
 
         <aside className="bg-white dark:bg-gray-800 rounded p-4 space-y-3 xl:sticky xl:top-4">
-          <SellerFields key={trade?.id ?? 'new'} trade={trade} onSave={save} />
+          <div>
+            <p className="text-xs text-gray-500 mb-1">Cliente (para pagar con crédito de tienda)</p>
+            <CustomerPicker value={trade?.customer ?? null} onChange={c => save({ customer_id: c?.id ?? null })} />
+          </div>
+          <SellerFields key={`${trade?.id ?? 'new'}-${trade?.seller_name ?? ''}`} trade={trade} onSave={save} />
           <div className="border-t dark:border-gray-700 pt-3 text-sm space-y-1">
             <div className="flex justify-between"><span>Cartas</span><span>{trade?.units ?? 0}</span></div>
             <div className="flex justify-between text-lg font-bold"><span>Efectivo</span><span>{formatMXN(trade?.cash_offer_cents ?? 0)}</span></div>
-            <div className="flex justify-between text-gray-500"><span>En crédito de tienda</span><span>{formatMXN(trade?.credit_offer_cents ?? 0)}</span></div>
-            <p className="text-[11px] text-gray-500">El crédito de tienda llega con Clientes y lealtad (E2). Por ahora se paga en efectivo o transferencia.</p>
+            <div className="flex justify-between text-lg font-bold text-green-400"><span>En crédito de tienda</span><span>{formatMXN(trade?.credit_offer_cents ?? 0)}</span></div>
+            {!trade?.customer && <p className="text-[11px] text-gray-500">Para pagar con crédito, elige o crea al cliente arriba.</p>}
           </div>
           <button disabled={!trade?.lines.length || !trade.cash_offer_cents} onClick={() => setPaying(true)} className={`${btn} w-full py-3`}>Pagar y recibir cartas</button>
         </aside>
@@ -191,7 +196,7 @@ export default function Buylist() {
   )
 }
 
-function SellerFields({ trade, onSave }: { trade: Trade | null; onSave: (b: { seller_name?: string; notes?: string }) => void }) {
+function SellerFields({ trade, onSave }: { trade: Trade | null; onSave: (b: { seller_name?: string; notes?: string; customer_id?: number | null }) => void }) {
   const [name, setName] = useState(trade?.seller_name ?? '')
   const [notes, setNotes] = useState(trade?.notes ?? '')
   return (
@@ -220,8 +225,9 @@ function MoneyInput({ value, onChange }: { value: number; onChange: (c: number) 
 
 function PayDialog({ trade, shiftOpen, onClose, onDone }: { trade: Trade; shiftOpen: boolean; onClose: () => void; onDone: (t: Trade) => void }) {
   const toast = useToast()
-  const [method, setMethod] = useState<'cash' | 'transfer'>(shiftOpen ? 'cash' : 'transfer')
-  const [total, setTotal] = useState(String(trade.cash_offer_cents / 100))
+  const [method, setMethod] = useState<'cash' | 'transfer' | 'credit'>(trade.customer ? 'credit' : shiftOpen ? 'cash' : 'transfer')
+  const offer = (m: string) => (m === 'credit' ? trade.credit_offer_cents : trade.cash_offer_cents)
+  const [total, setTotal] = useState(String(offer(method) / 100))
   const [reference, setReference] = useState('')
   const [checked, setChecked] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -235,17 +241,18 @@ function PayDialog({ trade, shiftOpen, onClose, onDone }: { trade: Trade; shiftO
   }
   return (
     <Modal title={`Pagar compra #${trade.id}`} onClose={onClose}>
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        {(['cash', 'transfer'] as const).map(m => (
-          <button key={m} disabled={m === 'cash' && !shiftOpen} onClick={() => setMethod(m)}
-                  className={`py-2 rounded border dark:border-gray-700 text-sm disabled:opacity-40 ${method === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{methodLabel(m)}</button>
+      <div className="grid grid-cols-3 gap-2 mb-3">
+        {(['credit', 'cash', 'transfer'] as const).map(m => (
+          <button key={m} disabled={(m === 'cash' && !shiftOpen) || (m === 'credit' && !trade.customer)} onClick={() => { setMethod(m); setTotal(String(offer(m) / 100)) }}
+                  className={`py-2 rounded border dark:border-gray-700 text-sm disabled:opacity-40 ${method === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{m === 'credit' ? 'Crédito tienda' : methodLabel(m)}</button>
         ))}
       </div>
       {!shiftOpen && <p className="text-xs text-gray-500 mb-2">Para pagar en efectivo abre la caja en Caja; el pago sale del efectivo del turno.</p>}
-      <label className="block text-xs text-gray-500 mb-2">Total a pagar (oferta {formatMXN(trade.cash_offer_cents)})
+      {method === 'credit' && trade.customer && <p className="text-xs text-green-400 mb-2">Se abona a {trade.customer.name}; lo usa como dinero en caja. No sale efectivo.</p>}
+      <label className="block text-xs text-gray-500 mb-2">Total a pagar (oferta {formatMXN(offer(method))})
         <input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" className={`${field} w-full mt-1 text-lg`} />
       </label>
-      {cents !== null && cents !== trade.cash_offer_cents && <p className="text-xs text-amber-400 mb-2">El costo de cada carta se ajusta a este total.</p>}
+      {cents !== null && cents !== offer(method) && <p className="text-xs text-amber-400 mb-2">El costo de cada carta se ajusta a este total.</p>}
       {method === 'transfer' && <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Referencia o clave de rastreo" className={`${field} w-full mb-2`} />}
       {trade.flagged_count > 0 && (
         <label className="flex items-start gap-2 text-sm mb-3 bg-amber-500/10 border border-amber-500/30 rounded p-2">
@@ -254,7 +261,7 @@ function PayDialog({ trade, shiftOpen, onClose, onDone }: { trade: Trade; shiftO
         </label>
       )}
       <button disabled={busy || cents === null || cents <= 0 || (trade.flagged_count > 0 && !checked)} onClick={pay} className={`${btn} w-full py-3`}>
-        Pagar {cents !== null ? formatMXN(cents) : ''} en {methodLabel(method).toLowerCase()}
+        {method === 'credit' ? `Abonar ${cents !== null ? formatMXN(cents) : ''} de crédito` : `Pagar ${cents !== null ? formatMXN(cents) : ''} en ${methodLabel(method).toLowerCase()}`}
       </button>
     </Modal>
   )
@@ -266,7 +273,7 @@ function ReceiptDialog({ data, onClose }: { data: TradeReceiptData; onClose: () 
     <Modal title={`Compra #${data.trade.id}`} onClose={onClose}>
       <div className="flex items-center gap-3 mb-3">
         <Mascot pose="thumbsup" className="w-20" />
-        <p className="text-sm">Listo: {data.trade.units} cartas al inventario y {formatMXN(data.trade.total_payout_cents)} pagados. Imprime el comprobante para que lo firme el vendedor.</p>
+        <p className="text-sm">Listo: {data.trade.units} cartas al inventario y {formatMXN(data.trade.total_payout_cents)} {data.trade.payout_method === 'credit' ? `de crédito para ${data.trade.customer?.name ?? 'el cliente'}` : 'pagados'}. Imprime el comprobante para que lo firme el vendedor.</p>
       </div>
       <div className="border rounded max-h-80 overflow-y-auto bg-white"><TradeReceipt data={data} paper={paper} /></div>
       <div className="flex items-center gap-2 mt-4">
@@ -297,7 +304,7 @@ function HistoryDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (id: 
               <tr key={t.id} onClick={() => t.status === 'accepted' && onOpen(t.id)} className={`border-t dark:border-gray-700 ${t.status === 'accepted' ? 'cursor-pointer hover:bg-gray-50' : 'text-gray-500'}`}>
                 <td className="py-2">{t.id}</td><td>{WHEN.format(utc(t.accepted_at ?? t.created_at ?? ''))}</td><td>{t.seller_name ?? '—'}</td>
                 <td className="text-right">{t.units}</td>
-                <td className="text-right">{t.status === 'accepted' ? `${formatMXN(t.total_payout_cents)} ${methodLabel(t.payout_method).toLowerCase()}` : '—'}</td>
+                <td className="text-right">{t.status === 'accepted' ? `${formatMXN(t.total_payout_cents)} ${t.payout_method === 'credit' ? 'crédito' : methodLabel(t.payout_method).toLowerCase()}` : '—'}</td>
                 <td>{STATUS[t.status] ?? t.status}</td>
               </tr>
             ))}

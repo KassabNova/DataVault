@@ -8,7 +8,8 @@ export interface TradeLine {
   suggested_cents: number; offer_cents: number; edited: boolean; flagged: boolean; excluded_reason: string | null; sku_id: number | null
 }
 export interface Trade {
-  id: number; status: string; seller_name: string | null; notes: string | null; payout_method: string; payout_reference: string | null
+  id: number; status: string; seller_name: string | null; customer_id: number | null
+  customer: { id: number; name: string; code: string | null; credit_cents: number; points_cents: number; points: number; email: string; phone: string | null } | null; notes: string | null; payout_method: string; payout_reference: string | null
   cash_offer_cents: number; credit_offer_cents: number; total_payout_cents: number; staff_name: string | null
   created_at: string | null; accepted_at: string | null; flagged_count: number; units: number; lines: TradeLine[]
 }
@@ -40,9 +41,12 @@ export function TradeReceipt({ data, paper }: { data: TradeReceiptData; paper: P
         </div>
       ))}
       <hr className="my-2 border-dashed border-black" />
-      {adjusted && <Row k="Suma de ofertas" v={formatMXN(trade.cash_offer_cents)} />}
-      <Row k="TOTAL PAGADO" v={formatMXN(trade.total_payout_cents)} strong />
-      <Row k={`${methodLabel(trade.payout_method)}${trade.payout_reference ? ` (${trade.payout_reference})` : ''}`} v={formatMXN(trade.total_payout_cents)} />
+      {trade.payout_method === 'credit'
+        ? <Row k="Oferta en efectivo" v={formatMXN(trade.cash_offer_cents)} />
+        : adjusted && <Row k="Suma de ofertas" v={formatMXN(trade.cash_offer_cents)} />}
+      <Row k={trade.payout_method === 'credit' ? 'TOTAL EN CRÉDITO' : 'TOTAL PAGADO'} v={formatMXN(trade.total_payout_cents)} strong />
+      {trade.payout_method === 'credit' && trade.customer && <p className="mt-1">Crédito de tienda a {trade.customer.name}{trade.customer.code ? ` (${trade.customer.code})` : ''}. Saldo: {formatMXN(trade.customer.credit_cents)}</p>}
+      <Row k={`${trade.payout_method === 'credit' ? 'Crédito de tienda' : methodLabel(trade.payout_method)}${trade.payout_reference ? ` (${trade.payout_reference})` : ''}`} v={formatMXN(trade.total_payout_cents)} />
       <p className="mt-3">El vendedor declara que las cartas son de su propiedad y auténticas.</p>
       <p className="mt-6 border-t border-black text-center pt-1">Firma del vendedor</p>
     </div>

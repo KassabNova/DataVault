@@ -13,6 +13,8 @@ export interface SaleOut {
   lines: SaleLineOut[]; payments: { method: string; amount_cents: number; tendered_cents: number | null; reference: string | null }[]
   tax_by_rate: { rate_bp: number; net_cents: number; tax_cents: number; total_cents: number }[]
   returns: { id: number; refund_cents: number; refund_method: string }[]
+  points_earned_cents?: number; points_redeemed_cents?: number
+  customer?: { id: number; name: string; code: string | null; credit_cents: number; points_cents: number } | null
 }
 export interface ReceiptData { store: { store_name: string; address: string; rfc: string; footer: string }; sale: SaleOut }
 
@@ -49,7 +51,8 @@ export function Receipt({ data, paper }: { data: ReceiptData; paper: PaperSize }
       ))}
       <hr className="my-2 border-dashed border-black" />
       <Line k="Subtotal" v={formatMXN(sale.subtotal_cents)} />
-      {sale.discount_cents > 0 && <Line k="Descuento" v={`−${formatMXN(sale.discount_cents)}`} />}
+      {sale.discount_cents - (sale.points_redeemed_cents ?? 0) > 0 && <Line k="Descuento" v={`−${formatMXN(sale.discount_cents - (sale.points_redeemed_cents ?? 0))}`} />}
+      {(sale.points_redeemed_cents ?? 0) > 0 && <Line k={`Puntos canjeados (${(sale.points_redeemed_cents ?? 0) / 100})`} v={`−${formatMXN(sale.points_redeemed_cents)}`} />}
       {sale.tax_by_rate.map(t => (
         <Line key={t.rate_bp} k={`IVA ${t.rate_bp / 100}% (base ${formatMXN(t.net_cents)})`} v={formatMXN(t.tax_cents)} />
       ))}
@@ -61,6 +64,14 @@ export function Receipt({ data, paper }: { data: ReceiptData; paper: PaperSize }
         ))}
         {sale.change_cents > 0 && <Line k="Cambio" v={formatMXN(sale.change_cents)} />}
       </div>
+      {sale.customer && (
+        <div className="mt-2 pt-2 border-t border-dashed border-black">
+          <p>Cliente: {sale.customer.name}{sale.customer.code ? ` (${sale.customer.code})` : ''}</p>
+          {(sale.points_earned_cents ?? 0) > 0 && <Line k="Puntos ganados" v={`+${Math.trunc((sale.points_earned_cents ?? 0) / 100)}`} />}
+          <Line k="Tus puntos" v={String(Math.trunc(sale.customer.points_cents / 100))} />
+          {sale.customer.credit_cents > 0 && <Line k="Tu crédito" v={formatMXN(sale.customer.credit_cents)} />}
+        </div>
+      )}
       <p className="text-center mt-2">Precios con IVA incluido</p>
       {store.footer && <p className="text-center mt-1 whitespace-pre-line">{store.footer}</p>}
       <p className="text-center mt-2">¡Gracias por jugar en Sector Seven!</p>

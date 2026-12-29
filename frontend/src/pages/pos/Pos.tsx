@@ -7,7 +7,7 @@ import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
 import {
   addCustom, addSku, CartError, EMPTY_CART, lineDiscountCents, loadCart, priceWarning, removeLine, salePayload,
-  STORAGE_KEY, totals, updateLine, type Cart, type CartLine, type Discount, type PaymentDraft, type SkuLike,
+  STORAGE_KEY, totalBeforePoints, totals, updateLine, type Cart, type CartLine, type Discount, type PaymentDraft, type SkuLike,
 } from './cart'
 import { CardPickDialog, type CatalogCard } from './CardPickDialog'
 import { PaymentDialog } from './PaymentDialog'
@@ -16,6 +16,10 @@ import { ReceiptModal } from './ReceiptModal'
 import { ReturnDialog } from './ReturnDialog'
 import { Modal, ShiftBar, type ShiftReport } from './ShiftBar'
 import { errorText } from './util'
+import { CustomerPicker, type CustomerHit } from '../../components/CustomerPicker'
+import { displayPoints, earn, maxRedeem } from '../../services/points'
+
+interface LoyaltyRules { cash_bonus_bp: number; cap_cents: number; redeem_step: number; redeem_max_pct: number; confirm_above_cents: number; rates_bp: Record<string, number> }
 
 interface SearchResult { skus: (SkuLike & { quantity: number })[]; cards: CatalogCard[] }
 interface Category { id: string; name: string; default_tax_category_id: string }
@@ -30,7 +34,9 @@ export default function Pos() {
   const [quick, setQuick] = useState<SkuLike[]>([])
   const [cats, setCats] = useState<Category[]>([])
   const [taxes, setTaxes] = useState<Record<string, number>>({})
-  const [dialog, setDialog] = useState<'pay' | 'custom' | 'discount' | 'return' | null>(null)
+  const [dialog, setDialog] = useState<'pay' | 'custom' | 'discount' | 'return' | 'redeem' | null>(null)
+  const [rules, setRules] = useState<LoyaltyRules | null>(null)
+  const [redeemCode, setRedeemCode] = useState<string | null>(null)
   const [pick, setPick] = useState<CatalogCard | null>(null)
   const [editing, setEditing] = useState<CartLine | null>(null)
   const [receipt, setReceipt] = useState<ReceiptData | null>(null)
@@ -45,6 +51,7 @@ export default function Pos() {
     refreshShift()
     api.get('/skus', { params: { quick: true, per_page: 40 } }).then(r => setQuick(r.data.items)).catch(() => {})
     api.get<Category[]>('/sku-categories').then(r => setCats(r.data)).catch(() => {})
+    api.get<LoyaltyRules>('/loyalty/rules').then(r => setRules(r.data)).catch(() => {})
     api.get<{ id: string; rate_bp: number }[]>('/tax-categories').then(r => setTaxes(Object.fromEntries(r.data.map(x => [x.id, x.rate_bp])))).catch(() => {})
   }, [refreshShift])
 
@@ -100,7 +107,8 @@ export default function Pos() {
   const complete = async (payments: PaymentDraft[]) => {
     setBusy(true)
     try {
-      const { data } = await api.post('/sales', salePayload(cart, payments))
+      const { data } = await api.post('/sales', { ...salePayload(cart, payments), ...(redeemCode ? { redeem_code: redeemCode } : {}) })
+      setRedeemCode(null)
       playSuccess()
       setCart(EMPTY_CART); setDialog(null)
       const r = await api.get<ReceiptData>(`/sales/${data.id}/receipt`)
@@ -183,6 +191,10 @@ export default function Pos() {
                       className="text-xs text-gray-500 hover:text-red-500">Vaciar (Esc)</button>
             )}
           </div>
+          <div className="px-4 py-2 border-b dark:border-gray-700">
+            <CustomerPicker value={cart.customer ? { ...cart.customer, email: '', phone: null, points: displayPoints(cart.customer.points_cents) } : null}
+                            onChange={(c: CustomerHit | null) => { setRedeemCode(null); setCart({ ...cart, customer: c && { id: c.id, name: c.name, code: c.code, credit_cents: c.credit_cents, points_cents: c.points_cents }, pointsRedeem: 0 }) }} />
+          </div>
           <ul className="flex-1 overflow-y-auto divide-y dark:divide-gray-700">
             {cart.lines.length === 0 && <li className="p-8 text-center text-sm text-gray-500">Escanea o busca para empezar.</li>}
             {cart.lines.map((l, i) => {
@@ -214,8 +226,16 @@ export default function Pos() {
             <Row k="Subtotal" v={formatMXN(t.subtotal_cents)} />
             <button onClick={() => setDialog('discount')} disabled={!cart.lines.length} className="w-full flex justify-between text-indigo-600 disabled:text-gray-400">
               <span>Descuento{cart.ticketDiscount ? ` (${cart.ticketDiscount.kind === 'percent' ? `${cart.ticketDiscount.value / 100}%` : 'monto'})` : ''}</span>
-              <span>{t.discount_cents ? `−${formatMXN(t.discount_cents)}` : 'Agregar'}</span>
+              <span>{t.discount_cents - (cart.pointsRedeem ?? 0) ? `−${formatMXN(t.discount_cents - (cart.pointsRedeem ?? 0))}` : 'Agregar'}</span>
             </button>
+            {cart.customer && rules && (() => {
+              const max = maxRedeem(totalBeforePoints(cart), cart.customer.points_cents, rules.redeem_step, rules.redeem_max_pct)
+              return (cart.pointsRedeem || max > 0) ? (
+                <button onClick={() => setDialog('redeem')} className="w-full flex justify-between text-amber-400">
+                  <span>Puntos canjeados</span><span>{cart.pointsRedeem ? `−${formatMXN(cart.pointsRedeem)}` : `Canjear (hasta ${max / 100})`}</span>
+                </button>
+              ) : null
+            })()}
             {Object.entries(t.tax_by_rate).map(([rate, b]) => (
               <Row key={rate} k={`IVA ${Number(rate) / 100}% incluido`} v={formatMXN(b.tax)} muted />
             ))}
@@ -223,6 +243,12 @@ export default function Pos() {
               <span className="font-semibold">Total</span>
               <span className="text-3xl font-bold">{formatMXN(t.total_cents)}</span>
             </div>
+            {cart.customer && rules && t.lines.length > 0 && (
+              <p className="text-xs text-gray-500 text-right">
+                Gana ≈ {displayPoints(earn(t.lines.map(l => l.total_cents), cart.lines.map(l => rules.rates_bp[l.category_id] ?? 0), 0, 0, 0, rules.cap_cents).total)} puntos
+                {rules.cash_bonus_bp > 0 && ` (+${rules.cash_bonus_bp / 100} % si paga en efectivo)`}
+              </p>
+            )}
             <button onClick={() => setDialog('pay')} disabled={!cart.lines.length}
                     className="w-full mt-2 bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white font-bold rounded py-4 text-lg">
               Cobrar (F8)
@@ -231,7 +257,12 @@ export default function Pos() {
         </aside>
       </div>
 
-      {dialog === 'pay' && <PaymentDialog total={t.total_cents} shiftOpen={shiftOpen} busy={busy} onPay={complete} onClose={() => setDialog(null)} />}
+      {dialog === 'pay' && <PaymentDialog total={t.total_cents} shiftOpen={shiftOpen} busy={busy} creditCents={cart.customer?.credit_cents ?? 0} onPay={complete} onClose={() => setDialog(null)} />}
+      {dialog === 'redeem' && cart.customer && rules && (
+        <RedeemDialog customer={cart.customer} rules={rules} max={maxRedeem(totalBeforePoints(cart), cart.customer.points_cents, rules.redeem_step, rules.redeem_max_pct)}
+                      current={cart.pointsRedeem ?? 0} onClose={() => setDialog(null)}
+                      onApply={(cents, code) => { setRedeemCode(code); setCart({ ...cart, pointsRedeem: cents }); setDialog(null) }} />
+      )}
       {dialog === 'custom' && (
         <CustomLineDialog cats={cats} taxes={taxes} onClose={() => setDialog(null)}
                           onAdd={(d, p, c, r, n) => { setCart(addCustom(cart, d, p, c, r, n)); setDialog(null) }} />
@@ -256,6 +287,48 @@ export default function Pos() {
         </ReceiptModal>
       )}
     </div>
+  )
+}
+
+function RedeemDialog({ customer, rules, max, current, onApply, onClose }: {
+  customer: { id: number; name: string; points_cents: number }; rules: LoyaltyRules; max: number; current: number
+  onApply: (cents: number, code: string | null) => void; onClose: () => void
+}) {
+  const toast = useToast()
+  const step = rules.redeem_step * 100
+  const [cents, setCents] = useState(current || Math.min(max, step))
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(false)
+  const needsCode = cents > rules.confirm_above_cents
+  const options = Array.from({ length: Math.floor(max / step) }, (_, i) => (i + 1) * step)
+  const send = async () => {
+    try { const { data } = await api.post(`/customers/${customer.id}/redeem-code`); setSent(true); toast(`Código enviado a ${data.sent_to}`) } catch (e) { toast(errorText(e), 'error') }
+  }
+  return (
+    <Modal title={`Canjear puntos · ${customer.name}`} onClose={onClose}>
+      <p className="text-sm text-gray-500 mb-3">Tiene {displayPoints(customer.points_cents)} puntos. 1 punto = $1, como descuento al ticket (el IVA se calcula sobre el total con descuento). Máximo {rules.redeem_max_pct} % del ticket.</p>
+      <div className="flex flex-wrap gap-2 mb-3">
+        {options.map(o => (
+          <button key={o} onClick={() => setCents(o)} className={`px-3 py-2 rounded border dark:border-gray-700 text-sm ${cents === o ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{o / 100}</button>
+        ))}
+        {options.length === 0 && <p className="text-sm text-amber-400">No le alcanzan los puntos para canjear en este ticket.</p>}
+      </div>
+      {needsCode && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded p-3 mb-3 text-sm">
+          <p className="mb-2">Más de {rules.confirm_above_cents / 100} puntos: pide el código que le llega al cliente por correo.</p>
+          <div className="flex gap-2">
+            <button onClick={send} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">{sent ? 'Reenviar código' : 'Enviar código'}</button>
+            <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder="6 dígitos"
+                   className="flex-1 bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-3 py-2 tracking-widest" />
+          </div>
+        </div>
+      )}
+      <div className="flex gap-2">
+        {current > 0 && <button onClick={() => onApply(0, null)} className="border dark:border-gray-700 rounded px-4 py-2 text-sm">Quitar canje</button>}
+        <button disabled={!options.length || (needsCode && code.length !== 6)} onClick={() => onApply(cents, needsCode ? code : null)}
+                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded py-2 disabled:opacity-50">Canjear {cents / 100} puntos (−{formatMXN(cents)})</button>
+      </div>
+    </Modal>
   )
 }
 
