@@ -35,9 +35,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R5_
   - Notes (2026-12-29): `app/backup.py` (target checks: configured, exists, `.tcg-backup-disk` marker, different device, mounted; online backup → integrity_check → gzip → atomic rename; 14/8/12 retention; append-only mirror with manifest; optional rclone; restore with safety copy). Job `nightly_backup` daily 10:00 UTC (items database, tcgcsv_archive, images, rclone), `LAST_BACKUP.json`. Alerts: failed/partial runs plus a 36 h "no good backup" alert even if the job never ran. `scripts/restore_db.py` (--list, --yes, migrates after). Retention in Settings → Respaldos. Compose mounts `TCG_BACKUP_HOST_DIR` at /backup. Restore round-trip test runs in CI with the suite. Docker on the 262 MB DB: backup 10.7 s, 59 MB gzipped; the same-disk check refused the dev volume as expected.
 
-- [ ] 8. Auto-start and update scripts
+- [x] 8. Auto-start and update scripts
   - `deploy/tcg-store.service`, Cloudflare Tunnel notes, `deploy/update.sh` with health check and rollback; README.
   - _R6_
+  - Notes (2026-12-29): `deploy/tcg-store.service` + `deploy/install-service.sh` (fills the repo path, enables at boot; tunnel via `COMPOSE_PROFILES=tunnel`). `deploy/update.sh`: clean-tree guard, DB backup + alembic revision, rollback tags from the running containers, pull --ff-only, build with `GIT_COMMIT`, wait for `/health` to report the new commit, else restore images (and the DB if the revision changed). `/health` now does `SELECT 1`, returns 503 on failure and the commit; compose healthcheck. Verified on the dev Docker: a normal update, and `--simulate-failure` rolled back to the previous image (found and fixed: `docker compose images -q <svc>` ignores the service in Compose 2.29, so images are read from the running containers). Not verified here: a reboot with the unit (no sudo on this machine), and the DB-restore branch of the rollback end to end (restore itself is tested).
 
 - [ ] 9. System page and audit log viewer
   - `/health` DB check, system status API and page, audit log API and page.

@@ -114,7 +114,7 @@ rollback() {
   fi
   dc up -d --no-build
   if wait_healthy "$PREV_VERSION"; then
-    echo "Rolled back. The site runs $PREV_COMMIT again. Check the logs: docker compose logs --tail 100 backend"
+    echo "Rolled back. The site runs ${PREV_VERSION:-the previous build} again. Check the logs: docker compose logs --tail 100 backend"
   else
     echo "Rollback did not come up healthy either. Restore by hand (docs/DEPLOYMENT.md §8) with: $BACKUP" >&2
   fi

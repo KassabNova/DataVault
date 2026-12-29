@@ -141,17 +141,44 @@ To send from `hola@sectorseven.mx` instead of a Gmail address:
    and set `TCG_EMAIL_FROM=Sector Seven <hola@sectorseven.mx>` in `backend/.env`,
    then `docker compose up -d`.
 
-## 7. Updating
+## 7. Start at boot and updating
+
+### Start at boot (once)
 
 ```bash
-cd tcg-store
-git pull
-docker compose --profile tunnel up -d --build
-docker compose logs --tail 50 backend
+sudo deploy/install-service.sh
+systemctl status tcg-store          # active (running)
+journalctl -u tcg-store -f          # stack logs; also: docker compose logs -f backend
 ```
 
-The backend backs up the database before applying migrations. An automated
-update script with health check and rollback is E6 task 8.
+The `tcg-store` service runs `docker compose up` when the server boots and
+restarts it if it stops. To run the Cloudflare Tunnel with it, add
+`COMPOSE_PROFILES=tunnel` to `./.env` (next to `docker-compose.yml`).
+Remove the service with `sudo deploy/install-service.sh --remove`.
+
+Test it once: `sudo reboot`, then open the site from a phone on mobile data.
+
+### Updating
+
+```bash
+deploy/update.sh
+```
+
+It refuses to run with uncommitted local changes, then:
+
+1. backs up the database (`data/backups/store-manual-*.db`) and notes its schema revision;
+2. remembers the running images;
+3. `git pull --ff-only`, builds, restarts (migrations run on start);
+4. waits up to 2 minutes for `/health` to answer with the new commit.
+
+If any step fails it puts the previous images back, and if the update had
+already changed the database schema it restores the backup from step 1
+(anything sold in those minutes is lost, so update outside store hours). It
+prints what it did. `deploy/update.sh --check` only checks the running site;
+`--no-pull` rebuilds the current checkout.
+
+`/health` answers 200 with `{"status":"ok","version":"<commit>"}` only when the
+database responds; Docker also marks the backend unhealthy when it doesn't.
 
 ## 8. Backups
 
