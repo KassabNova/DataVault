@@ -55,7 +55,7 @@ SAMPLE_OWNER = [("GET", "/api/v1/admin/settings"), ("GET", "/api/v1/admin/games"
 @pytest.mark.parametrize("method,path", SAMPLE_STAFF + SAMPLE_OWNER)
 async def test_anonymous_and_customer_get_401(anon, method, path):
     assert (await anon.request(method, path)).status_code == 401
-    reg = await anon.post("/api/v1/public/auth/register", json={"name": "C", "email": "c@x.mx", "password": "clave-larga-123"})
+    reg = await anon.post("/api/v1/public/auth/register", json={"name": "C", "email": "c@x.mx", "password": "clave-larga-123", "accept_terms": True})
     hdr = {"Authorization": f"Bearer {reg.json()['token']}"}
     assert (await anon.request(method, path, headers=hdr)).status_code == 401
 
@@ -65,7 +65,7 @@ async def test_employee_gets_403_on_owner_routes(anon, db, method, path):
     from app.services import accounts
     await accounts.create_staff(db, "E", "e@s7.mx", "employee", password="clave-larga-123")
     await db.commit()
-    tok = (await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123"})).json()["token"]
+    tok = (await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123", "accept_terms": True})).json()["token"]
     assert (await anon.request(method, path, headers={"Authorization": f"Bearer {tok}"})).status_code == 403
 
 
@@ -79,7 +79,7 @@ async def test_session_cookie_authenticates_and_logout_clears_it(anon, db):
     from app.services import accounts
     await accounts.create_staff(db, "E", "e@s7.mx", "employee", password="clave-larga-123")
     await db.commit()
-    r = await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123"})
+    r = await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123", "accept_terms": True})
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=strict" in cookie
     assert (await anon.get("/api/v1/skus")).status_code == 200   # cookie only, no header
@@ -93,7 +93,7 @@ async def test_login_rate_limit(anon, db):
     await db.commit()
     for _ in range(5):
         assert (await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "mala-mala-mala"})).status_code == 401
-    r = await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123"})
+    r = await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123", "accept_terms": True})
     assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
 
 
@@ -105,7 +105,7 @@ async def test_customer_sees_only_own_orders(anon, client):
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     toks = []
     for email in ("a@x.mx", "b@x.mx"):
-        r = await anon.post("/api/v1/public/auth/register", json={"name": "X", "email": email, "password": "clave-larga-123"})
+        r = await anon.post("/api/v1/public/auth/register", json={"name": "X", "email": email, "password": "clave-larga-123", "accept_terms": True})
         toks.append({"Authorization": f"Bearer {r.json()['token']}"})
     order = (await anon.post("/api/v1/public/orders", headers=toks[0],
                              json={"items": [{"sku_id": s["id"]}], "pickup_date": tomorrow})).json()

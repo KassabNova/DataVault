@@ -86,7 +86,7 @@ async def test_liability_and_rollforward(client):
 
 
 async def test_mi_cuenta_balances_history_qr_and_terms(anon, client):
-    r = await anon.post("/api/v1/public/auth/register", json={"name": "Ana", "email": "ana@x.mx", "password": "clave-larga-123"})
+    r = await anon.post("/api/v1/public/auth/register", json={"name": "Ana", "email": "ana@x.mx", "password": "clave-larga-123", "accept_terms": True})
     h = {"Authorization": f"Bearer {r.json()['token']}"}
     me = (await anon.get("/api/v1/public/me/loyalty", headers=h)).json()
     await client.post(f"/api/v1/customers/{me['id']}/points-adjustments", json={"delta_cents": 5000, "note": "bienvenida"})
@@ -101,3 +101,13 @@ async def test_mi_cuenta_balances_history_qr_and_terms(anon, client):
     assert (await anon.get("/api/v1/public/me/loyalty")).status_code == 401
     t = (await anon.get("/api/v1/public/loyalty/terms")).json()
     assert "no vencen" in t["terms"] and t["version"]
+
+
+async def test_register_requires_terms_and_records_version(anon, db):
+    body = {"name": "Leo", "email": "leo@x.mx", "password": "clave-larga-123"}
+    r = await anon.post("/api/v1/public/auth/register", json=body)
+    assert r.status_code == 422 and "privacidad" in r.json()["detail"]
+    assert (await anon.post("/api/v1/public/auth/register", json={**body, "accept_terms": True})).status_code in (200, 201)
+    from sqlalchemy import select
+    c = (await db.execute(select(Customer).where(Customer.email == "leo@x.mx"))).scalar_one()
+    assert c.privacy_accepted_at and c.terms_version_accepted

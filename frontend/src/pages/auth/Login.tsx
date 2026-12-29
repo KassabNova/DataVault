@@ -4,6 +4,7 @@ import axios from 'axios'
 import { api } from '../../services/api'
 import { homeFor, useSession, type Account } from '../../app/session'
 import { Mascot } from '../../components/Mascot'
+import { TermsNotice } from '../../components/shop/TermsNotice'
 
 const field = 'w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2.5 text-sm text-white placeholder:text-gray-500'
 const primary = 'w-full s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold py-3 disabled:opacity-50'
@@ -37,6 +38,7 @@ export default function Login() {
   const { signIn } = useSession()
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>(params.get('modo') === 'registro' ? 'register' : 'login')
   const [form, setForm] = useState({ email: '', password: '', name: '', remember: false, marketing: false })
+  const [accepted, setAccepted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -54,7 +56,7 @@ export default function Login() {
       } else {
         const { data } = mode === 'login'
           ? await api.post('/public/auth/login', { email: form.email, password: form.password, remember: form.remember })
-          : await api.post('/public/auth/register', { email: form.email, password: form.password, name: form.name, marketing_opt_in: form.marketing })
+          : await api.post('/public/auth/register', { email: form.email, password: form.password, name: form.name, marketing_opt_in: form.marketing, accept_terms: accepted })
         signIn(data.account as Account)
         const from = params.get('from')
         // New customers see a welcome screen unless they came from somewhere (e.g. the cart).
@@ -95,9 +97,10 @@ export default function Login() {
             Quiero recibir avisos de torneos, preventas y promociones (puedes darte de baja cuando quieras).
           </label>
         )}
+        {mode === 'register' && <TermsNotice checked={accepted} onChange={setAccepted} />}
         {error && <p className="text-sm text-s7-pink">{error}</p>}
         {notice && <p className="text-sm text-s7-cyan">{notice}</p>}
-        <button disabled={busy} className={primary}>
+        <button disabled={busy || (mode === 'register' && !accepted)} className={primary}>
           {busy ? '…' : mode === 'login' ? 'Entrar' : mode === 'register' ? 'Crear cuenta' : 'Enviar enlace'}
         </button>
       </form>

@@ -7,7 +7,7 @@ async def _order(anon, client, qty=2, stock=5, price=25000, email="cli@x.mx"):
                                                     "shelf_price_cents": price, "quantity": stock})).json()
     await client.patch(f"/api/v1/skus/{sku['id']}", json={"available_online": True, "online_quantity": stock})
     tok = (await anon.post("/api/v1/public/auth/register",
-                           json={"name": "Ana Cliente", "email": email, "password": "clave-larga-123"})).json()["token"]
+                           json={"name": "Ana Cliente", "email": email, "password": "clave-larga-123", "accept_terms": True})).json()["token"]
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     order = (await anon.post("/api/v1/public/orders", headers={"Authorization": f"Bearer {tok}"},
                              json={"items": [{"sku_id": sku["id"], "quantity": qty}], "pickup_date": tomorrow})).json()

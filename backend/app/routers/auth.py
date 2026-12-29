@@ -21,6 +21,7 @@ class RegisterBody(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     phone: str | None = None
     marketing_opt_in: bool = False
+    accept_terms: bool = False  # E2 R11.1: privacy notice and program terms shown on the form
 
 
 class LoginBody(BaseModel):
@@ -64,9 +65,13 @@ def _out(session: accounts.Session, response: Response, request: Request) -> dic
 
 @router.post("/register", status_code=201)
 async def register(body: RegisterBody, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+    if not body.accept_terms:
+        raise HTTPException(422, "acepta el aviso de privacidad y los términos para crear tu cuenta")
     try:
         session = await accounts.register_customer(db, body.name, body.email, body.password, body.phone,
                                                    body.marketing_opt_in)
+        from app.settings_registry import get_setting
+        session.account.terms_version_accepted = str(await get_setting(db, "loyalty_terms_version"))
     except accounts.EmailTaken as exc:
         await db.rollback()
         raise HTTPException(409, str(exc))
