@@ -134,3 +134,24 @@ def test_restore_round_trip(tmp_path):
     with pytest.raises(Exception):
         backup.restore(tmp_path / "bad.db.gz", db_path)
     assert sqlite3.connect(db_path).execute("select count(*) from setting").fetchone() == (1,)  # untouched
+
+
+async def test_system_status_and_audit_log(disk, client, anon, db):
+    from app.services import accounts
+    await client.post("/api/v1/skus", json={"category_id": "drink", "name": "Calpis", "shelf_price_cents": 3500})
+    await _run()
+    s = (await client.get("/api/v1/system/status")).json()
+    assert s["database"]["bytes"] > 0 and s["database"]["revision"] and s["disks"]["data"]["free_bytes"] > 0
+    assert s["backup"]["problem"] is None and s["backup"]["last"]["status"] == "ok"
+    assert any(j["name"] == "nightly_backup" and j["last_run"]["status"] == "succeeded" for j in s["jobs"])
+    await client.post("/api/v1/shifts", json={"opening_cash_cents": 500})
+    log = (await client.get("/api/v1/admin/audit-log", params={"entity": "shift"})).json()
+    assert log["total"] == 1 and log["items"][0]["staff_name"] == "Test Owner" and log["items"][0]["changes"] == {"opening_cash_cents": 500}
+    assert "shift" in log["entities"]
+    assert (await client.get("/api/v1/admin/audit-log", params={"start": "2020-01-01", "end": "2020-01-02"})).json()["total"] == 0
+    await accounts.create_staff(db, "E", "emp@s7.mx", "employee", password="clave-larga-123")
+    await db.commit()
+    tok = (await anon.post("/api/v1/public/auth/login", json={"email": "emp@s7.mx", "password": "clave-larga-123"})).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    assert (await anon.get("/api/v1/admin/audit-log", headers=h)).status_code == 403
+    assert (await anon.get("/api/v1/system/status", headers=h)).status_code == 200

@@ -40,9 +40,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R6_
   - Notes (2026-12-29): `deploy/tcg-store.service` + `deploy/install-service.sh` (fills the repo path, enables at boot; tunnel via `COMPOSE_PROFILES=tunnel`). `deploy/update.sh`: clean-tree guard, DB backup + alembic revision, rollback tags from the running containers, pull --ff-only, build with `GIT_COMMIT`, wait for `/health` to report the new commit, else restore images (and the DB if the revision changed). `/health` now does `SELECT 1`, returns 503 on failure and the commit; compose healthcheck. Verified on the dev Docker: a normal update, and `--simulate-failure` rolled back to the previous image (found and fixed: `docker compose images -q <svc>` ignores the service in Compose 2.29, so images are read from the running containers). Not verified here: a reboot with the unit (no sudo on this machine), and the DB-restore branch of the rollback end to end (restore itself is tested).
 
-- [ ] 9. System page and audit log viewer
+- [x] 9. System page and audit log viewer
   - `/health` DB check, system status API and page, audit log API and page.
   - _R7, R8_
+  - Notes (2026-12-29): `/health` (task 8). `GET /api/v1/system/status` (staff): version, DB size/revision/SQLite, free space on data and backup disks, backup disk check + LAST_BACKUP.json + 36 h overdue, every job's last run, unacknowledged failed items, TCGCSV data date per enabled game; image mirror is null until E7. `GET /api/v1/admin/audit-log` (owner): filters staff, entity, action, store-local date range, text; pagination. Pages /system (all staff, refreshes every 30 s, green/amber/red cards; disk warns under 20 GB free, alarm under 5 GB) and /activity (owner).
 
 ## Order
 

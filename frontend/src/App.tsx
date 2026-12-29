@@ -16,6 +16,8 @@ import StockCounts from './pages/inventory/StockCounts'
 import ImportCsv from './pages/inventory/ImportCsv'
 import Buylist from './pages/buylist/Buylist'
 import Reports from './pages/reports/Reports'
+import SystemPage from './pages/system/SystemPage'
+import ActivityLog from './pages/system/ActivityLog'
 import SalesHistory from './pages/sales/SalesHistory'
 import Shifts from './pages/sales/Shifts'
 import Catalog from './pages/Catalog'
@@ -66,6 +68,8 @@ function Sidebar() {
     ]},
     { items: [
       ...(isOwner ? [{ to: '/reports', label: '📈 Reportes' }] : []),
+      { to: '/system', label: '🩺 Sistema' },
+      ...(isOwner ? [{ to: '/activity', label: '🕘 Actividad' }] : []),
       { to: '/settings', label: '⚙️ Configuración' },
       ...(isOwner ? [{ to: '/usuarios', label: '👥 Usuarios' }] : []),
     ]},
@@ -139,6 +143,8 @@ function StaffLayout() {
           <Route path="/tournaments" element={<Tournaments />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/system" element={<SystemPage />} />
+          <Route path="/activity" element={<ActivityLog />} />
           <Route path="/usuarios" element={<StaffUsers />} />
         </Routes>
       </main>
