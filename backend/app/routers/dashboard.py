@@ -20,6 +20,9 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
                             .where(*tracked, Sku.quantity > 0))).one()
     low_stock = (await db.execute(select(func.count(Sku.id)).where(
         *tracked, Sku.low_stock_threshold.is_not(None), Sku.quantity <= Sku.low_stock_threshold))).scalar()
+    low_rows = (await db.execute(select(Sku).where(
+        *tracked, Sku.low_stock_threshold.is_not(None), Sku.quantity <= Sku.low_stock_threshold)
+        .order_by(Sku.quantity, Sku.name).limit(20))).scalars().all()
     catalog_count = (await db.execute(select(func.count(Card.id)).where(Card.delisted_at.is_(None)))).scalar() or 0
     by_game = (await db.execute(select(Card.game_id, func.count(Card.id)).where(Card.delisted_at.is_(None))
                                 .group_by(Card.game_id))).all()
@@ -31,7 +34,9 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
                                  .where(done))).one()
     return {
         "inventory": {"total_items": inv[0], "total_cards": inv[1], "estimated_value": inv[2] / 100,
-                      "estimated_value_cents": inv[2], "low_stock_count": low_stock},
+                      "estimated_value_cents": inv[2], "low_stock_count": low_stock,
+                      "low_stock": [{"id": k.id, "code": k.code, "name": k.name, "quantity": k.quantity,
+                                     "threshold": k.low_stock_threshold} for k in low_rows]},
         "catalog": {"total_cards": catalog_count, "by_game": {g: n for g, n in by_game}},
         "sales": {"today_count": today[0], "today_revenue": today[1] / 100, "today_revenue_cents": today[1],
                   "all_time_count": all_time[0], "all_time_revenue": all_time[1] / 100,

@@ -4,7 +4,7 @@ import { api } from '../services/api'
 import JobAlerts from '../components/JobAlerts'
 
 interface DashboardData {
-  inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number }
+  inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[] }
   catalog: { total_cards: number; by_game: Record<string, number> }
   sales: { today_count: number; today_revenue: number; all_time_count: number; all_time_revenue: number }
 }
@@ -39,6 +39,18 @@ export default function Dashboard() {
         <StatCard label={t('dashboard.catalog_size')} value={data.catalog.total_cards.toLocaleString()} sub={t('dashboard.cards_indexed')} color="blue" />
         <StatCard label={t('dashboard.low_stock')} value={String(data.inventory.low_stock_count)} sub={t('dashboard.items_low')} color="amber" />
       </div>
+
+      {(data.inventory.low_stock?.length ?? 0) > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded shadow p-4 mb-6">
+          <div className="flex justify-between mb-2"><h2 className="font-bold">Por reabastecer</h2><a href="/products" className="text-sm text-indigo-600">Ver productos →</a></div>
+          <ul className="text-sm divide-y dark:divide-gray-700">
+            {data.inventory.low_stock!.map(i => (
+              <li key={i.id} className="flex justify-between py-1.5"><span>{i.name} <span className="text-xs text-gray-500">{i.code}</span></span>
+                <span className="text-red-500 font-semibold">{i.quantity} <span className="text-xs text-gray-500 font-normal">/ mín. {i.threshold}</span></span></li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Two columns */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

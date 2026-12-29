@@ -113,3 +113,13 @@ async def test_tax_and_category_settings(client):
     s = (await post(client, category_id="snack", name="Fruta", shelf_price_cents=1000)).json()
     assert s["tax_cents"] == 0
     assert (await client.patch("/api/v1/sku-categories/snack", json={"default_tax_category_id": "x"})).status_code == 422
+
+
+async def test_dashboard_lists_low_stock(client):
+    r = await client.post("/api/v1/skus", json={"category_id": "drink", "name": "Calpis", "shelf_price_cents": 3500,
+                                                 "quantity": 2, "low_stock_threshold": 5})
+    await client.post("/api/v1/skus", json={"category_id": "drink", "name": "Agua", "shelf_price_cents": 1500,
+                                            "quantity": 20, "low_stock_threshold": 5})
+    d = (await client.get("/api/v1/dashboard")).json()["inventory"]
+    assert d["low_stock_count"] == 1 and [x["name"] for x in d["low_stock"]] == ["Calpis"]
+    assert d["low_stock"][0]["id"] == r.json()["id"]

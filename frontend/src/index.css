@@ -112,3 +112,8 @@ html[data-print-paper="80mm"] { --s7-paper: 80mm; }
   html[data-print-paper="80mm"] #s7-print .s7-receipt { width: 72mm; }
   html[data-print-paper="letter"] #s7-print .s7-receipt { width: 100%; max-width: none; font-size: 12pt; }
 }
+@media print {
+  /* Labels: one label per page on Brother QL continuous tape. */
+  html[data-print-paper^="label"] #s7-print .s7-label { break-after: page; page-break-after: always; }
+}
+html[data-print-paper="label-62"] { --s7-label-w: 62mm; }

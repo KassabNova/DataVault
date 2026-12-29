@@ -43,9 +43,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R5, R6.1–R6.3, R7_
   - Notes (2026-12-29, tasks 6–8): `services/returns.py` (pro-rated from what was paid per line, last units take the remainder, restock unless damaged, `return_window_days` setting with owner override, cash refunds need an open shift and enough cash), `POST /sales/{id}/returns`; a sale with returns can't be voided; employees void only sales of the open shift. `services/shifts.py` + `/api/v1/shifts` (open, current, cash movements, close with count, report by method/category/refunds); cash payments need an open shift (409 `no_open_shift`). Sales record the staff user; daily report shows returns and net total. POS rewritten as `pages/pos/` (cart model with tests, search + catalog cards sold on the fly, quick buttons `GET /skus?quick=true`, custom lines, line edit with below-cost / 30 % confirmation, line and ticket discounts, split payments with cash quick amounts and change, shift bar, returns dialog, receipt modal with 80 mm / letter print stylesheet, F2/F8/Esc, barcode). 252 backend + 17 frontend tests.
 
-- [ ] 9. Products page and labels
+- [x] 9. Products page and labels
   - SKU list with filters and low-stock view, create from sealed catalog or scratch (food/drinks with tax-included price), edit, receive, adjust, movement history; barcode label print for SKUs without a manufacturer code; dashboard low-stock list.
   - _R10, R11.2_
+  - Notes (2026-12-29): `pages/products/` (list with category/game/low-stock/inactive filters and search, create from sealed catalog or scratch with tax-included price, edit incl. barcodes, quick button, online, active; receive with weighted cost; adjust with reason; movement history; market price suggestion). Labels: Code 128 encoder `services/barcode.ts` (tested), label for Brother 62/102 mm continuous tape, one per page, copies. Dashboard lists low-stock SKUs. Known gap: SKUs created from the sealed catalog start without a price when the product has no market price.
 
 - [ ] 10. Online orders, sales history, caja and settings pages
   - Orders on SKUs with reserve / pickup-to-sale / cancel-release; sales history with void, return, reprint; Caja page; Settings: tax categories, category defaults, receipt store data, rounding.
