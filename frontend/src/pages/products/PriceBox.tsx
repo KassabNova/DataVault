@@ -79,7 +79,7 @@ export function PriceBox({ source, choice, onChoice, onUse, categoryTaxName }: {
       </div>
 
       {!b ? <p className="text-xs text-gray-500">Calculando…</p> : !b.available ? (
-        <p className="text-xs text-amber-600">{b.reason === 'falta el costo' ? 'Captura el costo (sin IVA) para sugerir un precio sobre costo.' : b.reason}</p>
+        <p className="text-xs text-amber-600">{b.reason === 'falta el costo' ? ('skuId' in source ? 'Este producto aún no tiene costo: recibe mercancía abajo con su costo (puedes marcar «incluye IVA»).' : 'Captura el costo para sugerir un precio sobre costo.') : b.reason}</p>
       ) : (
         <table className="w-full text-xs">
           <tbody className="[&_td]:py-0.5">
