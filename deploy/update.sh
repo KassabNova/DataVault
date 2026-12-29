@@ -76,11 +76,14 @@ echo "Database revision: ${PREV_REV:-unknown}"
 say "Remembering the running images"
 declare -A IMAGE
 for svc in backend frontend; do
-  id="$(dc images -q "$svc" | head -1)"
-  [[ -n "$id" ]] || { echo "No running image for $svc; is the stack up?" >&2; exit 1; }
-  IMAGE[$svc]="$(dc config --images "$svc" 2>/dev/null | head -1)"
+  # Read it from the running container: `docker compose images/config <service>`
+  # ignore the service name in some Compose versions.
+  cid="$(dc ps -q "$svc")"
+  [[ -n "$cid" ]] || { echo "$svc is not running; start the stack first (docker compose up -d)." >&2; exit 1; }
+  id="$(docker inspect -f '{{.Image}}' "$cid")"
+  IMAGE[$svc]="$(docker inspect -f '{{.Config.Image}}' "$cid")"
   docker tag "$id" "tcg-store-rollback-$svc:latest"
-  echo "$svc: ${IMAGE[$svc]} ($id)"
+  echo "$svc: ${IMAGE[$svc]} (${id:7:12})"
 done
 
 if (( PULL )); then
