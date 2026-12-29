@@ -23,7 +23,7 @@ from app.models.catalog import CatalogProduct, CurrentPrice
 from app.models.game import CardSet, Game
 from app.money import to_cents
 from app.services.search import CREATE_FTS
-from app.tcgcsv.parse import Group
+from app.tcgcsv.parse import NO_PRICES, Group
 
 FOIL_LABELS = ("foil", "holofoil")
 PRICE_COLUMNS = (("low_cents", "lowPrice"), ("mid_cents", "midPrice"),
@@ -172,6 +172,8 @@ class TcgcsvApplier:
                 product = self._upsert_product(db, game, set_id, pid, first, product)
                 subject = ("product", product.id)
             for r in prows:
+                if r.get(NO_PRICES):
+                    continue  # the group publishes no prices at all
                 self._upsert_price(db, prices, subject, finish_of(r["subTypeName"], single), r, group.group_id, data_date, now)
                 stats["prices"] += 1
 

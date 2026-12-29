@@ -1,4 +1,5 @@
 """MTG adapter using Scryfall bulk data."""
+import gzip
 import json
 import logging
 from pathlib import Path
@@ -14,6 +15,30 @@ from app.models.game import CardSet
 logger = logging.getLogger(__name__)
 
 BULK_DATA_URL = "https://api.scryfall.com/bulk-data"
+
+
+def iter_bulk_cards(path: Path):
+    """Card dicts from a Scryfall bulk file: a JSON array or JSON Lines,
+    gzipped or not (detected from the bytes, not the name). Streams JSONL
+    line by line, so the 500 MB file isn't held in memory twice."""
+    with open(path, "rb") as raw:
+        gzipped = raw.read(2) == b"\x1f\x8b"
+    opener = gzip.open if gzipped else open
+    with opener(path, "rt", encoding="utf-8") as f:
+        first = ""
+        while not first:
+            ch = f.read(1)
+            if not ch:
+                return
+            first = ch.strip()
+    with opener(path, "rt", encoding="utf-8") as f:
+        if first == "[":
+            yield from json.load(f)
+            return
+        for line in f:
+            line = line.strip().rstrip(",")
+            if line:
+                yield json.loads(line)
 GAME_ID = "mtg"
 DATA_DIR = Path("data")
 
@@ -69,9 +94,13 @@ class Adapter(BaseAdapter):
             return (resp.json().get("image_uris") or {}).get(size)
 
     async def _download_bulk_data(self) -> Path:
-        """Download the 'default_cards' bulk file from Scryfall."""
+        """Download the 'default_cards' bulk file from Scryfall.
+
+        Scryfall used to offer `download_uri` (a JSON array); since December
+        2026 it only offers `jsonl_download_uri` (gzipped JSON Lines). Either
+        works: iter_bulk_cards() reads both."""
         DATA_DIR.mkdir(exist_ok=True)
-        bulk_path = DATA_DIR / "scryfall_bulk.json"
+        bulk_path = DATA_DIR / "scryfall_bulk.data"
 
         async with httpx.AsyncClient(follow_redirects=True, timeout=120) as client:
             # Get bulk data download URL
@@ -79,9 +108,12 @@ class Adapter(BaseAdapter):
             resp.raise_for_status()
             bulk_items = resp.json()["data"]
             default = next(i for i in bulk_items if i["type"] == "default_cards")
-            download_url = default["download_uri"]
+            download_url = default.get("download_uri") or default.get("jsonl_download_uri")
+            if not download_url:
+                raise RuntimeError(f"Scryfall default_cards entry has no download URL (keys: {sorted(default)})")
 
-            logger.info("Downloading Scryfall bulk data (%s)...", default.get("size", "?"))
+            logger.info("Downloading Scryfall bulk data %s (%s bytes)...", download_url,
+                        default.get("size") or default.get("compressed_size") or "?")
             # Stream download to disk
             async with client.stream("GET", download_url) as stream:
                 stream.raise_for_status()
@@ -95,8 +127,7 @@ class Adapter(BaseAdapter):
     async def _import_cards(self, bulk_path: Path, sets_filter: list[str] | None) -> int:
         """Parse bulk JSON and upsert into DB."""
         logger.info("Parsing bulk data...")
-        with open(bulk_path) as f:
-            cards_data = json.load(f)
+        cards_data = iter_bulk_cards(bulk_path)
 
         # Collect unique sets
         sets_seen: dict[str, dict] = {}
@@ -194,8 +225,7 @@ class Adapter(BaseAdapter):
         """Extract price data from Scryfall bulk JSON into PriceRecord."""
         from app.models.price import PriceRecord
 
-        with open(bulk_path) as f:
-            cards_data = json.load(f)
+        cards_data = iter_bulk_cards(bulk_path)
 
         prices_batch = []
         for c in cards_data:

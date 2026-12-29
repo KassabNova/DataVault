@@ -84,10 +84,8 @@ async def sync_prices_from_tcgtracking(game_id: str) -> int:
 
 
 async def _insert_price_records(game_id: str, records: list[dict]) -> int:
-    """Match product names to our card_ids and insert PriceRecord entries.
-    Products that don't match cards get inserted into the product table as sealed products."""
+    """Match product names to our card_ids and insert PriceRecord entries."""
     count = 0
-    sealed_products = []
 
     async with async_session() as session:
         conn = await session.connection()
@@ -109,36 +107,8 @@ async def _insert_price_records(game_id: str, records: list[dict]) -> int:
                     {"card_id": card_id, "low": r.get("low"), "market": r.get("market")},
                 )
                 count += 1
-            else:
-                # No card match — likely a sealed product (booster box, pack, etc.)
-                sealed_products.append({
-                    "name": name, "game_id": game_id,
-                    "product_type": _guess_product_type(name),
-                    "sku": f"tcg-{r['tcg_product_id']}",
-                    "msrp": r.get("market"), "listed_price": r.get("market"),
-                })
-
-        # Insert sealed products
-        if sealed_products:
-            await conn.execute(
-                text("""INSERT OR IGNORE INTO product (name, game_id, product_type, sku, msrp, listed_price, quantity, available_online, online_quantity)
-                        VALUES (:name, :game_id, :product_type, :sku, :msrp, :listed_price, 0, 0, 0)"""),
-                sealed_products,
-            )
+            # Unmatched rows are mostly sealed products. Those now come from TCGCSV
+            # (catalog_product); this legacy job only records single-card prices.
 
         await session.commit()
     return count
-
-
-def _guess_product_type(name: str) -> str:
-    """Guess product type from name."""
-    lower = name.lower()
-    if 'booster' in lower and ('display' in lower or 'box' in lower or 'case' in lower):
-        return 'box'
-    if 'booster' in lower or 'pack' in lower:
-        return 'pack'
-    if 'bundle' in lower:
-        return 'bundle'
-    if 'deck' in lower:
-        return 'deck'
-    return 'accessory'

@@ -6,10 +6,11 @@ import io
 from dataclasses import dataclass
 
 GROUP_COLUMNS = {"groupId", "name", "abbreviation", "isSupplemental", "publishedOn", "modifiedOn", "categoryId"}
-PRODUCT_COLUMNS = {
-    "productId", "name", "cleanName", "imageUrl", "categoryId", "groupId", "url", "modifiedOn",
-    "lowPrice", "midPrice", "highPrice", "marketPrice", "subTypeName",
-}
+PRODUCT_COLUMNS = {"productId", "name", "cleanName", "imageUrl", "categoryId", "groupId", "url", "modifiedOn"}
+# A group where no product has any price (memorabilia, some old promos) is
+# published without these columns at all. All present or all absent.
+PRICE_COLUMNS = {"lowPrice", "midPrice", "highPrice", "marketPrice", "subTypeName"}
+NO_PRICES = "_no_prices"  # set on every row of a file without price columns
 MIN_ROW_RATIO = 0.5
 
 
@@ -66,11 +67,19 @@ def parse_groups(data: bytes) -> list[Group]:
 def parse_products(data: bytes, expected_group_id: int, previous_rows: int | None = None) -> list[dict[str, str]]:
     """Rows of a ProductsAndPrices file.
 
-    Rejects the file when columns are missing, a row belongs to another group,
+    A file without any price columns is accepted (rows get NO_PRICES set and
+    blank prices). Rejects the file when columns are missing, a row belongs to another group,
     a productId isn't an integer, or it has fewer than half of the rows of the
     last good copy (a truncated or broken download)."""
     # A group with no products yet is published as an empty file.
-    rows = [] if not data.strip() else _rows(data, PRODUCT_COLUMNS)
+    rows: list[dict[str, str]] = []
+    if data.strip():
+        header = set(next(csv.reader(io.StringIO(data.decode("utf-8-sig", errors="replace"))), []))
+        has_prices = bool(PRICE_COLUMNS & header)
+        rows = _rows(data, PRODUCT_COLUMNS | (PRICE_COLUMNS if has_prices else set()))
+        if not has_prices:
+            for r in rows:
+                r.update({c: "" for c in PRICE_COLUMNS}, **{NO_PRICES: "1"})
     for r in rows:
         if r["groupId"] and r["groupId"] != str(expected_group_id):
             raise InvalidFile(f"row for group {r['groupId']} in file for group {expected_group_id}")
