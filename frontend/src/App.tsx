@@ -13,6 +13,7 @@ import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
 import Unsubscribe from './pages/shop/Unsubscribe'
+import MyAccount from './pages/shop/MyAccount'
 import Customers from './pages/customers/Customers'
 import StockCounts from './pages/inventory/StockCounts'
 import ImportCsv from './pages/inventory/ImportCsv'
@@ -187,6 +188,7 @@ export default function App() {
           <Route path="card" element={<ShopCard />} />
           <Route path="cart" element={<ShopCheckout />} />
           <Route path="orders" element={<MyOrders />} />
+          <Route path="cuenta" element={<MyAccount />} />
           <Route path="orders/:id" element={<OrderDetail />} />
         </Route>
 

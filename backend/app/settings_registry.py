@@ -114,6 +114,17 @@ register(SettingDef(key="reengagement_steps_days", kind="str", default="60,120,1
                     description="Uno por cada número, solo a quien aceptó correos. Vacío = apagado."))
 register(SettingDef(key="reengagement_require_balance", kind="bool", default=False, group="loyalty",
                     label="Mandar esos correos solo si tienen crédito o puntos"))
+register(SettingDef(key="loyalty_terms_version", kind="str", default="2026-12", group="loyalty",
+                    label="Versión de los términos", description="Cámbiala cuando cambien los términos; se pide aceptarlos de nuevo."))
+register(SettingDef(key="privacy_notice_text", kind="str", group="loyalty", label="Aviso de privacidad (texto)",
+                    default="Sector Seven usa tu nombre, correo, teléfono y compras para administrar tu cuenta, tus pedidos, "
+                            "tus puntos y tu crédito de tienda. Solo te mandamos noticias si lo aceptas, y puedes darte de baja en "
+                            "cualquier correo. Puedes pedir en tienda ver, corregir o borrar tus datos. Texto provisional: revísalo con tu abogado."))
+register(SettingDef(key="loyalty_terms_text", kind="str", group="loyalty", label="Términos del programa de puntos (texto)",
+                    default="Ganas puntos en cada compra con tu cuenta (1 punto = $1 MXN al canjear). Lo que pagas con crédito de tienda "
+                            "no genera puntos. Los puntos se canjean en caja como descuento, en múltiplos de 50 y hasta la mitad del ticket. "
+                            "Los puntos y el crédito de tienda no vencen y no se cambian por efectivo. Sector Seven puede cambiar las tasas "
+                            "avisando con anticipación."))
 register(SettingDef(key="return_window_days", kind="int", default=30, min=0, max=365,
                     label="Días para aceptar devoluciones (después solo el dueño)", group="receipt"))
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),

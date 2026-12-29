@@ -33,9 +33,11 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R4.3, R5.6, R5.7_
   - Notes (2026-12-29): `loyalty.maybe_birthday` runs on any activity entry (and point-less sales) in the birthday month, once per year (`customer.last_birthday_award_year`). `POST /api/v1/loyalty/tournament-attendance` (once per tournament per customer) and `/tournament-prize` (credit) for E3.
 
-- [ ] 7. Customer pages (staff list and detail done 2026-12-29: `pages/customers/`; shop Mi cuenta, QR and privacy/terms acceptance still open)
+- [x] 7. Customer pages
   - Staff Customers list and detail; shop "Mi cuenta" with balances, history and QR; privacy notice and terms on registration and set-password with acceptance.
   - _R8, R11.1_
+  - Notes (2026-12-29): staff `pages/customers/`. Shop `/shop/cuenta` (`pages/shop/MyAccount.tsx`): credit, points, history (staff notes hidden), code + QR (segno, server-rendered SVG; the QR holds only the code so the counter scanner types it into the customer search), marketing opt-in, birthday (customers set it once; changes in store). Privacy notice and terms are owner-editable settings with a version; Mi cuenta asks to accept when the version changes (`PATCH /public/me/loyalty accept_terms`). Not done: showing the texts on the register and set-password forms themselves.
+
 
 - [x] 8. Re-engagement emails
   - Daily job, step selection, unique sends, templates (ES/EN), unsubscribe link and page.

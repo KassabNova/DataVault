@@ -83,3 +83,21 @@ async def test_liability_and_rollforward(client):
     csv = (await client.get("/api/v1/admin/reports/liability/rollforward.csv")).text
     assert "Premio de torneo,100.00" in csv and "Saldo final,375.00" in csv
     assert (await client.get("/api/v1/admin/reports/liability/rollforward", params={"month": "2026-13"})).status_code == 422
+
+
+async def test_mi_cuenta_balances_history_qr_and_terms(anon, client):
+    r = await anon.post("/api/v1/public/auth/register", json={"name": "Ana", "email": "ana@x.mx", "password": "clave-larga-123"})
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    me = (await anon.get("/api/v1/public/me/loyalty", headers=h)).json()
+    await client.post(f"/api/v1/customers/{me['id']}/points-adjustments", json={"delta_cents": 5000, "note": "bienvenida"})
+    me = (await anon.get("/api/v1/public/me/loyalty", headers=h)).json()
+    assert me["points"] == 50 and me["qr_svg"].startswith("<svg") and len(me["code"]) == 5
+    assert me["history"][0]["reason"] == "Ajuste" and me["history"][0]["note"] is None  # staff notes stay private
+    assert (await anon.patch("/api/v1/public/me/loyalty", headers=h, json={"marketing_opt_in": True, "birthday_month": 5,
+                                                                          "birthday_day": 4, "accept_terms": True})).status_code == 200
+    d = (await client.get(f"/api/v1/customers/{me['id']}")).json()
+    assert d["marketing_opt_in"] and d["birthday_month"] == 5 and d["privacy_accepted_at"]
+    anon.cookies.clear()
+    assert (await anon.get("/api/v1/public/me/loyalty")).status_code == 401
+    t = (await anon.get("/api/v1/public/loyalty/terms")).json()
+    assert "no vencen" in t["terms"] and t["version"]

@@ -54,6 +54,7 @@ function ShopHeader() {
         <nav className="ml-auto flex items-center gap-4 text-sm">
           {isStaff && <Link to="/sales" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
           {isStaff && <Link to="/tienda" className="hover:text-white hidden sm:block">Tienda</Link>}
+          {account?.type === 'customer' && <Link to="/shop/cuenta" className="hover:text-white hidden sm:block">Mi cuenta</Link>}
           {account?.type === 'customer' && <Link to="/shop/orders" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
           {account
             ? <button onClick={signOut} className="hover:text-white hidden sm:block" title={account.email}>Salir</button>
@@ -105,6 +106,7 @@ function ShopFooter() {
           <Link to="/shop/catalog?type=single" className="block hover:text-white">Singles</Link>
           <Link to="/shop/catalog?type=sealed" className="block hover:text-white">Sellado</Link>
           <Link to="/shop/catalog?type=accessory" className="block hover:text-white">Accesorios</Link>
+          <Link to="/shop/cuenta" className="block hover:text-white">Mi cuenta: puntos y crédito</Link>
           <Link to="/shop/orders" className="block hover:text-white">Mis pedidos</Link>
         </div>
         <div className="space-y-1">

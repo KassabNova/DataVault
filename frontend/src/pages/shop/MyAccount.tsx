@@ -1,0 +1,124 @@
+// "Mi cuenta" (E2 R8.1, R11.1): the customer's store credit, points, history
+// and customer code with its QR, to show at the counter.
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../../services/api'
+import { formatMXN } from '../../services/money'
+import { useSession } from '../../app/session'
+import { Mascot } from '../../components/Mascot'
+
+interface Me {
+  id: number; name: string; email: string; code: string; credit_cents: number; points_cents: number; points: number
+  marketing_opt_in: boolean; birthday_month: number | null; birthday_day: number | null; qr_svg: string
+  privacy_accepted_at: string | null; terms_version_accepted: string | null
+  history: { id: number; account: 'credit' | 'points'; delta_cents: number; balance_after_cents: number; reason: string; note: string | null; created_at: string | null }[]
+}
+interface Terms { privacy: string; terms: string; version: string }
+
+const DAY = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium' })
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const utc = (iso: string) => new Date(iso.endsWith('Z') ? iso : `${iso}Z`)
+const panel = 's7-cut-sm bg-s7-panel/80 border border-s7-line p-5'
+
+export default function MyAccount() {
+  const { account, ready } = useSession()
+  const navigate = useNavigate()
+  const [me, setMe] = useState<Me | null>(null)
+  const [terms, setTerms] = useState<Terms | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const load = useCallback(() => api.get<Me>('/public/me/loyalty').then(r => setMe(r.data)).catch(() => navigate('/entrar?from=/shop/cuenta')), [navigate])
+  useEffect(() => {
+    if (!ready) return
+    if (account === null) { navigate('/entrar?from=/shop/cuenta'); return }
+    load()
+    api.get<Terms>('/public/loyalty/terms').then(r => setTerms(r.data)).catch(() => {})
+  }, [account, ready, load, navigate])
+  const save = async (body: object, msg: string) => {
+    try { await api.patch('/public/me/loyalty', body); setSaved(msg); load() } catch { setSaved('No se pudo guardar; pídelo en tienda.') }
+  }
+  if (!me) return <p className="max-w-5xl mx-auto px-4 py-16 text-gray-400">Cargando tu cuenta…</p>
+  const needsTerms = !!terms && me.terms_version_accepted !== terms.version
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-10">
+      <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// mi cuenta</p>
+      <h1 className="text-3xl sm:text-4xl font-bold text-white mb-6">Hola, {me.name.split(' ')[0]}</h1>
+
+      {needsTerms && terms && (
+        <div className={`${panel} mb-6 border-s7-neon`}>
+          <p className="text-white font-semibold mb-2">Antes de seguir: aviso de privacidad y términos de puntos</p>
+          <details className="text-sm text-gray-300 mb-2"><summary className="cursor-pointer text-s7-neon">Aviso de privacidad</summary><p className="mt-2 whitespace-pre-line">{terms.privacy}</p></details>
+          <details className="text-sm text-gray-300 mb-3"><summary className="cursor-pointer text-s7-neon">Términos del programa</summary><p className="mt-2 whitespace-pre-line">{terms.terms}</p></details>
+          <button onClick={() => save({ accept_terms: true }, 'Gracias. Quedó registrado.')} className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-5 py-2">Leí y acepto</button>
+        </div>
+      )}
+
+      <div className="grid md:grid-cols-[1fr_1fr_auto] gap-4 mb-6">
+        <div className={panel}>
+          <p className="text-xs uppercase tracking-widest text-gray-400">Crédito de tienda</p>
+          <p className="text-4xl font-bold text-white mt-1">{formatMXN(me.credit_cents)}</p>
+          <p className="text-sm text-gray-400 mt-2">Se usa como dinero en caja. Lo ganas vendiéndonos cartas, en premios de torneo o en devoluciones. No vence.</p>
+        </div>
+        <div className={panel}>
+          <p className="text-xs uppercase tracking-widest text-gray-400">Puntos</p>
+          <p className="text-4xl font-bold text-s7-neon mt-1">{me.points}</p>
+          <p className="text-sm text-gray-400 mt-2">1 punto = $1 de descuento en caja, en múltiplos de 50. Ganas puntos en cada compra con tu cuenta. No vencen.</p>
+        </div>
+        <div className={`${panel} text-center`}>
+          <div className="bg-white p-2 rounded inline-block w-40 [&>svg]:w-full [&>svg]:h-auto" dangerouslySetInnerHTML={{ __html: me.qr_svg }} />
+          <p className="font-s7-mono text-2xl tracking-[0.3em] text-white mt-2">{me.code}</p>
+          <p className="text-xs text-gray-400">Muéstralo en caja</p>
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-[3fr_2fr] gap-4">
+        <section className={panel}>
+          <h2 className="text-xs uppercase tracking-widest text-gray-400 mb-3">Movimientos</h2>
+          {me.history.length === 0 ? (
+            <div className="flex items-center gap-4"><Mascot pose="wink" className="w-20" /><p className="text-gray-300 text-sm">Todavía no hay movimientos. Tu primera compra en tienda con tu código ya suma puntos.</p></div>
+          ) : (
+            <table className="w-full text-sm">
+              <tbody>
+                {me.history.map(h => (
+                  <tr key={h.id} className="border-t border-s7-line first:border-0">
+                    <td className="py-2 text-gray-400 whitespace-nowrap">{h.created_at && DAY.format(utc(h.created_at))}</td>
+                    <td className="py-2 text-gray-200">{h.reason}{h.note && <span className="text-gray-500"> · {h.note}</span>}</td>
+                    <td className={`py-2 text-right whitespace-nowrap ${h.delta_cents < 0 ? 'text-gray-400' : 'text-green-400'}`}>
+                      {h.account === 'credit' ? `${h.delta_cents > 0 ? '+' : ''}${formatMXN(h.delta_cents)}` : `${h.delta_cents > 0 ? '+' : ''}${Math.trunc(h.delta_cents / 100)} pts`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section className={`${panel} space-y-4 text-sm`}>
+          <h2 className="text-xs uppercase tracking-widest text-gray-400">Preferencias</h2>
+          <label className="flex items-start gap-3 text-gray-200">
+            <input type="checkbox" checked={me.marketing_opt_in} onChange={e => save({ marketing_opt_in: e.target.checked }, e.target.checked ? 'Te avisaremos de torneos y novedades.' : 'Ya no te mandaremos noticias.')} className="mt-1" />
+            <span>Quiero recibir noticias de torneos, producto nuevo y recordatorios de mis puntos.</span>
+          </label>
+          <div className="text-gray-200">
+            <p className="mb-1">Cumpleaños {me.birthday_month ? <b>{me.birthday_day} de {MONTHS[me.birthday_month - 1]}</b> : <span className="text-gray-400">(te regalamos puntos ese mes)</span>}</p>
+            {!me.birthday_month && <BirthdayForm onSave={(d, m) => save({ birthday_day: d, birthday_month: m }, '¡Anotado!')} />}
+          </div>
+          {saved && <p className="text-s7-cyan">{saved}</p>}
+          <p className="text-gray-400"><Link to="/shop/orders" className="text-s7-neon hover:underline">Mis pedidos →</Link></p>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function BirthdayForm({ onSave }: { onSave: (day: number, month: number) => void }) {
+  const [d, setD] = useState('')
+  const [m, setM] = useState('')
+  const f = 'bg-s7-night border border-s7-line px-2 py-1.5 text-white'
+  return (
+    <div className="flex gap-2">
+      <input value={d} onChange={e => setD(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="día" inputMode="numeric" className={`${f} w-16`} />
+      <select value={m} onChange={e => setM(e.target.value)} className={f}><option value="">mes</option>{MONTHS.map((x, i) => <option key={x} value={i + 1}>{x}</option>)}</select>
+      <button disabled={!d || !m || +d < 1 || +d > 31} onClick={() => onSave(+d, +m)} className="s7-cut-sm bg-s7-violet text-white px-3 disabled:opacity-40">Guardar</button>
+    </div>
+  )
+}

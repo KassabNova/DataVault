@@ -11,3 +11,4 @@ Pillow==12.2.0
 python-jose[cryptography]==3.3.0
 watchfiles==1.0.4
 passlib[bcrypt]==1.7.4
+segno==1.6.1

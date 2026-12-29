@@ -9,6 +9,7 @@ from app.models.account import StaffUser
 from app.models.customer import Customer, LedgerEntry
 from app.models.sale import Sale
 from app.security.deps import Actor, actor, require_staff
+from app.services.auth import require_customer as require_customer_dep
 from app.services import accounts, ledger
 from app.services import customers as svc
 from app.services.audit import log_action
@@ -266,3 +267,58 @@ async def unsubscribe(body: UnsubIn, db: AsyncSession = Depends(get_db)):
     await log_action(db, "customer", c.id, "unsubscribe", user="link")
     await db.commit()
     return {"ok": True, "name": c.name.split(" ")[0]}
+
+
+@public_router.get("/me/loyalty")
+async def my_loyalty(db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    """R8.1: the logged-in customer's balances, history and code with its QR (SVG).
+    The QR holds only the code, so the counter's scanner types it into the customer search."""
+    import segno
+    c = await db.get(Customer, customer.id)
+    if c.code is None:
+        c.code = await svc.new_code(db)
+        await db.commit()
+    rows = (await db.execute(select(LedgerEntry).where(LedgerEntry.customer_id == c.id)
+                             .order_by(LedgerEntry.id.desc()).limit(100))).scalars().all()
+    qr = segno.make_qr(c.code, error="m").svg_inline(scale=8, border=2, dark="#0b0614", light="#ffffff")
+    return {**svc.to_dict(c, full=True), "qr_svg": qr,
+            "terms_version_accepted": c.terms_version_accepted,
+            "rules": {"redeem_step": int(await get_setting(db, "points_redeem_step")),
+                      "redeem_max_pct": int(await get_setting(db, "points_redeem_max_pct"))},
+            "history": [{"id": r.id, "account": r.account, "delta_cents": r.delta_cents, "balance_after_cents": r.balance_after_cents,
+                         "reason": REASON_LABEL.get(r.reason, r.reason), "note": r.note if r.ref_type in ("sale", "sale_return", "trade_in") else None,
+                         "created_at": r.created_at.isoformat() if r.created_at else None} for r in rows]}
+
+
+class PrefsIn(BaseModel):
+    marketing_opt_in: bool | None = None
+    birthday_month: int | None = Field(None, ge=1, le=12)
+    birthday_day: int | None = Field(None, ge=1, le=31)
+    accept_terms: bool = False
+
+
+@public_router.patch("/me/loyalty")
+async def my_prefs(body: PrefsIn, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    """Customers set their own marketing consent and birthday, and accept the current terms."""
+    from datetime import datetime
+    c = await db.get(Customer, customer.id)
+    data = body.model_dump(exclude_unset=True)
+    if "marketing_opt_in" in data:
+        c.marketing_opt_in = bool(data["marketing_opt_in"])
+    if "birthday_month" in data or "birthday_day" in data:
+        if c.last_birthday_award_year is None or not c.birthday_month:  # one change; birthday can't be moved to farm points
+            c.birthday_month, c.birthday_day = data.get("birthday_month", c.birthday_month), data.get("birthday_day", c.birthday_day)
+        elif (data.get("birthday_month"), data.get("birthday_day")) != (c.birthday_month, c.birthday_day):
+            raise HTTPException(409, "para cambiar tu cumpleaños pídelo en tienda")
+    if body.accept_terms:
+        c.privacy_accepted_at = datetime.utcnow()
+        c.terms_version_accepted = str(await get_setting(db, "loyalty_terms_version"))
+    await db.commit()
+    return {"ok": True}
+
+
+@public_router.get("/loyalty/terms")
+async def loyalty_terms(db: AsyncSession = Depends(get_db)):
+    """R11.1: privacy notice and program terms, owner-editable."""
+    return {"privacy": await get_setting(db, "privacy_notice_text"), "terms": await get_setting(db, "loyalty_terms_text"),
+            "version": await get_setting(db, "loyalty_terms_version")}
