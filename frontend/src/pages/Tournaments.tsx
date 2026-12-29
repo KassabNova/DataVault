@@ -3,7 +3,7 @@ import { api } from '../services/api'
 import { useToast } from '../components/Toast'
 import { useGames } from '../services/games'
 
-interface Tournament { id: number; name: string; game_id: string; format: string | null; status: string; max_players: number | null; entry_fee: number; current_round: number }
+interface Tournament { id: number; name: string; game_id: string; format: string | null; status: string; max_players: number | null; entry_fee_cents: number; current_round: number }
 interface Player { id: number; name: string; wins: number; losses: number; draws: number; dropped: boolean }
 interface Pairing { p1_id: number; p1_name: string; p2_id: number | null; p2_name: string; reported?: boolean; result?: { p1_wins: number; p2_wins: number; draw: boolean } }
 
@@ -13,7 +13,7 @@ export default function Tournaments() {
   const [tournaments, setTournaments] = useState<Tournament[]>([])
   const [selected, setSelected] = useState<any>(null)
   const [showCreate, setShowCreate] = useState(false)
-  const [form, setForm] = useState({ name: '', game_id: 'mtg', format: 'standard', max_players: 8, entry_fee: 0 })
+  const [form, setForm] = useState({ name: '', game_id: 'mtg', format: 'standard', max_players: 8, entry_fee_cents: 0 })
   const [playerName, setPlayerName] = useState('')
   const [viewRound, setViewRound] = useState(0)
 
@@ -101,7 +101,7 @@ export default function Tournaments() {
           <h1 className="text-2xl font-bold">{selected.name}</h1>
           <span className={`px-2 py-0.5 rounded text-xs font-medium ${selected.status === 'registration' ? 'bg-blue-100 text-blue-800' : selected.status === 'in_progress' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>{selected.status}</span>
         </div>
-        <p className="text-sm text-gray-500 mb-6">{selected.game_id} · {selected.format || 'open'} · Round {selected.current_round} · Fee: ${selected.entry_fee}</p>
+        <p className="text-sm text-gray-500 mb-6">{selected.game_id} · {selected.format || 'open'} · Round {selected.current_round} · Fee: ${(selected.entry_fee_cents / 100).toFixed(2)}</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Players / Standings */}
@@ -230,7 +230,7 @@ export default function Tournaments() {
                 </div>
                 <div>
                   <label className="text-xs text-gray-500">Entry fee (MXN)</label>
-                  <input type="number" value={form.entry_fee} onChange={e => setForm(f => ({ ...f, entry_fee: +e.target.value }))} className="border dark:border-gray-700 dark:bg-gray-900 rounded w-full px-3 py-1.5 text-sm" />
+                  <input type="number" value={form.entry_fee_cents / 100} onChange={e => setForm(f => ({ ...f, entry_fee_cents: Math.round(+e.target.value * 100) }))} className="border dark:border-gray-700 dark:bg-gray-900 rounded w-full px-3 py-1.5 text-sm" />
                 </div>
               </div>
               <button onClick={create} disabled={!form.name} className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-40">Create Tournament</button>

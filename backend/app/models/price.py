@@ -27,6 +27,7 @@ class PricingRule(Base):
     game_id: Mapped[str | None] = mapped_column(ForeignKey("game.id"))
     rarity: Mapped[str | None] = mapped_column(String)
     card_id: Mapped[str | None] = mapped_column(ForeignKey("card.id"))
-    sell_multiplier: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
-    buy_multiplier: Mapped[float] = mapped_column(Float, nullable=False, default=0.6)
+    # Basis points: 11500 = x1.15 of market price.
+    sell_multiplier_bp: Mapped[int] = mapped_column(Integer, nullable=False, default=11000)
+    buy_multiplier_bp: Mapped[int] = mapped_column(Integer, nullable=False, default=6000)
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

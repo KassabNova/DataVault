@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -15,7 +15,7 @@ class Tournament(Base):
     format: Mapped[str | None] = mapped_column(String)  # standard, modern, draft, etc.
     status: Mapped[str] = mapped_column(String, default="registration")  # registration, in_progress, completed
     max_players: Mapped[int | None] = mapped_column(Integer)
-    entry_fee: Mapped[float] = mapped_column(Float, default=0)
+    entry_fee_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     current_round: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 

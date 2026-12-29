@@ -24,7 +24,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Notes: also added `app/money.py` (from task 4) and a Settings page in the staff UI with the exchange rate (E4 R5.3). `updated_by` is `staff` until accounts exist (task 6). Settings routes get owner-only protection in task 7.
   - _R7_
 
-- [ ] 4. Money in integer cents
+- [x] 4. Money in integer cents
   - Scope note (2026-12-12): the E1 migration rebuilds inventory, product, sale, order and trade-in tables in cents, so this task only needs `tournament.entry_fee` and `pricing_rule` multipliers (to basis points). `app/money.py` already exists.
   - `app/money.py` with tests (half-up rounding, rate application).
   - One Alembic migration converting the 15 money columns (design table) with `batch_alter_table`.
@@ -32,6 +32,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Frontend `src/services/money.ts`; switch every page that shows or edits money.
   - `scripts/check_migration.py` (copy of real DB: row counts and money sums before/after); run it on `data/store.db` copy and record the result in the task notes.
   - Tests: API round-trip in cents for inventory, sale, order, trade-in, tournament.
+  - Notes (2026-12-29): revision `a1c4e7f2b388` converts `tournament.entry_fee` → `entry_fee_cents` and `pricing_rule.sell_multiplier`/`buy_multiplier` → `*_bp` (half-up). Uses plain `ALTER TABLE ADD/DROP COLUMN`: the real DB's hand-made tournament table has `DEFAULT "registration"`, which a batch rebuild rejects ("default value is not constant"). Real DB: rule 1 went 1.15/0.55 → 11500/5500; 0 tournaments. APIs and the Tournaments page now use `entry_fee_cents` and `*_multiplier_bp`. A test fails if any money-named REAL column remains outside `price_record` (dropped by E4 task 11). Other items in this task were covered by E0 task 3 (`app/money.py`) and the E1 switch-over (SKU, sale, order, trade-in tables in cents).
   - _R5_
 
 - [ ] 5. Email sending

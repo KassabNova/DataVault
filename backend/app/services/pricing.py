@@ -74,8 +74,8 @@ async def calculate_store_prices(db: AsyncSession, card_id: str, game_id: str, r
     else:
         market_mxn = market
 
-    sell_mult = rule.sell_multiplier if rule else 1.10
-    buy_mult = rule.buy_multiplier if rule else 0.60
+    sell_mult = rule.sell_multiplier_bp / 10000 if rule else 1.10
+    buy_mult = rule.buy_multiplier_bp / 10000 if rule else 0.60
     return {
         "market_price": round(market_mxn, 2),
         "sell_price": round(market_mxn * sell_mult, 2),

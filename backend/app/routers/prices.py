@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -93,8 +93,8 @@ class RuleCreate(BaseModel):
     game_id: str | None = None
     rarity: str | None = None
     card_id: str | None = None
-    sell_multiplier: float = 1.10
-    buy_multiplier: float = 0.60
+    sell_multiplier_bp: int = Field(11000, ge=0, le=100000)  # 11000 = x1.10
+    buy_multiplier_bp: int = Field(6000, ge=0, le=100000)
     priority: int = 0
 
 
@@ -104,7 +104,7 @@ async def list_rules(db: AsyncSession = Depends(get_db)):
     rules = result.scalars().all()
     return [
         {"id": r.id, "game_id": r.game_id, "rarity": r.rarity, "card_id": r.card_id,
-         "sell_multiplier": r.sell_multiplier, "buy_multiplier": r.buy_multiplier, "priority": r.priority}
+         "sell_multiplier_bp": r.sell_multiplier_bp, "buy_multiplier_bp": r.buy_multiplier_bp, "priority": r.priority}
         for r in rules
     ]
 

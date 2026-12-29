@@ -256,7 +256,7 @@ async def price_suggestion(db: AsyncSession, sku: Sku) -> dict:
     eff = next((p for p in pick(rows, prefer_scryfall) if p.finish == finish), None)
     if eff is None:
         return {"available": False, "reason": "no market price for this finish"}
-    multiplier = Decimal(str(rule.sell_multiplier)) if rule else DEFAULT_SELL_MULTIPLIER
+    multiplier = Decimal(rule.sell_multiplier_bp) / 10000 if rule else DEFAULT_SELL_MULTIPLIER
     rate = await get_setting(db, "usd_to_mxn")
     s = suggested_price(eff.usd_cents, rate, multiplier, tax.rate_bp, await get_setting(db, "price_rounding"),
                         int(await get_setting(db, "price_floor_cents")))

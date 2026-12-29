@@ -2,7 +2,7 @@ import json
 import random
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,7 +17,7 @@ class TournamentCreate(BaseModel):
     game_id: str
     format: str | None = None
     max_players: int | None = None
-    entry_fee: float = 0
+    entry_fee_cents: int = Field(0, ge=0)
 
 
 class PlayerRegister(BaseModel):
@@ -266,4 +266,4 @@ async def _get(tid: int, db: AsyncSession) -> Tournament:
 
 
 def _t_dict(t: Tournament) -> dict:
-    return {"id": t.id, "name": t.name, "game_id": t.game_id, "format": t.format, "status": t.status, "max_players": t.max_players, "entry_fee": t.entry_fee, "current_round": t.current_round}
+    return {"id": t.id, "name": t.name, "game_id": t.game_id, "format": t.format, "status": t.status, "max_players": t.max_players, "entry_fee_cents": t.entry_fee_cents, "current_round": t.current_round}
