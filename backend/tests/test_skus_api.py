@@ -207,3 +207,31 @@ async def test_price_check_flags_moves_past_threshold(client, db):
     await client.patch("/api/v1/admin/settings/price_alert_pct", json={"value": 30})
     r = (await client.post("/api/v1/skus/price-check", json={"sku_ids": [low["id"]]})).json()
     assert r["rows"][0]["flag"] is None
+
+
+async def test_nightly_price_check_feeds_dashboard_and_clears_on_update(client, db):
+    from app.models.catalog import CatalogProduct, CurrentPrice
+    from app.services import price_check
+    from datetime import datetime
+    for i in (21, 22):
+        db.add(CatalogProduct(id=f"tcg:{i}", tcgplayer_id=i, game_id="mtg", name=f"P{i}", product_type="sealed"))
+        db.add(CurrentPrice(subject_type="product", subject_id=f"tcg:{i}", finish="none", source="tcgcsv", market_cents=10000,
+                            currency="USD", fetched_at=datetime.utcnow()))
+    await db.commit()
+    for k, v in (("usd_to_mxn", "20"), ("price_rounding", "none")):
+        await client.patch(f"/api/v1/admin/settings/{k}", json={"value": v})
+    low = (await post(client, source="catalog_product", catalog_product_id="tcg:21", shelf_price_cents=200000, quantity=1)).json()
+    ok = (await post(client, source="catalog_product", catalog_product_id="tcg:22", shelf_price_cents=255000, quantity=1)).json()
+    out_of_stock = (await post(client, category_id="accessory", name="Fundas", shelf_price_cents=1000)).json()
+    counts = await price_check.run_nightly(db)
+    await db.commit()
+    assert counts["up"] == 1 and counts["down"] == 0
+    d = (await client.get("/api/v1/dashboard")).json()["prices"]
+    assert d["count"] == 1 and d["top"][0]["id"] == low["id"] and d["top"][0]["diff_pct"] == 27.6 and d["checked_at"]
+    assert ok["id"] and out_of_stock["id"]
+    # pricing it at the suggestion takes it off the Dashboard right away; the product can still be deleted
+    await client.patch(f"/api/v1/skus/{low['id']}", json={"shelf_price_cents": 255200})
+    assert (await client.get("/api/v1/dashboard")).json()["prices"]["count"] == 0
+    await client.patch(f"/api/v1/skus/{low['id']}", json={"shelf_price_cents": 100000})
+    assert (await client.get("/api/v1/dashboard")).json()["prices"]["count"] == 1
+    assert (await client.delete(f"/api/v1/admin/skus/{low['id']}")).status_code == 200

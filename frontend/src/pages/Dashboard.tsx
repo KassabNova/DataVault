@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
 import JobAlerts from '../components/JobAlerts'
+import { formatMXN } from '../services/money'
+
+interface PriceSummary {
+  count: number; up: number; down: number; no_price: number; checked_at: string | null; alert_pct: number
+  top: { id: number; code: string; name: string; current_cents: number | null; suggested_cents: number; diff_pct: number | null; flag: string }[]
+}
+const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 
 interface DashboardData {
+  prices?: PriceSummary
   inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[] }
   catalog: { total_cards: number; by_game: Record<string, number> }
   sales: { today_count: number; today_revenue: number; all_time_count: number; all_time_revenue: number }
@@ -51,6 +59,8 @@ export default function Dashboard() {
           </ul>
         </div>
       )}
+
+      {data.prices && <PricesCard p={data.prices} />}
 
       {/* Two columns */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -109,6 +119,36 @@ function StatCard({ label, value, sub, color }: { label: string; value: string; 
       <div className="text-xs text-gray-500 mb-1">{label}</div>
       <div className="text-2xl font-bold">{value}</div>
       <div className="text-xs text-gray-400 mt-1">{sub}</div>
+    </div>
+  )
+}
+
+function PricesCard({ p }: { p: PriceSummary }) {
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded shadow p-4 mb-6">
+      <div className="flex flex-wrap items-baseline gap-3 mb-2">
+        <h2 className="font-bold">Precios por revisar</h2>
+        {p.count > 0 && <span className="text-sm text-gray-500">{p.up > 0 && <span className="text-red-500">▲ {p.up} abajo del mercado</span>}{p.up > 0 && p.down > 0 && ' · '}{p.down > 0 && <span className="text-amber-500">▼ {p.down} arriba del mercado</span>}{p.no_price > 0 && ` · ${p.no_price} sin precio`}</span>}
+        <span className="text-xs text-gray-500 ml-auto">{p.checked_at ? `Revisión: ${WHEN.format(new Date(`${p.checked_at}Z`))} · ±${p.alert_pct} %` : 'Se revisa cada noche (20:00) después de bajar los precios'}</span>
+        <a href="/products?revisar=1" className="text-sm text-indigo-600">Ver en productos →</a>
+      </div>
+      {p.count === 0 ? <p className="text-sm text-gray-500">{p.checked_at ? 'Todo en rango: ningún precio se aleja más del ' + p.alert_pct + ' % del sugerido.' : 'Aún no hay revisión.'}</p> : (
+        <table className="w-full text-sm">
+          <thead><tr className="text-left text-xs text-gray-500 uppercase"><th className="py-1">Producto</th><th className="text-right">Precio</th><th className="text-right">Sugerido</th><th className="text-right w-24">Diferencia</th></tr></thead>
+          <tbody>
+            {p.top.map(r => (
+              <tr key={r.id} className="border-t dark:border-gray-700">
+                <td className="py-1.5">{r.name} <span className="text-xs text-gray-500">{r.code}</span></td>
+                <td className="text-right">{r.current_cents ? formatMXN(r.current_cents) : '—'}</td>
+                <td className="text-right font-semibold">{formatMXN(r.suggested_cents)}</td>
+                <td className={`text-right ${r.flag === 'up' ? 'text-red-500' : r.flag === 'down' ? 'text-amber-500' : 'text-indigo-400'}`}>
+                  {r.flag === 'no_price' ? 'sin precio' : `${r.flag === 'up' ? '▲' : '▼'} ${r.diff_pct! > 0 ? '+' : ''}${r.diff_pct!.toLocaleString('es-MX')} %`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {p.count > p.top.length && <p className="text-xs text-gray-500 mt-2">y {p.count - p.top.length} más.</p>}
     </div>
   )
 }

@@ -46,7 +46,7 @@ export default function Products() {
   const [creating, setCreating] = useState<'catalog' | 'scratch' | null>(null)
   const [labels, setLabels] = useState<Sku[] | null>(null)
   const [check, setCheck] = useState<{ alert: number; byId: Map<number, PriceCheckRow> }>({ alert: 10, byId: new Map() })
-  const [onlyFlagged, setOnlyFlagged] = useState(false)
+  const [onlyFlagged, setOnlyFlagged] = useState(() => new URLSearchParams(window.location.search).has('revisar'))
 
   useEffect(() => { api.get<Category[]>('/sku-categories').then(r => setCats(r.data.filter(c => c.id !== 'single'))).catch(() => {}) }, [])
   const load = useCallback(() => {

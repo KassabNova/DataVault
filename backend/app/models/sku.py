@@ -5,7 +5,7 @@ transition; their new cents columns are added in the database now and mapped
 when the POS code switches over (E1 tasks 4-5)."""
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -189,3 +189,15 @@ class OrderLine(Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     picked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class PriceAlert(Base):
+    """A SKU whose suggested price is past `price_alert_pct` from its shelf price (nightly price check)."""
+    __tablename__ = "price_alert"
+
+    sku_id: Mapped[int] = mapped_column(ForeignKey("sku.id"), primary_key=True)
+    current_cents: Mapped[int | None] = mapped_column(Integer)
+    suggested_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    diff_pct: Mapped[float | None] = mapped_column(Float)
+    flag: Mapped[str] = mapped_column(String, nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)

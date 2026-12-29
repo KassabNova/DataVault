@@ -133,28 +133,11 @@ class PriceCheck(BaseModel):
 
 
 @router.post("/skus/price-check")
-async def price_check(body: PriceCheck, db: AsyncSession = Depends(get_db)):
+async def price_check_endpoint(body: PriceCheck, db: AsyncSession = Depends(get_db)):
     """Suggested vs current shelf price for a page of SKUs, flagged past `price_alert_pct` either way."""
-    alert = int(await get_setting(db, "price_alert_pct"))
+    from app.services import price_check
     skus = (await db.execute(select(Sku).where(Sku.id.in_(body.sku_ids)))).scalars().all()
-    rows = []
-    for s in skus:
-        try:
-            sug = await svc.price_suggestion(db, s)
-        except svc.SkuError:
-            sug = {"available": False}
-        row = {"id": s.id, "current_cents": s.shelf_price_cents, "available": sug.get("available", False),
-               "suggested_cents": sug.get("shelf_price_cents"), "basis": sug.get("basis"),
-               "market_usd_cents": (sug.get("market") or {}).get("usd_cents"),
-               "stale": bool((sug.get("market") or {}).get("stale")), "diff_pct": None, "flag": None}
-        if row["available"] and s.shelf_price_cents:
-            diff = (row["suggested_cents"] - s.shelf_price_cents) * 100 / s.shelf_price_cents
-            row["diff_pct"] = round(diff, 1)
-            row["flag"] = "up" if diff > alert else "down" if diff < -alert else None
-        elif row["available"]:
-            row["flag"] = "no_price"
-        rows.append(row)
-    return {"alert_pct": alert, "rows": rows}
+    return {"alert_pct": int(await get_setting(db, "price_alert_pct")), "rows": await price_check.check(db, list(skus))}
 
 
 @router.post("/skus/reprice")
@@ -169,6 +152,9 @@ async def reprice(body: Reprice, db: AsyncSession = Depends(get_db), who: Actor 
         if sug["available"] and sug["shelf_price_cents"] != s.shelf_price_cents:
             s.shelf_price_cents = sug["shelf_price_cents"]
             updated += 1
+        from app.services import price_check
+        if body.sku_ids:   # a hand-picked list: refresh their Dashboard rows now
+            await price_check.refresh_one(db, s)
     await log_action(db, "sku", 0, "reprice", {"updated": updated, "checked": len(skus)}, actor=who)
     await db.commit()
     return {"updated": updated, "checked": len(skus)}
@@ -261,6 +247,9 @@ async def update_sku(sku_id: int, body: dict, db: AsyncSession = Depends(get_db)
     except svc.SkuError as exc:
         await db.rollback()
         _error(exc)
+    if {"shelf_price_cents", "price_basis", "markup_bp", "tax_category_id", "active"} & set(body):
+        from app.services import price_check
+        await price_check.refresh_one(db, sku)
     await db.commit()
     return (await svc.describe(db, [sku]))[0]
 
@@ -416,7 +405,7 @@ async def update_sku_category(category_id: str, body: CategoryUpdate, db: AsyncS
 # ---- owner: delete a product created by mistake -----------------------------------------------
 # Only for a SKU nothing else points at (no sale, order, trade-in, count, scan or event). One with
 # history must be deactivated instead, so past receipts and reports keep their lines.
-_OWN = {"sku_barcode", "stock_movement"}   # removed together with the SKU
+_OWN = {"sku_barcode", "stock_movement", "price_alert"}   # removed together with the SKU
 _LABEL = {"sale_line": "ventas", "order_line": "pedidos", "trade_in_item": "compras", "stock_count_line": "conteos",
           "event": "eventos", "sale": "ventas"}
 
@@ -448,6 +437,7 @@ async def delete_sku(sku_id: int, db: AsyncSession = Depends(get_db), who: Actor
                 "shelf_price_cents": sku.shelf_price_cents, "cost_cents": sku.cost_cents}
     await db.execute(delete(SkuBarcode).where(SkuBarcode.sku_id == sku_id))
     await db.execute(delete(StockMovement).where(StockMovement.sku_id == sku_id))
+    await db.execute(text("DELETE FROM price_alert WHERE sku_id = :i"), {"i": sku_id})
     await db.delete(sku)
     await log_action(db, "sku", sku_id, "delete", snapshot, actor=who)
     await db.commit()

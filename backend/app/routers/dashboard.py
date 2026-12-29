@@ -31,7 +31,9 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
                               .where(done, Sale.created_at >= start))).one()
     all_time = (await db.execute(select(func.count(Sale.id), func.coalesce(func.sum(Sale.total_cents), 0))
                                  .where(done))).one()
+    from app.services import price_check
     return {
+        "prices": await price_check.summary(db),
         "inventory": {"total_items": inv[0], "total_cards": inv[1], "estimated_value": inv[2] / 100,
                       "estimated_value_cents": inv[2], "low_stock_count": low_stock,
                       "low_stock": [{"id": k.id, "code": k.code, "name": k.name, "quantity": k.quantity,
