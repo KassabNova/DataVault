@@ -89,10 +89,11 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Tests: adapter against recorded HTTP fixtures (pagination, 429 retry); job resumes after a failed set.
   - _R10_
 
-- [ ] 10. Deployment documentation
+- [x] 10. Deployment documentation
   - README: single-worker requirement, required environment variables, first-owner CLI, Cloudflare Tunnel forwarding the whole app on one host, store devices on the local address, (superseded: hosted static frontend and CORS.
   - `docker-compose.yml`: pass the new env vars; pin one uvicorn worker.
   - _R4.6_
+  - Notes (2026-12-29): `docs/DEPLOYMENT.md` (server, production `.env`, owner CLI, Squarespace → Cloudflare DNS, tunnel as the `cloudflared` Compose profile with `TUNNEL_TOKEN`, Brevo domain, updates, backups, recovery, go-live checklist). Backend pinned to `--workers 1`; API port bound to 127.0.0.1; session cookie `Secure` only when the visit is HTTPS (direct or `X-Forwarded-Proto` from Cloudflare) so store devices can log in on `http://<server-ip>` offline.
 
 ## Order and dependencies
 

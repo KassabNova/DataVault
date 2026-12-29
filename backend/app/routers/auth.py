@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.config import settings
 from app.security import rate_limit
 from app.security.deps import COOKIE, _account, bearer, client_ip
 from app.security.passwords import WeakPassword
@@ -39,15 +38,22 @@ class SetPasswordBody(BaseModel):
     password: str
 
 
-def _set_cookie(response: Response, session: accounts.Session) -> None:
+def _is_https(request: Request) -> bool:
+    """HTTPS from the visitor's point of view: direct TLS, or Cloudflare's
+    X-Forwarded-Proto through the tunnel. Store devices on http://<server-ip>
+    get a non-Secure cookie so the POS works on the local network."""
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+
+
+def _set_cookie(response: Response, session: accounts.Session, request: Request) -> None:
     from datetime import datetime, timezone
     response.set_cookie(COOKIE, session.token, httponly=True, samesite="strict", path="/",
-                        secure=settings.env == "production",
+                        secure=_is_https(request),
                         max_age=int((session.expires_at - datetime.now(timezone.utc)).total_seconds()))
 
 
-def _out(session: accounts.Session, response: Response) -> dict:
-    _set_cookie(response, session)
+def _out(session: accounts.Session, response: Response, request: Request) -> dict:
+    _set_cookie(response, session, request)
     acc = accounts.account_dict(session)
     # `customer` kept for the shop pages written before staff accounts existed.
     out = {"token": session.token, "expires_at": session.expires_at.isoformat(), "role": session.role, "account": acc}
@@ -57,7 +63,7 @@ def _out(session: accounts.Session, response: Response) -> dict:
 
 
 @router.post("/register", status_code=201)
-async def register(body: RegisterBody, response: Response, db: AsyncSession = Depends(get_db)):
+async def register(body: RegisterBody, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     try:
         session = await accounts.register_customer(db, body.name, body.email, body.password, body.phone,
                                                    body.marketing_opt_in)
@@ -68,7 +74,7 @@ async def register(body: RegisterBody, response: Response, db: AsyncSession = De
         await db.rollback()
         raise HTTPException(422, str(exc))
     await db.commit()
-    return _out(session, response)
+    return _out(session, response, request)
 
 
 @router.post("/login")
@@ -90,7 +96,7 @@ async def login(body: LoginBody, request: Request, response: Response, db: Async
         from app.security.deps import Actor
         await log_action(db, "staff_user", session.account.id, "login", actor=Actor(session.account, client_ip(request)))
     await db.commit()
-    return _out(session, response)
+    return _out(session, response, request)
 
 
 @router.post("/request-reset", status_code=202)
@@ -101,7 +107,7 @@ async def request_reset(body: ResetBody, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/set-password")
-async def set_password(body: SetPasswordBody, response: Response, db: AsyncSession = Depends(get_db)):
+async def set_password(body: SetPasswordBody, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     try:
         session = await accounts.set_password_with_link(db, body.token, body.password)
     except InvalidLink as exc:
@@ -111,7 +117,7 @@ async def set_password(body: SetPasswordBody, response: Response, db: AsyncSessi
         await db.rollback()
         raise HTTPException(422, str(exc))
     await db.commit()
-    return _out(session, response)
+    return _out(session, response, request)
 
 
 @router.get("/me")

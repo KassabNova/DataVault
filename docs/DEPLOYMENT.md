@@ -1,0 +1,184 @@
+# Deploying Sector Seven on the store server
+
+How to run the system on the store's own computer and publish it on
+`sectorseven.mx`. One machine runs everything (database, API, site); the
+store's devices use it on the local network, and customers reach the same site
+through a Cloudflare Tunnel.
+
+```
+ Customers (internet) ──► sectorseven.mx ──► Cloudflare ──► tunnel ─┐
+                                                                    ▼
+ Store devices (POS, kiosk) ──► http://<server-ip> ─────────► nginx :80 ──► API :8000 ──► SQLite
+                                                              (frontend)     (backend)     (data volume)
+```
+
+- The POS keeps working when the internet is down: store devices talk to the
+  server directly, never through Cloudflare.
+- Access is gated by login and role, not by network (D8). Staff and the owner
+  can use the staff area from anywhere; the API refuses staff actions without a
+  staff login.
+- Nothing is published on the router: the tunnel is an outgoing connection.
+
+## 1. The server
+
+- A small always-on PC or mini-PC with Linux (Ubuntu 24.04 LTS or Debian 12), 8 GB RAM, an SSD for the system and the
+  dedicated SATA disk for backups (E6).
+- A fixed local IP (reserve it in the router's DHCP settings), so devices can bookmark `http://<server-ip>`.
+- Docker Engine with the Compose plugin:
+  ```bash
+  curl -fsSL https://get.docker.com | sudo sh
+  sudo usermod -aG docker $USER   # log out and back in
+  ```
+
+## 2. Get the code and configure it
+
+```bash
+git clone https://github.com/KassabNova/DataVault.git tcg-store
+cd tcg-store
+cp backend/.env.example backend/.env
+chmod 600 backend/.env
+```
+
+Edit `backend/.env`:
+
+| Variable | Production value | Why |
+|---|---|---|
+| `TCG_ENV` | `production` | The app refuses to start without a real secret key |
+| `TCG_SECRET_KEY` | output of `openssl rand -hex 32` | Signs sessions. Changing it logs everybody out |
+| `TCG_PUBLIC_BASE_URL` | `https://sectorseven.mx` | Links in emails (set password, welcome) |
+| `TCG_EMAIL_BACKEND` | `brevo` | Send real email |
+| `TCG_BREVO_API_KEY` | a Brevo API key (`xkeysib-…`) | Create a new one for production; don't reuse the one used in development |
+| `TCG_EMAIL_FROM` | `SectorSeven <ckassabandre@gmail.com>` | Must be a verified sender in Brevo (see step 6 to use `hola@sectorseven.mx`) |
+| `TCG_CORS_ORIGINS` | leave the default | The site and API share one host; this only matters for the Vite dev server |
+
+`backend/.env` never goes into git or into the Docker image; Compose passes it
+to the container at start (`env_file`). `TCG_TRUSTED_PROXIES` is set in
+`docker-compose.yml` so the API reads the visitor's IP from nginx; don't
+change it unless the network layout changes.
+
+## 3. Start it and create the owner
+
+```bash
+docker compose up -d --build
+docker compose logs -f backend      # wait for "Uvicorn running", Ctrl-C to stop following
+docker compose exec backend python -m app.cli create-owner --name "Carlos Kassab" --email ckassabandre@gmail.com --password
+```
+
+On a store device, open `http://<server-ip>` → **Entrar** with that email.
+Add employees under **Usuarios**; each gets an email to set a password.
+
+First data load (once; afterwards the scheduled jobs keep it current):
+
+```bash
+docker compose exec backend python -m scripts.tcgcsv_sync --game riftbound
+```
+
+Other games are enabled from **Configuración → Juegos**.
+
+Rules for this deployment:
+
+- **One API process.** The scheduler, the login rate limiter and the scanner
+  state live in that process. The Dockerfile pins `--workers 1`; don't scale
+  the backend service.
+- **The API port (8000) is bound to `127.0.0.1`.** Devices and the tunnel go
+  through nginx on port 80. Don't publish 8000 on the network.
+- Migrations run automatically on start, after a database backup in
+  `data/backups/`.
+
+## 4. Domain: move DNS from Squarespace to Cloudflare
+
+The domain stays registered at Squarespace; only its DNS moves (a free
+Cloudflare Tunnel needs Cloudflare to run the domain's DNS).
+
+1. Create a free Cloudflare account → **Add a domain** → `sectorseven.mx` → Free plan.
+2. Cloudflare imports the current DNS records. **Compare them with Squarespace's**
+   (Domains → `sectorseven.mx` → DNS): anything for email (MX, SPF/DKIM TXT),
+   Google Workspace or an existing Squarespace site must be in Cloudflare too.
+   Delete Cloudflare's copies of any record that points the root (`@`) or
+   `www` at Squarespace if the store server will serve the site.
+3. In Squarespace: Domains → `sectorseven.mx` → DNS → **Nameservers** → use
+   custom nameservers → enter the two Cloudflare gives you.
+4. Wait until Cloudflare shows the domain as **Active** (minutes to a few hours).
+
+From now on every DNS change (Brevo verification, subdomains) is made in
+Cloudflare, not Squarespace.
+
+## 5. Cloudflare Tunnel
+
+1. Cloudflare dashboard → **Zero Trust** → **Networks → Tunnels** → **Create a tunnel** →
+   type **Cloudflared** → name `sector-seven`.
+2. Choose **Docker** and copy the token from the command it shows (the long
+   string after `--token`).
+3. Put it in the project root `.env` (next to `docker-compose.yml`, git-ignored):
+   ```bash
+   echo "TUNNEL_TOKEN=<token>" > .env && chmod 600 .env
+   ```
+4. In the tunnel's **Public hostnames** tab add:
+   | Subdomain | Domain | Service |
+   |---|---|---|
+   | *(empty)* | `sectorseven.mx` | `HTTP` → `frontend:80` |
+   | `www` | `sectorseven.mx` | `HTTP` → `frontend:80` |
+5. Start the tunnel with the rest of the stack:
+   ```bash
+   docker compose --profile tunnel up -d
+   ```
+6. Check from a phone on mobile data: `https://sectorseven.mx` shows the shop;
+   `https://sectorseven.mx/tienda` asks for a login.
+
+Cloudflare provides HTTPS. The session cookie is marked `Secure` whenever the
+visit arrived over HTTPS (Cloudflare tells the app with `X-Forwarded-Proto`),
+and not on `http://<server-ip>`, so store devices keep logging in on the local
+network when the internet is down.
+
+## 6. Email from your own domain (optional, recommended)
+
+To send from `hola@sectorseven.mx` instead of a Gmail address:
+
+1. Brevo → **Senders, domains & dedicated IPs** → **Domains** → add `sectorseven.mx`.
+2. Brevo shows DNS records (a TXT code, DKIM and DMARC). Add them in **Cloudflare DNS**
+   with proxy **off** (grey cloud).
+3. After Brevo marks the domain authenticated, add the sender `hola@sectorseven.mx`
+   and set `TCG_EMAIL_FROM=Sector Seven <hola@sectorseven.mx>` in `backend/.env`,
+   then `docker compose up -d`.
+
+## 7. Updating
+
+```bash
+cd tcg-store
+git pull
+docker compose --profile tunnel up -d --build
+docker compose logs --tail 50 backend
+```
+
+The backend backs up the database before applying migrations. An automated
+update script with health check and rollback is E6 task 8.
+
+## 8. Backups
+
+Until the nightly backup job (E6 task 7) exists:
+
+```bash
+docker compose exec backend python -m scripts.backup_db
+docker compose cp backend:/app/data/backups ./backups   # copy to the backup disk
+```
+
+The database lives in the Docker volume `tcg-store_db-data`. Never copy
+`store.db` while the app runs (WAL mode); use the script.
+
+## 9. Recovering access
+
+- Owner forgot the password: `docker compose exec backend python -m app.cli reset-staff-password --email <email>`
+  prints a one-time link (or add `--password` to set it directly).
+- Too many failed logins: the limit (5 failures per IP or per email in 15 minutes)
+  clears by itself; restarting the backend also clears it.
+- Rotating `TCG_SECRET_KEY` logs everyone out; do it if you think a session was stolen.
+
+## Checklist before opening to the public
+
+- [ ] `TCG_ENV=production` and a generated `TCG_SECRET_KEY` in `backend/.env`
+- [ ] New Brevo API key (not the development one); sender verified
+- [ ] `TCG_PUBLIC_BASE_URL=https://sectorseven.mx`
+- [ ] Owner account created; test employee and test customer removed or deactivated
+- [ ] Store info filled in **Configuración → Tienda online · Visítanos**
+- [ ] Phone on mobile data: shop loads, `/tienda` asks for login, login works, logout works
+- [ ] Backup copied to the backup disk

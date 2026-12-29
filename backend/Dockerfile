@@ -21,4 +21,5 @@ RUN mkdir -p data/scans/incoming data/scans/processed
 EXPOSE 8000
 
 # Run migrations + seed + start server
-CMD ["sh", "-c", "alembic upgrade head && python -m seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && python -m seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"]
+# One worker only: the scheduler, login rate limiter and scan-intake state live in this process.

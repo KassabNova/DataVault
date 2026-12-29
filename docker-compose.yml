@@ -1,8 +1,9 @@
 services:
   backend:
     build: ./backend
+    # Only reachable from this machine; everyone else goes through nginx (port 80).
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - db-data:/app/data
       - ./scans:/app/data/scans/incoming  # Share scan folder with host
@@ -22,6 +23,19 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+  # Cloudflare Tunnel: publishes the site on sectorseven.mx without opening
+  # router ports. Start with: docker compose --profile tunnel up -d
+  # (needs TUNNEL_TOKEN in ./.env; see docs/DEPLOYMENT.md).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    depends_on:
+      - frontend
+    restart: unless-stopped
+    profiles: ["tunnel"]
 
 volumes:
   db-data:

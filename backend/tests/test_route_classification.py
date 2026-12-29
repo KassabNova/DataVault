@@ -112,3 +112,14 @@ async def test_customer_sees_only_own_orders(anon, client):
     assert (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=toks[0])).status_code == 200
     assert (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=toks[1])).status_code == 404
     assert (await anon.get("/api/v1/public/orders", headers=toks[1])).json() == []
+
+
+async def test_cookie_secure_only_over_https(anon, db):
+    from app.services import accounts
+    await accounts.create_staff(db, "E", "e@s7.mx", "employee", password="clave-larga-123")
+    await db.commit()
+    body = {"email": "e@s7.mx", "password": "clave-larga-123"}
+    plain = (await anon.post("/api/v1/public/auth/login", json=body)).headers["set-cookie"].lower()
+    tunnel = (await anon.post("/api/v1/public/auth/login", json=body,
+                              headers={"X-Forwarded-Proto": "https"})).headers["set-cookie"].lower()
+    assert "secure" not in plain and "secure" in tunnel
