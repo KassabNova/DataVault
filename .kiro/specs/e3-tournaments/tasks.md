@@ -2,10 +2,11 @@
 
 Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`. Tasks 1–2 have no dependencies; the rest need E1 and E2.
 
-- [ ] 1. Swiss engine
+- [x] 1. Swiss engine
   - `app/tournaments/swiss.py`: standings with tiebreak profiles (`mtr`, `pokemon`), Swiss pairing (seeded round 1, score groups, rematch avoidance with DFS and fallback, bye rules), suggested rounds, bracket seeding, final places, prize split.
   - Tests: hand-worked standings, exhaustive small-case pairing checks, random events 8–64 players.
   - _R4, R5.3, R5.4, R6, R8.4_
+  - Notes (2026-12-29): `app/tournaments/swiss.py`: exact-Fraction MTR standings (byes out of opponent averages, dropped players still opponents, double loss), `pokemon` profile (25 % floor, OOMW), seeded round 1, bye to lowest-ranked with fewest byes, DFS pairing that adds rematches only when no rematch-free pairing exists (capped at 200k steps per level), suggested rounds, seed order/bye brackets, final places, exact prize split. 15 tests incl. random 8–64 player events and 8 players × 7 rounds (finds the round-robin).
 
 - [ ] 2. Schema (together with E9 task 1: `event` table, `tournament.event_id`; `event_series` lives in E9)
   - `event_series`, rebuilt `tournament` / `tournament_player` / `tournament_round`, new `tournament_match`, `prize_rule`, `tournament_prize` (old rows already deleted at the E1 switch-over).

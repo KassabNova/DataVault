@@ -135,4 +135,4 @@ None. The old events, players and rounds are deleted at the E1 switch-over; E3 d
 
 ## Open questions
 
-1. **Recurring events:** which weekly events to seed (game, day, time, fee)? Until answered, none are seeded.
+1. ~~Recurring events~~ **Resolved 2026-12-29 (D12):** seed two example series; the owner edits them.

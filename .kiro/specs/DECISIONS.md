@@ -114,3 +114,9 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Staff log in with a store-issued email; their customer account, if any, uses a personal email. No staff/customer switch on one login (E8 open question 2).
 - Play! Pokémon import is developed against Kids Stop La Perla, `LocationGuid=2bb07894-ed89-2d9b-7824-108aeb86fbd9` (E9 open question 2). Wizards stays on Deathstar Games 13279.
 
+## D12. Events setup (2026-12-29)
+
+- Weekly events: seed two made-up example series (e.g. Riftbound Friday night, Commander Wednesday); the owner adds and edits the real ones in the admin calendar.
+- Private events are accepted from launch, for the whole store. Bookable spaces: play area part A (8 seats), part B (16 seats), and the whole play area (24).
+- Organized play for Riftbound, One Piece, Lorcana and SWU: imported later where an API exists; entered by hand until then.
+
