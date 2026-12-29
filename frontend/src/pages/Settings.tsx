@@ -26,7 +26,7 @@ function SettingEditor({ s, onSaved }: { s: SettingRow; onSaved: (r: SettingRow)
   const save = async () => {
     setSaving(true)
     try {
-      const { data } = await api.patch(`/settings/${s.key}`, { value: draft })
+      const { data } = await api.patch(`/admin/settings/${s.key}`, { value: draft })
       onSaved(data)
       toast('Guardado')
     } catch (err: any) {
@@ -71,7 +71,7 @@ function SettingEditor({ s, onSaved }: { s: SettingRow; onSaved: (r: SettingRow)
 
 export default function Settings() {
   const [rows, setRows] = useState<SettingRow[] | null>(null)
-  useEffect(() => { api.get('/settings').then(r => setRows(r.data)).catch(() => setRows([])) }, [])
+  useEffect(() => { api.get('/admin/settings').then(r => setRows(r.data)).catch(() => setRows([])) }, [])
 
   if (rows === null) return <div className="p-6 text-gray-400">Cargando...</div>
   const groups = [...new Set(rows.map(r => r.group))].sort((a, b) => (a === 'pricing' ? -1 : b === 'pricing' ? 1 : 0))

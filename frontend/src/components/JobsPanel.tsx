@@ -51,7 +51,7 @@ export default function JobsPanel() {
   const [games, setGames] = useState<GameRow[]>([])
   const load = () => {
     api.get('/jobs').then(r => setJobs(r.data)).catch(() => {})
-    api.get('/games/admin').then(r => setGames(r.data)).catch(() => {})
+    api.get('/admin/games').then(r => setGames(r.data)).catch(() => {})
   }
   useEffect(() => {
     load()

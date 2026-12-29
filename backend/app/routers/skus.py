@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
+from app.security.deps import require_owner
 from app.database import get_db
 from app.models.sku import Sku, SkuCategory, StockMovement, TaxCategory
 from app.routers.catalog import with_prices
@@ -196,7 +197,7 @@ class TaxUpdate(BaseModel):
     active: bool | None = None
 
 
-@router.patch("/tax-categories/{tax_id}")
+@router.patch("/tax-categories/{tax_id}", dependencies=[Depends(require_owner)])
 async def update_tax_category(tax_id: str, body: TaxUpdate, db: AsyncSession = Depends(get_db)):
     from app.services.audit import log_action
     tax = await db.get(TaxCategory, tax_id)
@@ -223,7 +224,7 @@ class CategoryUpdate(BaseModel):
     tracked_default: bool | None = None
 
 
-@router.patch("/sku-categories/{category_id}")
+@router.patch("/sku-categories/{category_id}", dependencies=[Depends(require_owner)])
 async def update_sku_category(category_id: str, body: CategoryUpdate, db: AsyncSession = Depends(get_db)):
     from app.services.audit import log_action
     cat = await db.get(SkuCategory, category_id)

@@ -11,16 +11,46 @@ from app.models.account import StaffUser
 from app.models.customer import Customer
 from app.security import tokens
 
-bearer = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
+_bearer = OAuth2PasswordBearer(tokenUrl="/api/v1/public/auth/login", auto_error=False)
+COOKIE = "s7_session"
+
+
+async def bearer(request: Request, header: str | None = Depends(_bearer)) -> str | None:
+    """The session token: Authorization header (API clients, tests) or the
+    HttpOnly session cookie the site uses."""
+    return header or request.cookies.get(COOKIE)
+
+
+def _trusted(peer: str | None) -> bool:
+    import ipaddress
+    if not peer:
+        return False
+    try:
+        addr = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    for item in settings.trusted_proxies.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            if addr in ipaddress.ip_network(item, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def client_ip(request: Request) -> str | None:
-    """CF-Connecting-IP only when the direct peer is a trusted proxy (cloudflared)."""
+    """The visitor's IP. Forwarding headers (CF-Connecting-IP from cloudflared,
+    X-Real-IP from the nginx container) count only when the direct peer is a
+    trusted proxy (TCG_TRUSTED_PROXIES: addresses or CIDR ranges)."""
     peer = request.client.host if request.client else None
-    trusted = {p.strip() for p in settings.trusted_proxies.split(",") if p.strip()}
-    forwarded = request.headers.get("cf-connecting-ip")
-    if forwarded and peer in trusted:
-        return forwarded
+    if _trusted(peer):
+        for header in ("cf-connecting-ip", "x-real-ip"):
+            value = request.headers.get(header)
+            if value:
+                return value.strip()
     return peer
 
 

@@ -10,7 +10,7 @@ export default function Kiosk() {
   useEffect(() => {
     if (query.length < 2) { setResults([]); return }
     const t = setTimeout(async () => {
-      const { data } = await api.get('/cards/search', { params: { q: query, per_page: 12 } })
+      const { data } = await api.get('/public/catalog/search', { params: { q: query, per_page: 12 } })
       setResults(data)
     }, 300)
     return () => clearTimeout(t)
@@ -18,7 +18,7 @@ export default function Kiosk() {
 
   const selectCard = async (card: any) => {
     setSelected(card)
-    try { const { data } = await api.get('/prices/lookup', { params: { card_id: card.id } }); setPrice(data) } catch { setPrice(null) }
+    try { const { data } = await api.get('/public/catalog/prices/lookup', { params: { card_id: card.id } }); setPrice(data) } catch { setPrice(null) }
   }
 
   const reset = () => { setSelected(null); setPrice(null); setQuery(''); setResults([]) }

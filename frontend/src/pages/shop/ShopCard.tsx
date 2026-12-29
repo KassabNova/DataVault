@@ -36,7 +36,7 @@ export default function ShopCard() {
 
   useEffect(() => {
     let cancelled = false
-    api.get<CardDetail>('/shop/card', { params: { id } })
+    api.get<CardDetail>('/public/shop/card', { params: { id } })
       .then(r => { if (!cancelled) setState({ id, data: r.data, error: false }) })
       .catch(() => { if (!cancelled) setState({ id, data: null, error: true }) })
     return () => { cancelled = true }

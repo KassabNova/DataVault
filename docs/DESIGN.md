@@ -154,7 +154,8 @@ The shop is empty until items are marked for online sale. For screenshots use a
 cd backend
 cp data/store.db /tmp/demo.db
 TCG_DATABASE_URL=sqlite+aiosqlite:////tmp/demo.db .venv/bin/uvicorn app.main:app --port 8010 &
-.venv/bin/python -m scripts.seed_shop_demo --api http://localhost:8010 --db /tmp/demo.db
+TCG_DATABASE_URL=sqlite+aiosqlite:////tmp/demo.db .venv/bin/python -m app.cli create-owner --name Demo --email demo@s7.mx --password demo-demo-123
+.venv/bin/python -m scripts.seed_shop_demo --api http://localhost:8010 --db /tmp/demo.db --email demo@s7.mx --password demo-demo-123
 # then run Vite with /api proxied to :8010 and screenshot desktop (1440) and mobile (390)
 ```
 

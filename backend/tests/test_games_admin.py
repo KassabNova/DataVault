@@ -26,7 +26,7 @@ def launched(monkeypatch):
 
 
 async def test_admin_lists_counts_and_last_sync(synced, client):
-    rows = (await client.get("/api/v1/games/admin")).json()
+    rows = (await client.get("/api/v1/admin/games")).json()
     rb = next(r for r in rows if r["id"] == "riftbound")
     assert rb["enabled"] and rb["catalog_source"] == "tcgcsv"
     assert rb["counts"]["sets"] == 16 and rb["counts"]["cards"] >= 1800 and rb["counts"]["sealed"] == 85
@@ -38,12 +38,12 @@ async def test_admin_lists_counts_and_last_sync(synced, client):
 async def test_admin_shows_failed_files(riftbound, snapshot, tmp_path, client):  # noqa: F811
     (snapshot / "89" / "24819.csv").unlink()
     await run_sync(snapshot, tmp_path)
-    rb = next(r for r in (await client.get("/api/v1/games/admin")).json() if r["id"] == "riftbound")
+    rb = next(r for r in (await client.get("/api/v1/admin/games")).json() if r["id"] == "riftbound")
     assert [(f["group_id"], f["http_status"]) for f in rb["failed_files"]] == [(24819, 404)]
 
 
 async def test_disable_hides_game_everywhere_but_keeps_data(synced, client, db):
-    assert (await client.post("/api/v1/games/riftbound/disable")).json()["enabled"] is False
+    assert (await client.post("/api/v1/admin/games/riftbound/disable")).json()["enabled"] is False
 
     assert [g["id"] for g in (await client.get("/api/v1/games")).json()] == []
     assert len((await client.get("/api/v1/games", params={"include_disabled": True})).json()) == 1
@@ -52,13 +52,13 @@ async def test_disable_hides_game_everywhere_but_keeps_data(synced, client, db):
     assert (await client.get("/api/v1/sets", params={"game": "riftbound"})).json() == []
     assert (await client.get("/api/v1/cards/browse", params={"game": "riftbound"})).json() == []
     assert (await client.get("/api/v1/catalog-products", params={"game": "riftbound"})).json() == []
-    rb = next(r for r in (await client.get("/api/v1/games/admin")).json() if r["id"] == "riftbound")
+    rb = next(r for r in (await client.get("/api/v1/admin/games")).json() if r["id"] == "riftbound")
     assert rb["counts"]["cards"] >= 1800  # data kept
 
 
 async def test_enable_starts_full_download(synced, client, launched, db):
-    await client.post("/api/v1/games/riftbound/disable")
-    body = (await client.post("/api/v1/games/riftbound/enable")).json()
+    await client.post("/api/v1/admin/games/riftbound/disable")
+    body = (await client.post("/api/v1/admin/games/riftbound/enable")).json()
     assert body["enabled"] and body["full_download"] == "started" and launched == [body["run_id"]]
     from app.models.job import JobRun
     run = await db.get(JobRun, body["run_id"])
@@ -74,7 +74,7 @@ async def test_enable_while_sync_running_is_queued(riftbound, client, launched, 
     from app.jobs.runner import create_run, sync_jobs
     await sync_jobs(db)
     await create_run(db, "tcgcsv_sync", "manual")
-    body = (await client.post("/api/v1/games/riftbound/enable")).json()
+    body = (await client.post("/api/v1/admin/games/riftbound/enable")).json()
     assert body["full_download"] == "queued_for_next_run" and launched == []
 
 
@@ -89,4 +89,4 @@ async def test_daily_sync_covers_enabled_games_riftbound_first(db):
 
 
 async def test_unknown_game_404(client):
-    assert (await client.post("/api/v1/games/nope/enable")).status_code == 404
+    assert (await client.post("/api/v1/admin/games/nope/enable")).status_code == 404

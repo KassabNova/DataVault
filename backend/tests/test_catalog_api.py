@@ -36,7 +36,7 @@ async def test_card_prices_detail(synced, client):
 async def test_exchange_rate_change_applies_to_prices(synced, client):
     card = (await client.get("/api/v1/cards/browse", params={"game": "riftbound", "sort": "price", "per_page": 1})).json()[0]
     before = card["prices"][0]
-    await client.patch("/api/v1/settings/usd_to_mxn", json={"value": "20"})
+    await client.patch("/api/v1/admin/settings/usd_to_mxn", json={"value": "20"})
     after = (await client.get("/api/v1/cards/browse", params={"game": "riftbound", "sort": "price", "per_page": 1})).json()[0]["prices"][0]
     assert after["usd_cents"] == before["usd_cents"]
     assert after["mxn_cents"] == before["usd_cents"] * 20

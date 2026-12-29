@@ -11,6 +11,8 @@ services:
         required: false
     environment:
       - TCG_DATABASE_URL=sqlite+aiosqlite:///./data/store.db
+      # nginx (frontend container) forwards the visitor IP in X-Real-IP
+      - TCG_TRUSTED_PROXIES=127.0.0.1,::1,172.16.0.0/12
     restart: unless-stopped
 
   frontend:

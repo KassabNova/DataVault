@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../services/api'
-import { Ctx, KEY, getToken, type Account, type Role, type SessionCtx } from './session'
+import { Ctx, LEGACY_KEYS, type Account, type Role, type SessionCtx } from './session'
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null)
-  const [ready, setReady] = useState(() => !getToken())
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    if (!getToken()) return
-    api.get<Account>('/auth/me')
+    LEGACY_KEYS.forEach(k => localStorage.removeItem(k))
+    api.get<Account>('/public/auth/me')
       .then(r => setAccount(r.data))
-      .catch(() => localStorage.removeItem(KEY))
+      .catch(() => setAccount(null))
       .finally(() => setReady(true))
   }, [])
 
-  const signIn = useCallback((token: string, acc: Account) => { localStorage.setItem(KEY, token); setAccount(acc); setReady(true) }, [])
-  const signOut = useCallback(() => { localStorage.removeItem(KEY); setAccount(null) }, [])
+  const signIn = useCallback((acc: Account) => { setAccount(acc); setReady(true) }, [])
+  const signOut = useCallback(async () => {
+    await api.post('/public/auth/logout').catch(() => {})
+    setAccount(null)
+  }, [])
 
   const value = useMemo<SessionCtx>(() => {
     const role: Role = account?.role ?? 'guest'
@@ -23,4 +26,3 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [account, ready, signIn, signOut])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
-

@@ -1,17 +1,19 @@
 """Login, registration and password links for staff and customers (E0 task 6,
 E8 R3). Public routes; `/me` needs a token."""
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.security.deps import _account, bearer, client_ip
+from app.config import settings
+from app.security import rate_limit
+from app.security.deps import COOKIE, _account, bearer, client_ip
 from app.security.passwords import WeakPassword
 from app.security.set_password import InvalidLink
 from app.services import accounts
 from app.services.audit import log_action
 
-router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+router = APIRouter(prefix="/api/v1/public/auth", tags=["auth"])
 
 
 class RegisterBody(BaseModel):
@@ -37,7 +39,15 @@ class SetPasswordBody(BaseModel):
     password: str
 
 
-def _out(session: accounts.Session) -> dict:
+def _set_cookie(response: Response, session: accounts.Session) -> None:
+    from datetime import datetime, timezone
+    response.set_cookie(COOKIE, session.token, httponly=True, samesite="strict", path="/",
+                        secure=settings.env == "production",
+                        max_age=int((session.expires_at - datetime.now(timezone.utc)).total_seconds()))
+
+
+def _out(session: accounts.Session, response: Response) -> dict:
+    _set_cookie(response, session)
     acc = accounts.account_dict(session)
     # `customer` kept for the shop pages written before staff accounts existed.
     out = {"token": session.token, "expires_at": session.expires_at.isoformat(), "role": session.role, "account": acc}
@@ -47,7 +57,7 @@ def _out(session: accounts.Session) -> dict:
 
 
 @router.post("/register", status_code=201)
-async def register(body: RegisterBody, db: AsyncSession = Depends(get_db)):
+async def register(body: RegisterBody, response: Response, db: AsyncSession = Depends(get_db)):
     try:
         session = await accounts.register_customer(db, body.name, body.email, body.password, body.phone,
                                                    body.marketing_opt_in)
@@ -58,21 +68,29 @@ async def register(body: RegisterBody, db: AsyncSession = Depends(get_db)):
         await db.rollback()
         raise HTTPException(422, str(exc))
     await db.commit()
-    return _out(session)
+    return _out(session, response)
 
 
 @router.post("/login")
-async def login(body: LoginBody, request: Request, db: AsyncSession = Depends(get_db)):
+async def login(body: LoginBody, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+    ip = client_ip(request) or "?"
+    keys = (f"ip:{ip}", f"email:{body.email.strip().lower()}")
+    wait = rate_limit.blocked(*keys)
+    if wait:
+        raise HTTPException(429, "demasiados intentos; espera unos minutos e intenta de nuevo",
+                            headers={"Retry-After": str(wait)})
     try:
         session = await accounts.login(db, body.email, body.password, body.remember)
     except accounts.LoginFailed as exc:
         await db.rollback()
+        rate_limit.record_failure(*keys)
         raise HTTPException(401, str(exc))
+    rate_limit.clear(keys[1])
     if session.typ == "staff":
         from app.security.deps import Actor
         await log_action(db, "staff_user", session.account.id, "login", actor=Actor(session.account, client_ip(request)))
     await db.commit()
-    return _out(session)
+    return _out(session, response)
 
 
 @router.post("/request-reset", status_code=202)
@@ -83,7 +101,7 @@ async def request_reset(body: ResetBody, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/set-password")
-async def set_password(body: SetPasswordBody, db: AsyncSession = Depends(get_db)):
+async def set_password(body: SetPasswordBody, response: Response, db: AsyncSession = Depends(get_db)):
     try:
         session = await accounts.set_password_with_link(db, body.token, body.password)
     except InvalidLink as exc:
@@ -93,7 +111,7 @@ async def set_password(body: SetPasswordBody, db: AsyncSession = Depends(get_db)
         await db.rollback()
         raise HTTPException(422, str(exc))
     await db.commit()
-    return _out(session)
+    return _out(session, response)
 
 
 @router.get("/me")
@@ -102,3 +120,9 @@ async def me(token: str | None = Depends(bearer), db: AsyncSession = Depends(get
     if account is None:
         raise HTTPException(401, "inicia sesión")
     return accounts.account_dict(account=account)
+
+
+@router.post("/logout")
+async def logout(response: Response):
+    response.delete_cookie(COOKIE, path="/")
+    return {"ok": True}

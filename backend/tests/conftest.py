@@ -68,10 +68,31 @@ async def db():
         yield session
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limit():
+    from app.security import rate_limit
+    rate_limit.reset_all()
+
+
 @pytest.fixture
-async def client():
-    """HTTP client against the app. Lifespan (background workers) does not run."""
+async def anon():
+    """HTTP client with no session. Lifespan (background workers) does not run."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+
+
+@pytest.fixture
+async def client(db):
+    """HTTP client logged in as an owner (header token; a per-request
+    Authorization header overrides it). Most API tests are about features, not
+    access; access rules are in test_route_classification.py."""
+    from app.services import accounts
+    await accounts.create_staff(db, "Test Owner", "test-owner@s7.mx", "owner", password="clave-de-pruebas")
+    await db.commit()
+    session = await accounts.login(db, "test-owner@s7.mx", "clave-de-pruebas")
+    await db.commit()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
+                           headers={"Authorization": f"Bearer {session.token}"}) as c:
         yield c
 
 

@@ -16,7 +16,7 @@ from app.money import apply_rate, from_cents
 from app.pricing.effective import pick
 from app.settings_registry import get_setting
 
-router = APIRouter(prefix="/api/v1/shop", tags=["shop"])
+router = APIRouter(prefix="/api/v1/public/shop", tags=["shop"])
 
 # Game order on the shop: the store's main game first, then by name.
 GAME_ORDER = ["riftbound", "mtg", "pokemon", "onepiece", "lorcana", "yugioh", "swu", "fab"]

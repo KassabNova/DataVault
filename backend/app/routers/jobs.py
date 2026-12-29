@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.security.deps import require_owner
 from app.database import async_session, get_db
 from app.jobs.runner import REGISTRY, create_run, start_retry_run, sync_jobs
 from app.jobs.scheduler import launch
@@ -63,7 +64,7 @@ class RunNow(BaseModel):
     params: dict = {}
 
 
-@router.post("/{name}/run", status_code=202)
+@router.post("/{name}/run", status_code=202, dependencies=[Depends(require_owner)])
 async def run_now(name: str, body: RunNow | None = None, db: AsyncSession = Depends(get_db)):
     if name not in REGISTRY:
         raise HTTPException(404, f"unknown job {name}")
@@ -76,7 +77,7 @@ async def run_now(name: str, body: RunNow | None = None, db: AsyncSession = Depe
     return run_dict(run)
 
 
-@router.post("/runs/{run_id}/retry-failed", status_code=202)
+@router.post("/runs/{run_id}/retry-failed", status_code=202, dependencies=[Depends(require_owner)])
 async def retry_failed(run_id: int, db: AsyncSession = Depends(get_db)):
     try:
         run = await start_retry_run(db, run_id)

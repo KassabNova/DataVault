@@ -36,7 +36,7 @@ export function OrderDetail() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    api.get<Order>(`/orders/${id}`).then(r => setOrder(r.data)).catch(() => setError(true))
+    api.get<Order>(`/public/orders/${id}`).then(r => setOrder(r.data)).catch(() => setError(true))
   }, [id])
 
   if (error) return <p className="text-center text-gray-400 py-16">No encontramos ese pedido. <Link to="/shop/orders" className="text-s7-neon">Ver mis pedidos</Link></p>
@@ -101,7 +101,7 @@ export function MyOrders() {
 
   useEffect(() => {
     if (!ready) return
-    if (loggedIn) api.get<Order[]>('/orders/my').then(r => setOrders(r.data)).catch(() => setOrders([]))
+    if (loggedIn) api.get<Order[]>('/public/orders').then(r => setOrders(r.data)).catch(() => setOrders([]))
   }, [loggedIn, ready])
 
   return (

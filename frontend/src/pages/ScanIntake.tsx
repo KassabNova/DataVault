@@ -33,7 +33,7 @@ export default function ScanIntake() {
 
   const connectWS = (sid: number) => {
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const wsUrl = `${protocol}://${window.location.hostname}:8000/api/v1/scan-intake/ws/${sid}`
+    const wsUrl = `${protocol}://${window.location.host}/api/v1/scan-intake/ws/${sid}`
     const socket = new WebSocket(wsUrl)
 
     socket.onopen = () => { setConnected(true); toast('Scanner connected', 'info') }

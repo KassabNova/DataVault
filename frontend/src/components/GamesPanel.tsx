@@ -28,7 +28,7 @@ export default function GamesPanel() {
   const [rows, setRows] = useState<GameRow[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const load = () => api.get('/games/admin').then(r => setRows(r.data)).catch(() => setRows([]))
+  const load = () => api.get('/admin/games').then(r => setRows(r.data)).catch(() => setRows([]))
   useEffect(() => { load() }, [])
 
   const toggle = async (g: GameRow) => {
@@ -39,7 +39,7 @@ export default function GamesPanel() {
     if (!window.confirm(msg)) return
     setBusy(g.id)
     try {
-      const { data } = await api.post(`/games/${g.id}/${enabling ? 'enable' : 'disable'}`)
+      const { data } = await api.post(`/admin/games/${g.id}/${enabling ? 'enable' : 'disable'}`)
       if (enabling) {
         toast(data.full_download === 'started' ? 'Activado; descarga completa iniciada'
           : data.full_download === 'queued_for_next_run' ? 'Activado; se descargará en la próxima sincronización' : 'Activado')

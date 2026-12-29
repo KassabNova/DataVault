@@ -1,7 +1,6 @@
-// One session for staff and customers (E0 task 6b, E8 R3). The token is kept
-// in localStorage under `s7_token` and attached to every API call.
+// One session for staff and customers (E0 tasks 6b and 7). The server keeps
+// the session in an HttpOnly cookie, so no token lives in JavaScript.
 import { createContext, useContext } from 'react'
-import { api } from '../services/api'
 
 export type Role = 'guest' | 'customer' | 'employee' | 'owner'
 export interface Account { type: 'staff' | 'customer'; id: number; name: string; email: string; role: Exclude<Role, 'guest'> }
@@ -11,30 +10,16 @@ export interface SessionCtx {
   isStaff: boolean
   isOwner: boolean
   ready: boolean
-  /** Store the token returned by login / register / set-password. */
-  signIn: (token: string, account: Account) => void
-  signOut: () => void
+  /** Call with the account returned by login / register / set-password (the cookie is already set). */
+  signIn: (account: Account) => void
+  signOut: () => Promise<void>
 }
 
-export const KEY = 's7_token'
-const LEGACY = 'customer_token'
-
-export function getToken(): string | null {
-  const t = localStorage.getItem(KEY)
-  if (t) return t
-  const old = localStorage.getItem(LEGACY)  // shop sessions from before staff accounts
-  if (old) { localStorage.setItem(KEY, old); localStorage.removeItem(LEGACY); localStorage.removeItem('customer_name') }
-  return old
-}
-
-api.interceptors.request.use(cfg => {
-  const t = getToken()
-  if (t && !cfg.headers.Authorization) cfg.headers.Authorization = `Bearer ${t}`
-  return cfg
-})
+/** Tokens the site stored before the cookie session; removed on load. */
+export const LEGACY_KEYS = ['s7_token', 'customer_token', 'customer_name']
 
 export const Ctx = createContext<SessionCtx>({
-  account: null, role: 'guest', isStaff: false, isOwner: false, ready: false, signIn: () => {}, signOut: () => {},
+  account: null, role: 'guest', isStaff: false, isOwner: false, ready: false, signIn: () => {}, signOut: async () => {},
 })
 export const useSession = () => useContext(Ctx)
 

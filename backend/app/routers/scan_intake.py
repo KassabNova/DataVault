@@ -18,6 +18,9 @@ from app.services.preprocess import preprocess_scan
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/scan-intake", tags=["scan-intake"])
+# Browsers can't send an Authorization header on a WebSocket, but they send the
+# same-origin session cookie; the socket checks it itself (staff only).
+ws_router = APIRouter(prefix="/api/v1/scan-intake", tags=["scan-intake"])
 
 SCAN_FOLDER = Path("data/scans/incoming")
 PROCESSED_FOLDER = Path("data/scans/processed")
@@ -103,9 +106,21 @@ async def list_sessions(db: AsyncSession = Depends(get_db)):
     ]
 
 
-@router.websocket("/ws/{session_id}")
+async def _ws_is_staff(websocket: WebSocket) -> bool:
+    from app.database import async_session
+    from app.security.deps import COOKIE, _account
+    token = websocket.cookies.get(COOKIE)
+    async with async_session() as db:
+        claims, account = await _account(token, db)
+    return bool(claims and claims.typ == "staff")
+
+
+@ws_router.websocket("/ws/{session_id}")
 async def scan_intake_ws(websocket: WebSocket, session_id: int):
     """WebSocket: watches scan folder and streams match results in real-time."""
+    if not await _ws_is_staff(websocket):
+        await websocket.close(code=4401)  # not logged in as staff
+        return
     await websocket.accept()
 
     state = _active_sessions.get(session_id)

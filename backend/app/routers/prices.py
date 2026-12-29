@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.security.deps import require_owner
 from app.database import get_db
 from app.models.card import Card
 from app.models.price import PriceRecord, PricingRule
@@ -30,7 +31,7 @@ async def sync_status(db: AsyncSession = Depends(get_db)):
     return out
 
 
-@router.post("/prices/sync", status_code=202)
+@router.post("/prices/sync", status_code=202, dependencies=[Depends(require_owner)])
 async def trigger_sync(job: str = "tcgcsv_sync", db: AsyncSession = Depends(get_db)):
     """Start a price job now (default: the TCGCSV sync)."""
     if job not in PRICE_JOBS:
@@ -109,7 +110,7 @@ async def list_rules(db: AsyncSession = Depends(get_db)):
     ]
 
 
-@router.post("/pricing/rules", status_code=201)
+@router.post("/pricing/rules", status_code=201, dependencies=[Depends(require_owner)])
 async def create_rule(body: RuleCreate, db: AsyncSession = Depends(get_db)):
     rule = PricingRule(**body.model_dump())
     db.add(rule)
@@ -118,7 +119,7 @@ async def create_rule(body: RuleCreate, db: AsyncSession = Depends(get_db)):
     return {"id": rule.id, **body.model_dump()}
 
 
-@router.delete("/pricing/rules/{rule_id}", status_code=204)
+@router.delete("/pricing/rules/{rule_id}", status_code=204, dependencies=[Depends(require_owner)])
 async def delete_rule(rule_id: int, db: AsyncSession = Depends(get_db)):
     rule = (await db.execute(select(PricingRule).where(PricingRule.id == rule_id))).scalar_one_or_none()
     if not rule:

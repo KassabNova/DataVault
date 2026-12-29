@@ -16,7 +16,8 @@ from app.money import from_cents
 from app.services import inventory
 from app.services.auth import require_customer
 
-router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
+router = APIRouter(prefix="/api/v1/orders", tags=["orders"])  # staff
+public_router = APIRouter(prefix="/api/v1/public/orders", tags=["orders"])  # the customer's own orders
 
 TRANSITIONS = {"pending": {"confirmed", "cancelled"}, "confirmed": {"ready", "cancelled"},
                "ready": {"picked_up", "cancelled"}, "picked_up": set(), "cancelled": set()}
@@ -55,7 +56,7 @@ def _order_dict(o: Order, lines: list[OrderLine] | None = None) -> dict:
     return out
 
 
-@router.post("", status_code=201)
+@public_router.post("", status_code=201)
 async def create_order(body: OrderCreate, customer: Customer = Depends(require_customer),
                        db: AsyncSession = Depends(get_db)):
     if body.pickup_date < (date.today() + timedelta(days=1)).isoformat():
@@ -99,10 +100,19 @@ async def list_orders(customer_id: int | None = None, status: str | None = None,
     return {"items": [_order_dict(o) for o in rows], "total": total, "page": page}
 
 
-@router.get("/my")
+@public_router.get("")
 async def my_orders(customer: Customer = Depends(require_customer), db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(Order).where(Order.customer_id == customer.id).order_by(Order.id.desc()))).scalars()
     return [_order_dict(o) for o in rows]
+
+
+@public_router.get("/{order_id}")
+async def my_order(order_id: int, customer: Customer = Depends(require_customer), db: AsyncSession = Depends(get_db)):
+    order = await db.get(Order, order_id)
+    if order is None or order.customer_id != customer.id:
+        raise HTTPException(404, "Order not found")  # someone else's order looks like no order (R4)
+    lines = (await db.execute(select(OrderLine).where(OrderLine.order_id == order_id))).scalars().all()
+    return _order_dict(order, lines)
 
 
 @router.get("/{order_id}")

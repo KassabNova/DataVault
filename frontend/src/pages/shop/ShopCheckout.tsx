@@ -48,7 +48,7 @@ export default function ShopCheckout() {
     if (!token) return
     setLoading(true)
     try {
-      const { data } = await api.post('/orders', {
+      const { data } = await api.post('/public/orders', {
         items: items.map(i => ({ sku_id: i.id, quantity: i.quantity })),
         pickup_date: pickupDate, pickup_time: pickupTime || null, notes: notes || null,
       })
@@ -135,7 +135,7 @@ export default function ShopCheckout() {
               <p className="text-[11px] text-gray-500 text-center">Guardamos tus artículos hasta el día de recogida.</p>
             </>
           ) : (
-            <AuthForm onDone={(t, acc) => { signIn(t, acc); toast('¡Listo! Ya puedes apartar tu pedido') }} />
+            <AuthForm onDone={acc => { signIn(acc); toast('¡Listo! Ya puedes apartar tu pedido') }} />
           )}
         </aside>
       </div>
@@ -182,7 +182,7 @@ function CartLine({ item, onQty, onRemove }: { item: CartItem; onQty: (q: number
   )
 }
 
-function AuthForm({ onDone }: { onDone: (token: string, account: Account) => void }) {
+function AuthForm({ onDone }: { onDone: (account: Account) => void }) {
   const toast = useToast()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [form, setForm] = useState({ email: '', password: '', name: '' })
@@ -194,8 +194,8 @@ function AuthForm({ onDone }: { onDone: (token: string, account: Account) => voi
     setBusy(true)
     try {
       const body = mode === 'login' ? { email: form.email, password: form.password } : form
-      const { data } = await api.post(mode === 'login' ? '/auth/login' : '/auth/register', body)
-      onDone(data.token, data.account)
+      const { data } = await api.post(mode === 'login' ? '/public/auth/login' : '/public/auth/register', body)
+      onDone(data.account)
     } catch (err) {
       toast(errorText(err), 'error')
     } finally {

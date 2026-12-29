@@ -20,7 +20,7 @@ from app.models.job import JobRun
 from app.settings_registry import get_setting
 from app.tcgcsv.files import FileStore
 
-router = APIRouter(prefix="/api/v1/games", tags=["games"])
+router = APIRouter(prefix="/api/v1/admin/games", tags=["games"])  # owner (mounted in main)
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -43,7 +43,7 @@ async def _last_run_stats(db: AsyncSession) -> dict[str, dict]:
     return out
 
 
-@router.get("/admin")
+@router.get("")
 async def games_admin(db: AsyncSession = Depends(get_db)):
     games = (await db.execute(select(Game).order_by(Game.name))).scalars().all()
     sets = await _counts(db, CardSet.game_id)

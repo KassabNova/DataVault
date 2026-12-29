@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.registry import get_adapter, list_adapters
+from app.security.deps import require_owner
 from app.database import get_db
 from app.models.game import Game
 
@@ -23,7 +24,7 @@ async def list_games(include_disabled: bool = False, db: AsyncSession = Depends(
     return [{"id": g.id, "name": g.name, "enabled": g.enabled} for g in games]
 
 
-@router.post("/sync/cards")
+@router.post("/sync/cards", dependencies=[Depends(require_owner)])
 async def sync_cards(game_id: str, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     if game_id not in list_adapters():
         raise HTTPException(404, f"No adapter for game: {game_id}")

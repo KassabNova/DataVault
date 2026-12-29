@@ -9,8 +9,7 @@ from app.security.deps import Actor, actor
 from app.services.audit import log_action
 from app.settings_registry import SettingError, list_settings, set_setting
 
-# Staff/owner protection is added with E0 task 7 (route split).
-router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
+router = APIRouter(prefix="/api/v1/admin/settings", tags=["settings"])  # owner (mounted in main)
 
 
 class SettingUpdate(BaseModel):

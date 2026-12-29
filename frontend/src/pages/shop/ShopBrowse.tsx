@@ -51,8 +51,8 @@ export default function ShopBrowse() {
     if (q) base.q = q
     if (game) base.game = game
     const calls: Promise<Page>[] = []
-    if (type === 'all' || type === 'single') calls.push(api.get('/shop/cards', { params: base }).then(r => r.data))
-    if (type !== 'single') calls.push(api.get('/shop/products', { params: type === 'all' ? base : { ...base, category: type } }).then(r => r.data))
+    if (type === 'all' || type === 'single') calls.push(api.get('/public/shop/cards', { params: base }).then(r => r.data))
+    if (type !== 'single') calls.push(api.get('/public/shop/products', { params: type === 'all' ? base : { ...base, category: type } }).then(r => r.data))
     Promise.all(calls).then(pages => {
       if (cancelled) return
       const merged = pages.flatMap(p => p.items)

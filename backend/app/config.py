@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     # Addresses allowed to set CF-Connecting-IP (the cloudflared container / localhost).
     trusted_proxies: str = "127.0.0.1,::1"
+    # Comma-separated origins allowed to call the API from a browser (E0 R4.5).
+    # The site and API share one host, so this is only for dev servers.
+    cors_origins: str = "http://localhost:5173"
 
     class Config:
         env_prefix = "TCG_"

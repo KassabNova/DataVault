@@ -81,7 +81,7 @@ async def test_void_restores_stock_once(stock, client):
 
 
 async def test_receipt_and_history(stock, client):
-    await client.patch("/api/v1/settings/receipt_store_name", json={"value": "Tienda Rift"})
+    await client.patch("/api/v1/admin/settings/receipt_store_name", json={"value": "Tienda Rift"})
     coke = stock[1]
     s = (await client.post("/api/v1/sales", json={"lines": [{"sku_id": coke["id"]}], "payments": [pay(2500)]})).json()
     rec = (await client.get(f"/api/v1/sales/{s['id']}/receipt")).json()
@@ -134,7 +134,7 @@ async def test_trade_in_puts_cards_into_stock(riftbound, snapshot, tmp_path, cli
 async def test_shop_lists_online_skus(client, db):
     s = await sku(client, category_id="sealed", name="Bundle", shelf_price_cents=99900, quantity=3)
     await client.patch(f"/api/v1/skus/{s['id']}", json={"available_online": True, "online_quantity": 2})
-    items = (await client.get("/api/v1/shop/products")).json()["items"]
+    items = (await client.get("/api/v1/public/shop/products")).json()["items"]
     assert [(i["id"], i["price"], i["available"]) for i in items] == [(s["id"], 999.0, 2)]
 
 
@@ -177,16 +177,16 @@ async def test_shop_home_and_filters(client, db):
     coke = await sku(client, category_id="drink", name="Coca-Cola", shelf_price_cents=2500, quantity=10)
     for s in (box, mat, coke):
         await client.patch(f"/api/v1/skus/{s['id']}", json={"available_online": True, "online_quantity": 1})
-    await client.patch("/api/v1/settings/store_whatsapp", json={"value": "5215512345678"})
-    home = (await client.get("/api/v1/shop/home")).json()
+    await client.patch("/api/v1/admin/settings/store_whatsapp", json={"value": "5215512345678"})
+    home = (await client.get("/api/v1/public/shop/home")).json()
     assert home["store"]["whatsapp"] == "5215512345678" and home["store"]["display_name"] == "Sector Seven"
     assert {c["id"]: c["count"] for c in home["categories"]} == {"single": 0, "sealed": 1, "board_game": 0, "accessory": 1}
     rift = next(g for g in home["games"] if g["id"] == "riftbound")
     assert rift["products"] == 1 and home["games"][0]["id"] == "riftbound"
     assert {a["name"] for a in home["new_arrivals"]} == {"Origins Booster Box", "Playmat S7"}  # drinks never online
-    acc = (await client.get("/api/v1/shop/products", params={"category": "accessory"})).json()["items"]
+    acc = (await client.get("/api/v1/public/shop/products", params={"category": "accessory"})).json()["items"]
     assert [i["name"] for i in acc] == ["Playmat S7"]
-    cheap_first = (await client.get("/api/v1/shop/products", params={"sort": "price_asc"})).json()["items"]
+    cheap_first = (await client.get("/api/v1/public/shop/products", params={"sort": "price_asc"})).json()["items"]
     assert [i["name"] for i in cheap_first] == ["Playmat S7", "Origins Booster Box"]
 
 
@@ -201,10 +201,10 @@ async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_pat
         ids.append(s["id"])
     for i in ids[:3]:  # the HP copy isn't online
         await client.patch(f"/api/v1/skus/{i}", json={"available_online": True, "online_quantity": 2})
-    d = (await client.get("/api/v1/shop/card", params={"id": cid})).json()
+    d = (await client.get("/api/v1/public/shop/card", params={"id": cid})).json()
     by = {c["condition"]: c["offers"] for c in d["conditions"]}
     assert set(d["finishes"]) >= {"normal", "foil"} and d["market"]
     assert by["LP"]["foil"]["price_cents"] == 9000 and by["HP"] == {} and by["MP"] == {}
     assert by["NM"]["normal"]["price_cents"] == 4500 and by["NM"]["normal"]["languages"] == ["en", "es"]
     assert d["in_stock"] == 6 and d["card"]["name"] == "Blazing Scorcher"
-    assert (await client.get("/api/v1/shop/card", params={"id": "nope"})).status_code == 404
+    assert (await client.get("/api/v1/public/shop/card", params={"id": "nope"})).status_code == 404

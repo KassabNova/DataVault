@@ -48,13 +48,13 @@ export default function Login() {
     setBusy(true); setError(''); setNotice('')
     try {
       if (mode === 'reset') {
-        const { data } = await api.post('/auth/request-reset', { email: form.email })
+        const { data } = await api.post('/public/auth/request-reset', { email: form.email })
         setNotice(data.message)
       } else {
         const { data } = mode === 'login'
-          ? await api.post('/auth/login', { email: form.email, password: form.password, remember: form.remember })
-          : await api.post('/auth/register', { email: form.email, password: form.password, name: form.name, marketing_opt_in: form.marketing })
-        signIn(data.token, data.account as Account)
+          ? await api.post('/public/auth/login', { email: form.email, password: form.password, remember: form.remember })
+          : await api.post('/public/auth/register', { email: form.email, password: form.password, name: form.name, marketing_opt_in: form.marketing })
+        signIn(data.account as Account)
         const from = params.get('from')
         // New customers see a welcome screen unless they came from somewhere (e.g. the cart).
         if (mode === 'register' && !from) setWelcome(data.account)
@@ -123,8 +123,8 @@ export function SetPassword() {
     if (pw.a !== pw.b) { setError('Las contraseñas no coinciden'); return }
     setBusy(true); setError('')
     try {
-      const { data } = await api.post('/auth/set-password', { token, password: pw.a })
-      signIn(data.token, data.account)
+      const { data } = await api.post('/public/auth/set-password', { token, password: pw.a })
+      signIn(data.account)
       navigate(homeFor(data.account, null), { replace: true })
     } catch (err) {
       setError(errorText(err))

@@ -59,7 +59,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - `google` login method via Google Identity Services (ID token verified server-side against Google's keys and the client id), link to an existing account by verified email, "Entrar con Google" button on `/entrar`; owner setting to allow Google for staff.
   - _R2.7, R3.7_
 
-- [ ] 7. Route split and protection
+- [x] 7. Route split and protection
   - Owner routes under `/api/v1/admin/`; staff token in an HttpOnly SameSite=Strict cookie.
   - Note (2026-12-29): E8 replaces the separate staff and customer login pages with one `/entrar` page and one `POST /auth/login` that returns the role; staff pages move under `/tienda/` in the same app (D8). The API split below still applies.
   - Move public routes under `/api/v1/public/` (shop, catalog search and price lookup, games list, customer auth, customer orders). Customer order-by-id checks ownership.
@@ -69,6 +69,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Route classification test.
   - Frontend: `staffApi` / `publicApi`, staff login page and auth guard, set-password page, staff users page; shop, kiosk and scan intake switched to the new paths.
   - Tests: anonymous and customer tokens get 401/403 on a sample of staff routes; employee gets 403 on owner routes; 429 after 5 failed logins; another customer's order returns 404.
+  - Notes (2026-12-29): public routers under `/api/v1/public/` (auth, shop, customer orders, catalog: games/search/price lookup); every other router mounted with `require_staff`; owner routers under `/api/v1/admin/` (settings, games, staff-users) plus owner-only sync, job run/retry, pricing rules, price sync, tax/SKU category edits. Session in an HttpOnly SameSite=Strict cookie `s7_session` (Secure in production); header tokens still accepted for API clients and tests; `POST /public/auth/logout`. Scan-intake WebSocket checks the staff cookie itself (instead of the planned ticket: browsers send same-origin cookies on WebSockets) and goes through nginx/Vite instead of :8000. Login limiter: 5 failures per IP or email in 15 min → 429 with Retry-After. `TCG_CORS_ORIGINS`; `TCG_TRUSTED_PROXIES` accepts CIDR, X-Real-IP from nginx (Docker sets 172.16.0.0/12). Route classification test plus 401/403/429/ownership tests (244 total). Frontend: no token in localStorage, staff layout redirects guests to `/entrar?from=`, 401 on a staff call sends to login, kiosk/shop on public paths. `/shop` customer order create moved to `/api/v1/public/orders`.
   - _R4, R1.5, R3.3_
 
 - [x] 8. Jobs and scheduler

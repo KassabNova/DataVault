@@ -6,7 +6,7 @@ import { EMPTY, ShopDataContext, type ShopHome } from './data.ts'
 export function ShopDataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState({ data: EMPTY, loaded: false })
   useEffect(() => {
-    api.get<ShopHome>('/shop/home')
+    api.get<ShopHome>('/public/shop/home')
       .then(({ data }) => setState({ data, loaded: true }))
       .catch(() => setState(s => ({ ...s, loaded: true })))
   }, [])

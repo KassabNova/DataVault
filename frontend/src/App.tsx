@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import StoreLogo from './components/StoreLogo'
@@ -58,7 +58,7 @@ function Sidebar() {
       { to: '/tournaments', label: '🏆 Torneos' },
     ]},
     { items: [
-      { to: '/settings', label: '⚙️ Configuración' },
+      { to: '/admin/settings', label: '⚙️ Configuración' },
       ...(isOwner ? [{ to: '/usuarios', label: '👥 Usuarios' }] : []),
     ]},
   ]
@@ -93,7 +93,7 @@ function Sidebar() {
         <div className="text-xs mb-3 px-1">
           {account
             ? <div className="flex items-center justify-between gap-2"><span className="truncate text-gray-300" title={account.email}>{account.name} · {account.role === 'owner' ? 'dueño' : account.role === 'employee' ? 'staff' : 'cliente'}</span><button onClick={signOut} className="text-s7-neon hover:text-white">Salir</button></div>
-            : <a href="/entrar?from=/" className="text-s7-neon hover:text-white">Entrar como staff →</a>}
+            : null}
         </div>
 
         <div className="pt-3 border-t border-s7-line flex items-center justify-between">
@@ -106,6 +106,10 @@ function Sidebar() {
 }
 
 function StaffLayout() {
+  const { ready, isStaff } = useSession()
+  const location = useLocation()
+  if (!ready) return <div className="dark s7-backdrop min-h-screen" />
+  if (!isStaff) return <Navigate to={`/entrar?from=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return (
     <div className="s7-staff flex min-h-screen bg-gray-50 dark:s7-backdrop dark:text-gray-100">
       <Sidebar />
