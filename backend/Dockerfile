@@ -17,6 +17,10 @@ COPY . .
 # Create data directories
 RUN mkdir -p data/scans/incoming data/scans/processed
 
+# Commit this image was built from (deploy/update.sh passes it); shown by /health.
+ARG GIT_COMMIT=dev
+ENV GIT_COMMIT=$GIT_COMMIT
+
 # Expose port
 EXPOSE 8000
 

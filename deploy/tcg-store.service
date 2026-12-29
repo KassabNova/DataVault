@@ -1,0 +1,24 @@
+# Sector Seven store server: starts the Docker stack at boot and keeps it up.
+# Installed by deploy/install-service.sh, which fills in the repo path.
+# Logs: journalctl -u tcg-store -f   (container logs: docker compose logs -f)
+# The Cloudflare Tunnel runs as part of the stack when ./.env has COMPOSE_PROFILES=tunnel.
+[Unit]
+Description=Sector Seven TCG store (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# The backup disk is optional for boot (fstab uses nofail); don't wait on it.
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+ExecStartPre=/usr/bin/docker compose config --quiet
+ExecStart=/usr/bin/docker compose up --remove-orphans
+ExecStop=/usr/bin/docker compose stop
+Restart=always
+RestartSec=10
+TimeoutStartSec=0
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

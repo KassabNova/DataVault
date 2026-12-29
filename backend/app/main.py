@@ -55,4 +55,16 @@ app.include_router(scan_intake.ws_router)
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    """200 only when the database answers (E6 R7.2). `version` is the git
+    commit baked into the image; deploy/update.sh checks it after an update."""
+    import os
+    from fastapi.responses import JSONResponse
+    from sqlalchemy import text
+    from app.database import engine
+    version = os.environ.get("GIT_COMMIT", "dev")
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"status": "error", "version": version, "error": type(exc).__name__}, status_code=503)
+    return {"status": "ok", "version": version}
