@@ -60,11 +60,14 @@ class SkuCreate(BaseModel):
 @router.get("/skus")
 async def list_skus(category: str | None = None, game: str | None = None, q: str | None = None,
                     low_stock: bool = False, online: bool | None = None, active: bool | None = True,
-                    in_stock: bool = False, page: int = Query(1, ge=1), per_page: int = Query(50, ge=1, le=200),
-                    db: AsyncSession = Depends(get_db)):
+                    in_stock: bool = False, quick: bool = False, page: int = Query(1, ge=1),
+                    per_page: int = Query(50, ge=1, le=200), db: AsyncSession = Depends(get_db)):
     query = svc.list_query(category, game, q, low_stock, online, active, in_stock)
+    if quick:  # POS quick-button grid
+        query = query.where(Sku.quick_button.is_(True))
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    rows = (await db.execute(query.order_by(Sku.name).offset((page - 1) * per_page).limit(per_page))).scalars().all()
+    order = (Sku.quick_sort.is_(None), Sku.quick_sort, Sku.name) if quick else (Sku.name,)
+    rows = (await db.execute(query.order_by(*order).offset((page - 1) * per_page).limit(per_page))).scalars().all()
     return {"total": total, "items": await svc.describe(db, rows)}
 
 

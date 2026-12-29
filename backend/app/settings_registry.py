@@ -70,6 +70,8 @@ register(SettingDef(
     description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",
     group="buylist",
 ))
+register(SettingDef(key="return_window_days", kind="int", default=30, min=0, max=365,
+                    label="Días para aceptar devoluciones (después solo el dueño)", group="receipt"))
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),
                      ("rfc", "RFC"), ("footer", "Pie del ticket (política de devoluciones, facturación)")):
     register(SettingDef(key=f"receipt_{_key}", kind="str", default="", label=_label, group="receipt"))

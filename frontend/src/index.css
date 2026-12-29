@@ -96,3 +96,19 @@
 /* Hover/status chips written as bg-gray-50/100 without a dark: variant. */
 .dark .s7-staff :where(.bg-gray-50, .bg-gray-100) { background-color: rgb(44 27 82 / 0.5); }
 .dark .s7-staff :where(.hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover) { background-color: rgb(44 27 82 / 0.6); }
+
+/* ---- Receipt printing (POS) ---------------------------------------------
+   Only #s7-print is printed. Paper size comes from <html data-print-paper>. */
+#s7-print { display: none; }
+@media print {
+  body * { visibility: hidden !important; }
+  #s7-print, #s7-print * { visibility: visible !important; }
+  #s7-print { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; }
+  #s7-print .s7-receipt { box-shadow: none; padding: 0; }
+}
+@page { margin: 4mm; }
+html[data-print-paper="80mm"] { --s7-paper: 80mm; }
+@media print {
+  html[data-print-paper="80mm"] #s7-print .s7-receipt { width: 72mm; }
+  html[data-print-paper="letter"] #s7-print .s7-receipt { width: 100%; max-width: none; font-size: 12pt; }
+}

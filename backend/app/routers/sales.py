@@ -1,4 +1,4 @@
-"""Sales API (E1 task 5). Staff routes; protection comes with E0 task 7."""
+"""Sales, voids and returns (E1 tasks 5–6). Staff routes."""
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -8,8 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.sale import Sale
-from app.models.sku import SaleLine, SalePayment
+from app.models.sku import SaleLine, SalePayment, SaleReturn
+from app.models.account import StaffUser
+from app.security.deps import require_staff
 from app.services import inventory
+from app.services import returns as ret_svc
 from app.services import sales as svc
 from app.settings_registry import get_setting
 
@@ -66,20 +69,32 @@ async def sale_dict(db: AsyncSession, s: Sale, with_lines: bool = True) -> dict:
             b["tax_cents"] += l["tax_cents"]
             b["total_cents"] += l["total_cents"]
         out["tax_by_rate"] = sorted(tax_by_rate.values(), key=lambda b: b["rate_bp"])
+        back = await ret_svc.returned_quantities(db, s.id)
+        line_ids = (await db.execute(select(SaleLine.id).where(SaleLine.sale_id == s.id).order_by(SaleLine.seq))).scalars().all()
+        for l, lid in zip(out["lines"], line_ids):
+            l["id"] = lid
+            l["returned_quantity"] = back.get(lid, 0)
+        rets = (await db.execute(select(SaleReturn).where(SaleReturn.sale_id == s.id).order_by(SaleReturn.id))).scalars().all()
+        out["returns"] = [await ret_svc.return_dict(db, r) for r in rets]
+        staff = await db.get(StaffUser, s.staff_user_id) if s.staff_user_id else None
+        out["staff_name"] = staff.name if staff else None
     return out
 
 
 @router.post("", status_code=201)
-async def create_sale(body: SaleIn, db: AsyncSession = Depends(get_db)):
+async def create_sale(body: SaleIn, db: AsyncSession = Depends(get_db), staff: StaffUser = Depends(require_staff)):
     try:
         sale = await svc.complete_sale(
             db, [svc.LineRequest(**l.model_dump()) for l in body.lines],
             [svc.PaymentRequest(**p.model_dump()) for p in body.payments],
             ticket_discount_cents=body.ticket_discount_cents, ticket_discount_bp=body.ticket_discount_bp,
-            expected_total_cents=body.expected_total_cents, notes=body.notes)
+            expected_total_cents=body.expected_total_cents, notes=body.notes, staff_user_id=staff.id)
     except svc.TotalMismatch as exc:
         await db.rollback()
         raise HTTPException(409, {"message": str(exc), "expected": exc.expected, "actual": exc.actual})
+    except svc.NoOpenShift as exc:
+        await db.rollback()
+        raise HTTPException(409, {"message": str(exc), "code": "no_open_shift"})
     except inventory.InsufficientStock as exc:
         await db.rollback()
         raise HTTPException(409, str(exc))
@@ -91,16 +106,18 @@ async def create_sale(body: SaleIn, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("")
-async def list_sales(day: date | None = None, status: str | None = None, page: int = Query(1, ge=1),
+async def list_sales(day: date | None = None, status: str | None = None, q: str | None = None, page: int = Query(1, ge=1),
                      per_page: int = Query(50, ge=1, le=200), db: AsyncSession = Depends(get_db)):
-    q = select(Sale)
+    query = select(Sale)
     if day:
         start = datetime.combine(day, datetime.min.time())
-        q = q.where(Sale.created_at >= start, Sale.created_at < start + timedelta(days=1))
+        query = query.where(Sale.created_at >= start, Sale.created_at < start + timedelta(days=1))
     if status:
-        q = q.where(Sale.status == status)
-    total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
-    rows = (await db.execute(q.order_by(Sale.id.desc()).offset((page - 1) * per_page).limit(per_page))).scalars()
+        query = query.where(Sale.status == status)
+    if q:
+        query = query.where(Sale.number.like(f"%{q.strip()}%"))
+    total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
+    rows = (await db.execute(query.order_by(Sale.id.desc()).offset((page - 1) * per_page).limit(per_page))).scalars()
     return {"total": total, "items": [await sale_dict(db, s, with_lines=False) for s in rows]}
 
 
@@ -118,8 +135,11 @@ async def daily_report(day: date | None = None, db: AsyncSession = Depends(get_d
                                          .where(SaleLine.sale_id.in_(done)).group_by(SaleLine.category_id))).all())
     voided = (await db.execute(select(func.count()).where(Sale.created_at >= start, Sale.created_at < end,
                                                           Sale.status == "voided"))).scalar_one()
+    refunds = (await db.execute(select(func.count(), func.coalesce(func.sum(SaleReturn.refund_cents), 0))
+                                .where(SaleReturn.created_at >= start, SaleReturn.created_at < end))).one()
     return {"date": day.isoformat(), "sales_count": totals[0], "total_cents": totals[1], "tax_cents": totals[2],
-            "by_method_cents": by_method, "by_category_cents": by_category, "voided_count": voided}
+            "by_method_cents": by_method, "by_category_cents": by_category, "voided_count": voided,
+            "returns_count": refunds[0], "returns_cents": refunds[1], "net_total_cents": totals[1] - refunds[1]}
 
 
 @router.get("/{sale_id}")
@@ -136,6 +156,8 @@ async def receipt(sale_id: int, db: AsyncSession = Depends(get_db)):
     if sale is None:
         raise HTTPException(404, "sale not found")
     store = {k: await get_setting(db, f"receipt_{k}") for k in ("store_name", "address", "rfc", "footer")}
+    store["store_name"] = store["store_name"] or await get_setting(db, "store_display_name")
+    store["address"] = store["address"] or await get_setting(db, "store_address")
     return {"store": store, "sale": await sale_dict(db, sale)}
 
 
@@ -144,14 +166,43 @@ class VoidIn(BaseModel):
 
 
 @router.post("/{sale_id}/void")
-async def void(sale_id: int, body: VoidIn | None = None, db: AsyncSession = Depends(get_db)):
+async def void(sale_id: int, body: VoidIn | None = None, db: AsyncSession = Depends(get_db),
+               staff: StaffUser = Depends(require_staff)):
     sale = await db.get(Sale, sale_id)
     if sale is None:
         raise HTTPException(404, "sale not found")
     try:
-        await svc.void_sale(db, sale, body.reason if body else None)
+        await svc.void_sale(db, sale, body.reason if body else None, staff.id, is_owner=staff.role == "owner")
     except (svc.SaleError, inventory.InventoryError) as exc:
         await db.rollback()
         raise HTTPException(409, str(exc))
     await db.commit()
     return await sale_dict(db, sale)
+
+
+class ReturnLineIn(BaseModel):
+    sale_line_id: int
+    quantity: int = Field(..., ge=1)
+    restock: bool = True
+
+
+class ReturnIn(BaseModel):
+    lines: list[ReturnLineIn] = Field(..., min_length=1)
+    refund_method: str
+    reason: str | None = None
+
+
+@router.post("/{sale_id}/returns", status_code=201)
+async def create_return(sale_id: int, body: ReturnIn, db: AsyncSession = Depends(get_db),
+                        staff: StaffUser = Depends(require_staff)):
+    sale = await db.get(Sale, sale_id)
+    if sale is None:
+        raise HTTPException(404, "sale not found")
+    try:
+        ret = await ret_svc.create_return(db, sale, [ret_svc.ReturnLineRequest(**l.model_dump()) for l in body.lines],
+                                          body.refund_method, body.reason, staff.id, is_owner=staff.role == "owner")
+    except (ret_svc.ReturnError, inventory.InventoryError) as exc:
+        await db.rollback()
+        raise HTTPException(409, str(exc))
+    await db.commit()
+    return await ret_svc.return_dict(db, ret)

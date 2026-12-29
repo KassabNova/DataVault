@@ -30,17 +30,18 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: `app/services/sales.py` + `routers/sales.py`: complete sale (SKU and custom lines, amount/percent line and ticket discounts, price override, server recompute with 409 on any cent mismatch, payments must equal total, cash tendered → change, one transaction with inventory `sell` or `pickup` for order sales), yearly numbers `2026-000001`, history, daily report by method and category, receipt with `receipt_*` settings, void restoring stock. Switch-over revision `9f6a4c3d2e77`: deleted POC rows, dropped `inventory_item`/`product`/`sale_item`/`order_item`, rebuilt `sale`/`order`/`trade_in`/`trade_in_item`. Rewired on SKUs: `/inventory` (same response shape, `id` = SKU id), `/products/lookup`, shop, orders (reserve on order, release on cancel), trade-ins (stock in with offer as cost), dashboard, scanner intake confirm. Removed the Riftbound old-ID remap. Current POS page posts the new shape (full rewrite in task 8). Cash payments don't require an open shift yet (task 7). Applied to the real DB and Docker: catalog, prices and catalog products intact; customers, tournaments, sales, stock now empty.
   - _R5.5, R6, R7.1, R7.2, R8.1_
 
-- [ ] 6. Returns
+- [x] 6. Returns
   - Return lines with pro-rated amounts, restock flag, refund method, return window setting.
   - _R8.2, R8.3_
 
-- [ ] 7. Shifts
+- [x] 7. Shifts
   - Open / close with count, cash movements, expected cash, one open shift, cash payments require a shift; shift report.
   - _R9_
 
-- [ ] 8. POS page
+- [x] 8. POS page
   - Rewrite `Sales.tsx`: unified search + barcode, quick buttons, custom line, line edits with below-cost/30 % confirmation, ticket discount, tax breakdown, split payments with change, shift banner, persistent cart, shortcuts, receipt modal and print stylesheet (80 mm and letter).
   - _R5, R6.1–R6.3, R7_
+  - Notes (2026-12-29, tasks 6–8): `services/returns.py` (pro-rated from what was paid per line, last units take the remainder, restock unless damaged, `return_window_days` setting with owner override, cash refunds need an open shift and enough cash), `POST /sales/{id}/returns`; a sale with returns can't be voided; employees void only sales of the open shift. `services/shifts.py` + `/api/v1/shifts` (open, current, cash movements, close with count, report by method/category/refunds); cash payments need an open shift (409 `no_open_shift`). Sales record the staff user; daily report shows returns and net total. POS rewritten as `pages/pos/` (cart model with tests, search + catalog cards sold on the fly, quick buttons `GET /skus?quick=true`, custom lines, line edit with below-cost / 30 % confirmation, line and ticket discounts, split payments with cash quick amounts and change, shift bar, returns dialog, receipt modal with 80 mm / letter print stylesheet, F2/F8/Esc, barcode). 252 backend + 17 frontend tests.
 
 - [ ] 9. Products page and labels
   - SKU list with filters and low-stock view, create from sealed catalog or scratch (food/drinks with tax-included price), edit, receive, adjust, movement history; barcode label print for SKUs without a manufacturer code; dashboard low-stock list.

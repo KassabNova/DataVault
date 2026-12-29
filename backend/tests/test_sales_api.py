@@ -14,7 +14,14 @@ async def sku(client, **body):
 
 
 @pytest.fixture
-async def stock(client):
+async def shift(client):
+    r = await client.post("/api/v1/shifts", json={"opening_cash_cents": 50000})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+@pytest.fixture
+async def stock(client, shift):
     box = await sku(client, category_id="sealed", name="Booster Box", shelf_price_cents=220000, quantity=2, cost_cents=150000)
     coke = await sku(client, category_id="drink", name="Coca-Cola", shelf_price_cents=2500, quantity=10)
     sleeving = await sku(client, category_id="service", name="Enfundado", shelf_price_cents=1000)

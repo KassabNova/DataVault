@@ -25,6 +25,10 @@ class SaleError(ValueError):
     pass
 
 
+class NoOpenShift(SaleError):
+    pass
+
+
 class TotalMismatch(SaleError):
     def __init__(self, expected: int, actual: int):
         super().__init__(f"the cart total ({expected}) doesn't match the server total ({actual}); reload the cart")
@@ -126,6 +130,8 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
 
     now = datetime.utcnow()
     shift = (await db.execute(select(Shift).where(Shift.status == "open"))).scalar_one_or_none()
+    if shift is None and any(p.method == "cash" for p in payments):
+        raise NoOpenShift("abre la caja antes de cobrar en efectivo")
     sale = Sale(number=await _next_number(db, now), status="completed", shift_id=shift.id if shift else None,
                 staff_user_id=staff_user_id, customer_id=customer_id, order_id=order_id,
                 subtotal_cents=ticket.subtotal_cents, discount_cents=ticket.discount_cents,
@@ -154,10 +160,20 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
     return sale
 
 
-async def void_sale(db: AsyncSession, sale: Sale, reason: str | None, staff_user_id: int | None = None) -> Sale:
-    """Full void: stock back for tracked lines, sale marked voided. Caller commits."""
+async def void_sale(db: AsyncSession, sale: Sale, reason: str | None, staff_user_id: int | None = None,
+                    is_owner: bool = True) -> Sale:
+    """Full void: stock back for tracked lines, sale marked voided. The owner may
+    void any sale; other staff only sales of the shift still open (R8.1). A sale
+    with returns can't be voided. Caller commits."""
     if sale.status == "voided":
         raise SaleError("sale already voided")
+    if not is_owner:
+        shift = (await db.execute(select(Shift).where(Shift.status == "open"))).scalar_one_or_none()
+        if shift is None or sale.shift_id != shift.id:
+            raise SaleError("solo el dueño puede anular ventas de otro turno; usa una devolución")
+    from app.models.sku import SaleReturn
+    if (await db.execute(select(SaleReturn.id).where(SaleReturn.sale_id == sale.id))).first():
+        raise SaleError("esta venta ya tiene devoluciones; no se puede anular")
     lines = (await db.execute(select(SaleLine).where(SaleLine.sale_id == sale.id))).scalars().all()
     for ln in lines:
         if ln.sku_id is None:

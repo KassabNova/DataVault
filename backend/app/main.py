@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, buylist, cards, catalog, games, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, public_catalog, skus, staff_users, system, tournaments
+from app.routers import auth, buylist, cards, catalog, games, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, public_catalog, shifts, skus, staff_users, system, tournaments
 from app.config import secret_key, settings
 from app.security.deps import require_owner, require_staff
 from app.database import async_session
@@ -40,7 +40,7 @@ app.add_middleware(
 PUBLIC = [auth.router, shop.router, orders.public_router, public_catalog.router]
 STAFF = [dashboard.router, inventory.router, cards.router, catalog.router, jobs.router, products.router,
          skus.router, prices.router, sales.router, orders.router, buylist.router, scan.router, scan_intake.router,
-         system.router, tournaments.router, staff_users.router]
+         system.router, tournaments.router, staff_users.router, shifts.router]
 OWNER = [games.router, settings_router.router]
 
 for r in PUBLIC:

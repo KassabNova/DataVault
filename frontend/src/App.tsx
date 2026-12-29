@@ -9,7 +9,7 @@ import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/ConfirmDialog'
 import Dashboard from './pages/Dashboard'
 import Inventory from './pages/Inventory'
-import Sales from './pages/Sales'
+import Pos from './pages/pos/Pos'
 import Catalog from './pages/Catalog'
 import Scanner from './pages/Scanner'
 import ScanIntake from './pages/ScanIntake'
@@ -119,7 +119,7 @@ function StaffLayout() {
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/products" element={<Placeholder title="Productos Sellados" />} />
           <Route path="/catalog" element={<Catalog />} />
-          <Route path="/sales" element={<Sales />} />
+          <Route path="/sales" element={<Pos />} />
           <Route path="/orders" element={<Placeholder title="Pedidos Online" />} />
           <Route path="/buylist" element={<Placeholder title="Compras / Trade-In" />} />
           <Route path="/scanner" element={<Scanner />} />
