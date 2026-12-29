@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, NavLink, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import StoreLogo from './components/StoreLogo'
 import './i18n'
 import { LangSwitcher } from './components/LangSwitcher'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -60,7 +61,7 @@ function Sidebar() {
       {open && <div className="fixed inset-0 bg-black/40 z-40 md:hidden" onClick={() => setOpen(false)} />}
 
       <nav className={`fixed md:static z-50 w-56 bg-gray-900 dark:bg-gray-950 text-white min-h-screen p-4 flex flex-col transition-transform md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
-        <h1 className="text-xl font-bold mb-4 px-2">TCG Store</h1>
+        <h1 className="mb-6 mt-2 px-3 text-white"><StoreLogo className="w-full" /></h1>
 
         <div className="flex flex-col gap-0.5 flex-1">
           {navSections.map((section, si) => (

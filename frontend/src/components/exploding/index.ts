@@ -1,0 +1,5 @@
+export { default as ExplodingText } from './ExplodingText.tsx'
+export type { ExplodingTextHandle, ExplodingTextOptions, ExplodingTextProps, ExplodeTrigger } from './ExplodingText.tsx'
+export { default as ExplodingLetter, type Burst } from './ExplodingLetter.tsx'
+export { defineExplodingText } from './define.ts'
+export { DEFAULT_COLORS, FONT, glyphFor, layoutText, registerGlyph } from './font.ts'

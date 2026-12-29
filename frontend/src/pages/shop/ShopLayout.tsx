@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useCart } from './ShopCart'
+import StoreLogo from '../../components/StoreLogo'
 
 export default function ShopLayout() {
   const { t } = useTranslation()
@@ -11,7 +12,7 @@ export default function ShopLayout() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 dark:text-gray-100">
       <header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/shop" className="text-xl font-bold text-indigo-600">🃏 TCG Store</Link>
+          <Link to="/shop" className="block w-40 text-indigo-600"><StoreLogo /></Link>
           <nav className="flex items-center gap-4 text-sm">
             <Link to="/shop" className="hover:text-indigo-600">{t('shop.browse')}</Link>
             <Link to="/shop/cart" className="hover:text-indigo-600 relative">
