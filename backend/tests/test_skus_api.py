@@ -32,6 +32,8 @@ async def test_create_sealed_from_catalog_with_net_price(synced, client):
     s = r.json()
     assert r.status_code == 201 and s["category_id"] == "sealed" and s["name"] == "Origins - Booster Display"
     assert s["shelf_price_cents"] == 220000 and s["catalog_product_id"] == "tcg:635368"
+    again = await post(client, source="catalog_product", catalog_product_id="tcg:635368", net_price_cents=189655)
+    assert again.status_code == 409 and again.json()["detail"]["sku_id"] == s["id"]   # no accidental duplicates
 
 
 async def test_create_drink_from_scratch_with_included_tax(client):
@@ -123,3 +125,26 @@ async def test_dashboard_lists_low_stock(client):
     d = (await client.get("/api/v1/dashboard")).json()["inventory"]
     assert d["low_stock_count"] == 1 and [x["name"] for x in d["low_stock"]] == ["Calpis"]
     assert d["low_stock"][0]["id"] == r.json()["id"]
+
+
+async def test_owner_deletes_mistaken_sku_but_not_one_with_history(client, anon, db):
+    from sqlalchemy import text
+    from app.services import accounts
+    dup = (await post(client, category_id="sealed", name="Caja duplicada", shelf_price_cents=100000, barcodes=["0001"], quantity=3)).json()
+    keep = (await post(client, category_id="sealed", name="Caja con historial", shelf_price_cents=100000)).json()
+    await accounts.create_staff(db, "Luis", "luis@s7.mx", "employee", password="clave-de-empleado")
+    await db.commit()
+    emp = (await accounts.login(db, "luis@s7.mx", "clave-de-empleado")).token
+    await db.commit()
+    assert (await anon.delete(f"/api/v1/admin/skus/{dup['id']}", headers={"Authorization": f"Bearer {emp}"})).status_code == 403
+    r = await client.delete(f"/api/v1/admin/skus/{dup['id']}")
+    assert r.status_code == 200 and r.json()["code"] == dup["code"]
+    assert (await client.get(f"/api/v1/skus/{dup['id']}")).status_code == 404
+    assert (await db.execute(text("SELECT COUNT(*) FROM sku_barcode WHERE barcode='0001'"))).scalar() == 0
+    log = (await db.execute(text("SELECT changes FROM audit_log WHERE entity_type='sku' AND action='delete'"))).scalar()
+    assert "Caja duplicada" in log
+    ev = (await client.post("/api/v1/events", json={"title": "x", "starts_at": "2027-03-01T20:00:00"})).json()
+    await db.execute(text("UPDATE event SET entry_sku_id=:s WHERE id=:e"), {"s": keep["id"], "e": ev["id"]})
+    await db.commit()
+    r = await client.delete(f"/api/v1/admin/skus/{keep['id']}")
+    assert r.status_code == 409 and "eventos" in r.json()["detail"] and "desactívalo" in r.json()["detail"]

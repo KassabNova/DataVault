@@ -2,10 +2,12 @@
 // create (from sealed catalog or from scratch), edit, receive, adjust,
 // movement history and shelf labels.
 import { useCallback, useEffect, useState } from 'react'
+import axios from 'axios'
 import { api } from '../../services/api'
 import { formatMXN, parseMXN } from '../../services/money'
 import { useGames } from '../../services/games'
 import { useToast } from '../../components/Toast'
+import { useSession } from '../../app/session'
 import { Modal } from '../pos/ShiftBar'
 import { errorText } from '../pos/util'
 import { Label } from './Label'
@@ -31,6 +33,7 @@ const btn = 'bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded 
 
 export default function Products() {
   const toast = useToast()
+  const { isOwner } = useSession()
   const games = useGames()
   const [cats, setCats] = useState<Category[]>([])
   const [filters, setFilters] = useState({ q: '', category: '', game: '', low: false, inactive: false })
@@ -55,12 +58,26 @@ export default function Products() {
 
   const toggle = (id: number) => setSelected(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const catName = (id: string) => cats.find(c => c.id === id)?.name ?? id
+  /** Owner only: delete products created by mistake. Ones with sales, orders or other history are refused. */
+  const removeSelected = async () => {
+    const picked = rows.filter(r => selected.has(r.id))
+    if (!confirm(`¿Borrar ${picked.length} producto${picked.length > 1 ? 's' : ''}? Se borran también su existencia y sus movimientos. No se puede deshacer.\n\n${picked.map(r => `· ${r.code} ${r.name}`).join('\n')}`)) return
+    let ok = 0
+    const refused: string[] = []
+    for (const r of picked) {
+      try { await api.delete(`/admin/skus/${r.id}`); ok++ } catch (e) { refused.push(errorText(e)) }
+    }
+    if (ok) toast(`Se borraron ${ok} producto${ok > 1 ? 's' : ''}`)
+    refused.forEach(m => toast(m, 'error'))
+    setSelected(new Set()); load()
+  }
 
   return (
     <div className="p-6">
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <h1 className="text-2xl font-bold mr-auto">Productos</h1>
         {selected.size > 0 && <button onClick={() => setLabels(rows.filter(r => selected.has(r.id)))} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">Imprimir {selected.size} etiqueta{selected.size > 1 ? 's' : ''}</button>}
+        {isOwner && selected.size > 0 && <button onClick={removeSelected} className="border border-red-500/60 text-red-500 rounded px-3 py-2 text-sm hover:bg-red-500/10">Borrar {selected.size}</button>}
         <button onClick={() => setCreating('catalog')} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">+ Desde catálogo sellado</button>
         <button onClick={() => setCreating('scratch')} className={btn}>+ Nuevo producto</button>
       </div>
@@ -101,7 +118,8 @@ export default function Products() {
         </table>
       </div>
 
-      {editing && <EditDialog sku={editing} cats={cats} onClose={() => setEditing(null)} onSaved={s => { setEditing(s); load() }} onLabel={s => setLabels([s])} />}
+      {editing && <EditDialog sku={editing} cats={cats} onClose={() => setEditing(null)} onSaved={s => { setEditing(s); load() }} onLabel={s => setLabels([s])}
+        onDeleted={() => { setEditing(null); load() }} canDelete={isOwner} />}
       {creating && <CreateDialog mode={creating} cats={cats} onClose={() => setCreating(null)} onCreated={s => { setCreating(null); load(); setEditing(s) }} />}
       {labels && <LabelsDialog skus={labels} onClose={() => setLabels(null)} />}
     </div>
@@ -126,8 +144,15 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
     return () => clearTimeout(t)
   }, [mode, game, q])
 
+  const [busy, setBusy] = useState(false)
   const create = async (body: Record<string, unknown>) => {
-    try { const { data } = await api.post('/skus', body); toast(`Creado ${data.code}`); onCreated(data) } catch (e) { toast(errorText(e), 'error') }
+    if (busy) return   // one click, one product (double clicks created duplicates)
+    setBusy(true)
+    try { const { data } = await api.post('/skus', body); toast(`Creado ${data.code}`); onCreated(data) } catch (e) {
+      const dup = axios.isAxiosError(e) && e.response?.status === 409 ? e.response.data?.detail?.sku_id : null
+      toast(errorText(e), 'error')
+      if (dup) api.get(`/skus/${dup}`).then(r => onCreated(r.data.sku ?? r.data)).catch(() => {})   // open the one that exists
+    } finally { setBusy(false) }
   }
   const fromScratch = () => create({
     source: 'scratch', category_id: form.category_id, name: form.name, game_id: form.game_id || null,
@@ -143,7 +168,7 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[55vh] overflow-y-auto">
         {products.map(p => (
-          <button key={p.id} onClick={() => create({ source: 'catalog_product', catalog_product_id: p.id })}
+          <button key={p.id} disabled={busy} onClick={() => create({ source: 'catalog_product', catalog_product_id: p.id })}
                   className="border dark:border-gray-700 hover:border-indigo-500 rounded p-2 text-left text-sm">
             {p.image_url && <img src={p.image_url} alt="" className="w-full h-24 object-contain mb-1" />}
             <span className="line-clamp-2">{p.name}</span>
@@ -173,13 +198,15 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.quick} onChange={set('quick')} /> Botón rápido en la caja</label>
         <p className="text-xs text-gray-500">Servicios no llevan inventario. Sin código de barras se imprime una etiqueta con el código interno.</p>
-        <button disabled={!form.name.trim() || parseMXN(form.price) === null} onClick={fromScratch} className={`${btn} w-full`}>Crear</button>
+        <button disabled={busy || !form.name.trim() || parseMXN(form.price) === null} onClick={fromScratch} className={`${btn} w-full`}>Crear</button>
       </div>
     </Modal>
   )
 }
 
-function EditDialog({ sku, cats, onClose, onSaved, onLabel }: { sku: Sku; cats: Category[]; onClose: () => void; onSaved: (s: Sku) => void; onLabel: (s: Sku) => void }) {
+function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete }: {
+  sku: Sku; cats: Category[]; onClose: () => void; onSaved: (s: Sku) => void; onLabel: (s: Sku) => void; onDeleted: () => void; canDelete: boolean
+}) {
   const toast = useToast()
   const [form, setForm] = useState({
     name: sku.name, category_id: sku.category_id, price: sku.shelf_price_cents !== null ? String(sku.shelf_price_cents / 100) : '',
@@ -210,6 +237,10 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel }: { sku: Sku; cats: 
       })
       toast('Guardado'); onSaved(data)
     } catch (e) { toast(errorText(e), 'error') }
+  }
+  const remove = async () => {
+    if (!confirm(`¿Borrar ${sku.code} ${sku.name}? Se borran también su existencia (${sku.quantity}) y sus movimientos. No se puede deshacer.`)) return
+    try { await api.delete(`/admin/skus/${sku.id}`); toast(`Se borró ${sku.code}`); onDeleted() } catch (e) { toast(errorText(e), 'error') }
   }
   const receive = async () => {
     try {
@@ -245,6 +276,7 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel }: { sku: Sku; cats: 
         <div className="sm:col-span-2 flex gap-2">
           <button onClick={save} className={btn}>Guardar</button>
           <button onClick={() => onLabel(sku)} className="border dark:border-gray-700 rounded px-4 py-2 text-sm">Etiqueta</button>
+          {canDelete && <button onClick={remove} className="ml-auto border border-red-500/60 text-red-500 rounded px-4 py-2 text-sm hover:bg-red-500/10" title="Solo para productos creados por error; si ya tiene ventas, desactívalo">Borrar producto</button>}
         </div>
       </div>
 

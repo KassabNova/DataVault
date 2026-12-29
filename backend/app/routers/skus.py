@@ -5,14 +5,14 @@ import io
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
 from app.security.deps import Actor, actor, require_owner
 from app.services.audit import log_action
 from app.database import get_db
-from app.models.sku import Sku, SkuCategory, StockMovement, TaxCategory
+from app.models.sku import Sku, SkuBarcode, SkuCategory, StockMovement, TaxCategory
 from app.routers.catalog import with_prices
 from app.services import inventory
 from app.services import skus as svc
@@ -334,3 +334,44 @@ async def update_sku_category(category_id: str, body: CategoryUpdate, db: AsyncS
     await db.commit()
     return {"id": cat.id, "name": cat.name, "default_tax_category_id": cat.default_tax_category_id,
             "tracked_default": cat.tracked_default, "sort": cat.sort}
+
+
+# ---- owner: delete a product created by mistake -----------------------------------------------
+# Only for a SKU nothing else points at (no sale, order, trade-in, count, scan or event). One with
+# history must be deactivated instead, so past receipts and reports keep their lines.
+_OWN = {"sku_barcode", "stock_movement"}   # removed together with the SKU
+_LABEL = {"sale_line": "ventas", "order_line": "pedidos", "trade_in_item": "compras", "stock_count_line": "conteos",
+          "event": "eventos", "sale": "ventas"}
+
+
+async def _sku_references(db: AsyncSession, sku_id: int) -> dict[str, int]:
+    """Every table with a column pointing at sku.id (found from the schema, so new tables are covered)."""
+    out = {}
+    tables = [r[0] for r in (await db.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))).all()]
+    for t in tables:
+        if t in _OWN or t == "sku" or t.startswith("sqlite_") or t == "alembic_version":
+            continue
+        cols = [c[1] for c in (await db.execute(text(f'PRAGMA table_info("{t}")'))).all()]
+        for col in cols:
+            if col == "sku_id" or col.endswith("_sku_id"):
+                n = (await db.execute(text(f'SELECT COUNT(*) FROM "{t}" WHERE "{col}" = :i'), {"i": sku_id})).scalar()
+                if n:
+                    out[t] = out.get(t, 0) + n
+    return out
+
+
+@router.delete("/admin/skus/{sku_id}", dependencies=[Depends(require_owner)])
+async def delete_sku(sku_id: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    sku = await _get(db, sku_id)
+    refs = await _sku_references(db, sku_id)
+    if refs:
+        used = ", ".join(sorted({_LABEL.get(t, t) for t in refs}))
+        raise HTTPException(409, f"{sku.name} ya tiene historial ({used}). No se puede borrar; desactívalo para ocultarlo.")
+    snapshot = {"code": sku.code, "name": sku.name, "category_id": sku.category_id, "quantity": sku.quantity,
+                "shelf_price_cents": sku.shelf_price_cents, "cost_cents": sku.cost_cents}
+    await db.execute(delete(SkuBarcode).where(SkuBarcode.sku_id == sku_id))
+    await db.execute(delete(StockMovement).where(StockMovement.sku_id == sku_id))
+    await db.delete(sku)
+    await log_action(db, "sku", sku_id, "delete", snapshot, actor=who)
+    await db.commit()
+    return {"deleted": sku_id, "code": snapshot["code"]}

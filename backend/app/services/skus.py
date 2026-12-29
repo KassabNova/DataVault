@@ -31,8 +31,8 @@ class SkuError(ValueError):
 
 
 class DuplicateSingle(SkuError):
-    def __init__(self, sku_id: int):
-        super().__init__(f"this card, condition, language and finish is already SKU {sku_id}")
+    def __init__(self, sku_id: int, message: str | None = None):
+        super().__init__(message or f"this card, condition, language and finish is already SKU {sku_id}")
         self.sku_id = sku_id
 
 
@@ -90,6 +90,10 @@ async def create_sku(db: AsyncSession, data: dict) -> Sku:
         product = await db.get(CatalogProduct, data.get("catalog_product_id"))
         if product is None:
             raise SkuError("catalog product not found")
+        existing = (await db.execute(select(Sku.id, Sku.code).where(Sku.catalog_product_id == product.id,
+                                                                    Sku.active.is_(True)))).first()
+        if existing and not data.get("allow_duplicate"):
+            raise DuplicateSingle(existing.id, f"este producto ya existe como {existing.code}; ábrelo y recibe mercancía ahí")
         fields.update(category_id=data.get("category_id") or "sealed", name=data.get("name") or product.name,
                       game_id=product.game_id, catalog_product_id=product.id,
                       image_url=data.get("image_url") or product.image_url,
