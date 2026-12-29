@@ -72,7 +72,7 @@ function ShopHeader() {
         <FolderNav />
       </div>
       {menu && (
-        <div className="md:hidden border-t border-s7-line max-w-7xl mx-auto px-4 py-2 text-sm">
+        <div className="md:hidden border-t border-s7-line max-w-7xl mx-auto px-4 py-2 text-sm max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain">
           <form onSubmit={search} className="sm:hidden flex my-2">
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar…"
                    className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white" />
