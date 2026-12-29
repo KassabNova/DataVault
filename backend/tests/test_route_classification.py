@@ -46,7 +46,7 @@ def test_public_prefix_has_no_staff_routes_and_admin_prefix_is_owner():
             assert audience(r) == "public", r.path
 
 
-SAMPLE_STAFF = [("GET", "/api/v1/inventory"), ("GET", "/api/v1/sales"), ("POST", "/api/v1/skus"),
+SAMPLE_STAFF = [("GET", "/api/v1/skus"), ("GET", "/api/v1/sales"), ("POST", "/api/v1/skus"),
                 ("GET", "/api/v1/dashboard"), ("GET", "/api/v1/orders"), ("GET", "/api/v1/jobs")]
 SAMPLE_OWNER = [("GET", "/api/v1/admin/settings"), ("GET", "/api/v1/admin/games"), ("GET", "/api/v1/admin/staff-users"),
                 ("POST", "/api/v1/sync/cards?game_id=mtg"), ("POST", "/api/v1/jobs/price_sync/run")]
@@ -82,9 +82,9 @@ async def test_session_cookie_authenticates_and_logout_clears_it(anon, db):
     r = await anon.post("/api/v1/public/auth/login", json={"email": "e@s7.mx", "password": "clave-larga-123"})
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=strict" in cookie
-    assert (await anon.get("/api/v1/inventory")).status_code == 200   # cookie only, no header
+    assert (await anon.get("/api/v1/skus")).status_code == 200   # cookie only, no header
     await anon.post("/api/v1/public/auth/logout")
-    assert (await anon.get("/api/v1/inventory")).status_code == 401
+    assert (await anon.get("/api/v1/skus")).status_code == 401
 
 
 async def test_login_rate_limit(anon, db):

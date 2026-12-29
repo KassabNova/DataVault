@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.security.deps import require_owner
 from app.database import get_db
+from app.services import skus as sku_svc
 from app.models.card import Card
 from app.models.price import PriceRecord, PricingRule
 from app.services.pricing import calculate_store_prices
@@ -65,6 +66,7 @@ async def get_card_prices(card_id: str = Query(...), db: AsyncSession = Depends(
         "card_id": card_id,
         "card_name": card.name_en,
         "store": store_prices,
+        "in_store": (await sku_svc.in_store(db, card_ids=[card_id])).get(card_id, []),
         "records": [
             {"source": r.source, "currency": r.currency, "market": r.price_market,
              "low": r.price_low, "high": r.price_high, "fetched_at": r.fetched_at.isoformat() if r.fetched_at else None}

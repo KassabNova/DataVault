@@ -53,9 +53,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R12, R8, R9, R3.2_
   - Notes (2026-12-29): `pages/orders/` (open/picked up/cancelled tabs, search, confirm, ready with customer email, pickup charged as a POS sale at the reserved price via `POST /orders/{id}/pickup`, cancel releases stock and emails). `pages/sales/SalesHistory.tsx` (/sales/history: day summary, filters, ticket detail, reprint, return, void with reason; `?turno=` filters by shift). `pages/sales/Shifts.tsx` (/sales/shifts: open shift controls, cortes list, detail with cash math, categories, movements). Settings: tax rates and per-category tax (`components/TaxPanel.tsx`); rounding and receipt data were already there. Days are store-local (`app/store_time.py`, TCG_STORE_TIMEZONE=America/Mexico_City), so a 21:00 sale counts on its own day. Nav: Caja, Ventas, Cortes; fixed Configuración link (/settings).
 
-- [ ] 11. Reports and cleanup
+- [x] 11. Reports and cleanup
   - Sales report (sales, returns, net, tax by rate, by method/category/game, margin) with CSV; catalog/shop/kiosk show shelf prices for stocked SKUs; remove the transitional `/inventory` wrappers and old models.
   - _R13, R4.2_
+  - Notes (2026-12-29): `services/reports.py` + `GET /api/v1/admin/reports/sales` and `sales.csv` (owner only; store-local days; sales and returns each on their own day; margin over lines with known cost, returns take back net and restocked cost). Reportes page (/reports, presets, CSV). Shelf prices of stocked SKUs (`in_store`) in card search, price lookup and sealed catalog; Kiosk and Catalog show them first. Removed `/api/v1/inventory` and `/api/v1/products/lookup`; singles page rewritten on `/skus` (`market=true`, `receive-single`, `reprice`, `export.csv`); order lines take `sku_id` only; migration c3e9a1d4f600 drops `sku.legacy_ref`.
 
 ## Order
 

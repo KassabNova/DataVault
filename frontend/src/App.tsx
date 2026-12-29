@@ -12,6 +12,7 @@ import Inventory from './pages/Inventory'
 import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
+import Reports from './pages/reports/Reports'
 import SalesHistory from './pages/sales/SalesHistory'
 import Shifts from './pages/sales/Shifts'
 import Catalog from './pages/Catalog'
@@ -47,7 +48,7 @@ function Sidebar() {
       { to: '/tienda', label: `📊 ${t('nav.dashboard')}` },
     ]},
     { items: [
-      { to: '/inventory', label: `📦 ${t('nav.inventory')}` },
+      { to: '/inventory', label: '🗂️ Cartas sueltas' },
       { to: '/products', label: '🎁 Productos' },
       { to: '/catalog', label: `🃏 ${t('nav.catalog')}` },
     ]},
@@ -64,6 +65,7 @@ function Sidebar() {
       { to: '/tournaments', label: '🏆 Torneos' },
     ]},
     { items: [
+      ...(isOwner ? [{ to: '/reports', label: '📈 Reportes' }] : []),
       { to: '/settings', label: '⚙️ Configuración' },
       ...(isOwner ? [{ to: '/usuarios', label: '👥 Usuarios' }] : []),
     ]},
@@ -134,6 +136,7 @@ function StaffLayout() {
           <Route path="/scan-intake" element={<ScanIntake />} />
           <Route path="/tournaments" element={<Tournaments />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/usuarios" element={<StaffUsers />} />
         </Routes>
       </main>

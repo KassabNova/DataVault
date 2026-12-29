@@ -1,0 +1,35 @@
+"""Sales reports (E1 R13). Owner only: they show cost and margin."""
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.services import reports as svc
+from app.store_time import today
+
+router = APIRouter(prefix="/api/v1/admin/reports", tags=["reports"])
+
+
+async def _report(db, start: date | None, end: date | None) -> dict:
+    end = end or today()
+    try:
+        return await svc.sales_report(db, start or end, end)
+    except svc.ReportError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@router.get("/sales")
+async def sales(start: date | None = None, end: date | None = None, db: AsyncSession = Depends(get_db)):
+    """Inclusive store-local days; both default to today."""
+    return await _report(db, start, end)
+
+
+@router.get("/sales.csv")
+async def sales_csv(start: date | None = None, end: date | None = None, db: AsyncSession = Depends(get_db)):
+    rep = await _report(db, start, end)
+    name = f"ventas_{rep['from']}_{rep['to']}.csv"
+    # BOM so Excel opens the accents correctly.
+    return Response("\ufeff" + svc.report_csv(rep), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})

@@ -99,7 +99,7 @@ export default function Scanner() {
 
   const addToInventory = useCallback(async (match: Match) => {
     try {
-      await api.post('/inventory', { card_id: match.card_id, quantity: 1, condition: 'NM' })
+      await api.post('/skus/receive-single', { card_id: match.card_id, quantity: 1, condition: 'NM' })
       setSession(s => [match, ...s])
       toast(`✓ ${match.name}`)
     } catch {

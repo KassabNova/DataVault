@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react'
 import { api } from '../services/api'
+import { formatMXN } from '../services/money'
+
+interface InStore { sku_id: number; condition: string; finish: string; language: string; shelf_price_cents: number; sellable: number }
+interface Lookup { in_store: InStore[]; store: { buy_price: number | null } }
 
 export default function Kiosk() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
   const [selected, setSelected] = useState<any>(null)
-  const [price, setPrice] = useState<any>(null)
+  const [price, setPrice] = useState<Lookup | null>(null)
 
   useEffect(() => {
     if (query.length < 2) { setResults([]); return }
@@ -17,8 +21,8 @@ export default function Kiosk() {
   }, [query])
 
   const selectCard = async (card: any) => {
-    setSelected(card)
-    try { const { data } = await api.get('/public/catalog/prices/lookup', { params: { card_id: card.id } }); setPrice(data) } catch { setPrice(null) }
+    setSelected(card); setPrice(null)
+    try { const { data } = await api.get<Lookup>('/public/catalog/prices/lookup', { params: { card_id: card.id } }); setPrice(data) } catch { setPrice({ in_store: [], store: { buy_price: null } }) }
   }
 
   const reset = () => { setSelected(null); setPrice(null); setQuery(''); setResults([]) }
@@ -34,15 +38,23 @@ export default function Kiosk() {
           <div>
             <h1 className="text-3xl font-bold mb-2">{selected.name}</h1>
             <p className="text-gray-400 mb-4">{selected.set_id} · #{selected.collector_number} · {selected.rarity}</p>
-            {price?.store?.sell_price ? (
+            {price === null ? <p className="text-gray-500 text-lg">Buscando precio…</p> : price.in_store?.length ? (
               <div className="space-y-2">
-                <div className="text-5xl font-bold text-green-400">${price.store.sell_price} MXN</div>
-                <p className="text-gray-400 text-sm">Precio de venta</p>
-                <div className="text-xl text-blue-400 mt-2">${price.store.buy_price} MXN <span className="text-sm text-gray-500">compramos</span></div>
+                <div className="text-5xl font-bold text-green-400">{formatMXN(price.in_store[0].shelf_price_cents)}</div>
+                <p className="text-gray-400 text-sm">En tienda · IVA incluido</p>
+                <ul className="mt-3 space-y-1">
+                  {price.in_store.map(s => (
+                    <li key={s.sku_id} className="flex justify-between gap-6 text-lg">
+                      <span>{s.condition}{s.finish !== 'normal' && ` · ${s.finish}`} · {s.language.toUpperCase()} <span className="text-gray-500 text-sm">({s.sellable} disp.)</span></span>
+                      <span className="font-semibold">{formatMXN(s.shelf_price_cents)}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : (
-              <p className="text-gray-500 text-lg">Precio no disponible</p>
+              <p className="text-gray-400 text-lg">No la tenemos en este momento. Pregunta en mostrador.</p>
             )}
+            {price?.store?.buy_price && <div className="text-xl text-blue-400 mt-4">${price.store.buy_price} MXN <span className="text-sm text-gray-500">te la compramos (aprox.)</span></div>}
           </div>
         </div>
         <p className="text-gray-600 text-sm mt-12">Toca para buscar otra carta</p>

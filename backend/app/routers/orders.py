@@ -33,15 +33,8 @@ TRANSITIONS = {"pending": {"confirmed", "ready", "cancelled"}, "confirmed": {"re
 
 
 class OrderItemCreate(BaseModel):
-    sku_id: int | None = None
-    # Older shop clients send the id in one of these; both are SKU ids now.
-    inventory_item_id: int | None = None
-    product_id: int | None = None
+    sku_id: int
     quantity: int = Field(1, ge=1)
-
-    @property
-    def resolved_id(self) -> int | None:
-        return self.sku_id or self.inventory_item_id or self.product_id
 
 
 class OrderCreate(BaseModel):
@@ -72,9 +65,9 @@ async def create_order(body: OrderCreate, customer: Customer = Depends(require_c
         raise HTTPException(400, "Pickup date must be at least tomorrow")
     lines, subtotal = [], 0
     for item in body.items:
-        sku = await db.get(Sku, item.resolved_id) if item.resolved_id else None
+        sku = await db.get(Sku, item.sku_id)
         if sku is None or not sku.available_online or not sku.active or sku.shelf_price_cents is None:
-            raise HTTPException(404, f"item {item.resolved_id} is not available online")
+            raise HTTPException(404, f"item {item.sku_id} is not available online")
         if item.quantity > sku.online_quantity:
             raise HTTPException(400, f"only {sku.online_quantity} of {sku.name} available online")
         lines.append((sku, item.quantity))

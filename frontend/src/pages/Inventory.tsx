@@ -1,234 +1,171 @@
-import { useEffect, useState, useCallback } from 'react'
-import { useTranslation } from 'react-i18next'
+// Singles inventory (E1 task 11): single-card SKUs on the SKU API. Each row is
+// one (card, condition, language, finish). Prices are tax-included shelf prices.
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../services/api'
+import { formatMXN, parseMXN } from '../services/money'
+import { useGames } from '../services/games'
 import { AddCardModal } from '../components/AddCardModal'
 import { useConfirm } from '../components/ConfirmDialog'
+import { useToast } from '../components/Toast'
+import { errorText } from './pos/util'
 
-interface InventoryItem {
-  id: number
-  card_id: string
-  card_name: string | null
-  quantity: number
-  condition: string
-  language: string
-  is_foil: boolean
-  purchase_price: number | null
-  listed_price: number | null
-  notes: string | null
-  image_url: string | null
-  market_price: number | null
+interface Single {
+  id: number; code: string; name: string; card_id: string; game_id: string | null; condition: string; language: string
+  finish: string; quantity: number; reserved_quantity: number; shelf_price_cents: number | null; cost_cents: number | null
+  image_url: string | null; set_id?: string; collector_number?: string; rarity?: string | null; market_mxn_cents?: number | null
 }
-
-interface Filters { game: string; condition: string; q: string; in_stock: boolean; sort: string; card_type: string }
+const PER_PAGE = 50
+const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG']
+const FINISH: Record<string, string> = { normal: '', foil: 'Foil', etched: 'Etched' }
+const field = 'border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm'
 
 export default function Inventory() {
-  const { t } = useTranslation()
-  const [items, setItems] = useState<InventoryItem[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [filters, setFilters] = useState<Filters>({ game: '', condition: '', q: '', in_stock: false, sort: 'recent', card_type: '' })
-  const [showAdd, setShowAdd] = useState(false)
-  const [editing, setEditing] = useState<number | null>(null)
-  const [editValues, setEditValues] = useState<Partial<InventoryItem>>({})
-  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const toast = useToast()
   const confirm = useConfirm()
+  const games = useGames()
+  const [filters, setFilters] = useState({ q: '', game: '', condition: '', sort: 'recent', all: false })
+  const [page, setPage] = useState(1)
+  const [rows, setRows] = useState<Single[]>([])
+  const [total, setTotal] = useState(0)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [editing, setEditing] = useState<number | null>(null)
+  const [draft, setDraft] = useState({ quantity: '', price: '' })
+  const [showAdd, setShowAdd] = useState(false)
 
-  const toggleSelect = (id: number) => {
-    setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const load = useCallback(() => {
+    const params = { category: 'single', market: true, page, per_page: PER_PAGE, sort: filters.sort, in_stock: !filters.all,
+      q: filters.q || undefined, game: filters.game || undefined, condition: filters.condition || undefined }
+    api.get('/skus', { params }).then(r => { setRows(r.data.items); setTotal(r.data.total) }).catch(e => toast(errorText(e), 'error'))
+  }, [page, filters, toast])
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+  const setF = (patch: Partial<typeof filters>) => { setFilters(f => ({ ...f, ...patch })); setPage(1) }
+
+  const setCount = async (s: Single, counted: number, note?: string) => {
+    if (counted === s.quantity) return
+    await api.post(`/skus/${s.id}/adjust`, { delta: counted - s.quantity, reason: 'adjust_count', note })
   }
-  const selectAll = () => setSelected(items.length === selected.size ? new Set() : new Set(items.map(i => i.id)))
-
-  const bulkDelete = async () => {
-    if (!await confirm({ message: `Delete ${selected.size} items?`, danger: true })) return
-    for (const id of selected) await api.delete(`/inventory/${id}`)
-    setSelected(new Set())
-    fetchItems()
+  const save = async (s: Single) => {
+    try {
+      const qty = Number(draft.quantity)
+      if (!Number.isInteger(qty) || qty < s.reserved_quantity) { toast(`Cantidad inválida${s.reserved_quantity ? ` (hay ${s.reserved_quantity} apartadas)` : ''}`, 'error'); return }
+      const price = draft.price.trim() ? parseMXN(draft.price) : null
+      if (price !== s.shelf_price_cents) await api.patch(`/skus/${s.id}`, { shelf_price_cents: price })
+      await setCount(s, qty)
+      setEditing(null); load()
+    } catch (e) { toast(errorText(e), 'error') }
   }
-  const bulkUpdate = async (field: string, value: any) => {
-    for (const id of selected) await api.patch(`/inventory/${id}`, { [field]: value })
-    setSelected(new Set())
-    fetchItems()
+  const remove = async (ids: number[]) => {
+    if (!await confirm({ title: 'Quitar del inventario', danger: true, confirmText: 'Quitar',
+      message: `La existencia de ${ids.length === 1 ? 'esta carta' : `${ids.length} cartas`} queda en 0. El historial se conserva.` })) return
+    try {
+      for (const s of rows.filter(r => ids.includes(r.id))) await setCount(s, s.reserved_quantity, 'quitada en Inventario')
+      setSelected(new Set()); load(); toast('Quitado del inventario')
+    } catch (e) { toast(errorText(e), 'error') }
   }
-  const fetchItems = useCallback(async () => {
-    const params: Record<string, string> = { page: String(page), per_page: '25', sort: filters.sort }
-    if (filters.game) params.game = filters.game
-    if (filters.condition) params.condition = filters.condition
-    if (filters.q) params.q = filters.q
-    if (filters.in_stock) params.in_stock = 'true'
-    if (filters.card_type) params.card_type = filters.card_type
-    const { data } = await api.get('/inventory', { params })
-    setItems(data.items)
-    setTotal(data.total)
-  }, [page, filters])
-
-  useEffect(() => { fetchItems() }, [fetchItems])
-
-  const startEdit = (item: InventoryItem) => {
-    setEditing(item.id)
-    setEditValues({ quantity: item.quantity, listed_price: item.listed_price, condition: item.condition })
+  const reprice = async (ids?: number[]) => {
+    if (!ids && !await confirm({ title: 'Precio sugerido para todo', confirmText: 'Actualizar precios',
+      message: 'Cambia el precio de todas las cartas en existencia al precio sugerido (mercado × regla × IVA, redondeado). Después hay que reimprimir las etiquetas que cambien.' })) return
+    try {
+      const { data } = await api.post('/skus/reprice', { sku_ids: ids })
+      toast(`${data.updated} de ${data.checked} precios actualizados`); setSelected(new Set()); load()
+    } catch (e) { toast(errorText(e), 'error') }
   }
 
-  const saveEdit = async (id: number) => {
-    await api.patch(`/inventory/${id}`, editValues)
-    setEditing(null)
-    fetchItems()
-  }
-
-  const deleteItem = async (id: number) => {
-    if (!await confirm({ message: t('inventory.confirm_delete'), danger: true })) return
-    await api.delete(`/inventory/${id}`)
-    fetchItems()
-  }
-
-  const totalPages = Math.ceil(total / 25)
-
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">{t('inventory.title')}</h1>
-        <button onClick={() => setShowAdd(true)} className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 text-sm">
-          {t('inventory.add_card')}
-        </button>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <h1 className="text-2xl font-bold mr-auto">Cartas sueltas</h1>
+        <a href="/api/v1/skus/export.csv?category=single" className="text-sm text-indigo-400 hover:underline">Exportar CSV</a>
+        <button onClick={() => reprice()} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">Precio sugerido para todo</button>
+        <button onClick={() => setShowAdd(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded text-sm">+ Agregar carta</button>
       </div>
-
-      {/* Filters */}
-      <div className="flex gap-3 mb-4 flex-wrap">
-        <input
-          placeholder={t('inventory.search_placeholder')}
-          value={filters.q}
-          onChange={e => { setFilters(f => ({ ...f, q: e.target.value })); setPage(1) }}
-          className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm w-56"
-        />
-        <select value={filters.game} onChange={e => { setFilters(f => ({ ...f, game: e.target.value })); setPage(1) }} className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm">
-          <option value="">{t('inventory.all_games')}</option>
-          <option value="mtg">Magic: The Gathering</option>
-          <option value="pokemon">Pokémon</option>
-          <option value="lorcana">Lorcana</option>
-          <option value="fab">Flesh and Blood</option>
-          <option value="riftbound">Riftbound</option>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <input value={filters.q} onChange={e => setF({ q: e.target.value })} placeholder="Buscar por nombre o código" className={`${field} w-64`} />
+        <select value={filters.game} onChange={e => setF({ game: e.target.value })} className={field}>
+          <option value="">Todos los juegos</option>
+          {games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
         </select>
-        <select value={filters.condition} onChange={e => { setFilters(f => ({ ...f, condition: e.target.value })); setPage(1) }} className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm">
-          <option value="">{t('inventory.all_conditions')}</option>
-          {['NM','LP','MP','HP','DMG'].map(c => <option key={c}>{c}</option>)}
+        <select value={filters.condition} onChange={e => setF({ condition: e.target.value })} className={field}>
+          <option value="">Todas las condiciones</option>{CONDITIONS.map(c => <option key={c}>{c}</option>)}
         </select>
-        <label className="flex items-center gap-1 text-sm">
-          <input type="checkbox" checked={filters.in_stock} onChange={e => { setFilters(f => ({ ...f, in_stock: e.target.checked })); setPage(1) }} />
-          {t('inventory.in_stock')}
-        </label>
-        <select value={filters.sort} onChange={e => { setFilters(f => ({ ...f, sort: e.target.value })); setPage(1) }} className="border rounded px-3 py-1.5 text-sm dark:bg-gray-800 dark:border-gray-700">
-          <option value="recent">{t('inventory.sort_recent')}</option>
-          <option value="name">{t('inventory.sort_name')}</option>
-          <option value="price_asc">{t('inventory.sort_price_asc')}</option>
-          <option value="price_desc">{t('inventory.sort_price_desc')}</option>
-          <option value="quantity">{t('inventory.sort_quantity')}</option>
+        <select value={filters.sort} onChange={e => setF({ sort: e.target.value })} className={field}>
+          <option value="recent">Recientes</option><option value="name">Nombre</option><option value="price_desc">Precio ↓</option>
+          <option value="price_asc">Precio ↑</option><option value="quantity">Existencia</option>
         </select>
-        <select value={filters.card_type} onChange={e => { setFilters(f => ({ ...f, card_type: e.target.value })); setPage(1) }} className="border rounded px-3 py-1.5 text-sm dark:bg-gray-800 dark:border-gray-700">
-          <option value="">{t('inventory.all_types')}</option>
-          <option value="creature">Creature</option>
-          <option value="instant">Instant</option>
-          <option value="sorcery">Sorcery</option>
-          <option value="enchantment">Enchantment</option>
-          <option value="artifact">Artifact</option>
-          <option value="planeswalker">Planeswalker</option>
-          <option value="land">Land</option>
-        </select>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={filters.all} onChange={e => setF({ all: e.target.checked })} /> Incluir agotadas</label>
+        <span className="text-sm text-gray-500 self-center ml-auto">{total} cartas</span>
       </div>
-
-      {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 rounded p-2 mb-3 flex items-center gap-3 text-sm">
-          <span className="font-medium">{selected.size} selected</span>
-          <select onChange={e => { if (e.target.value) bulkUpdate('condition', e.target.value); e.target.value = '' }} className="border rounded px-2 py-1 text-xs dark:bg-gray-800 dark:border-gray-700">
-            <option value="">Set condition...</option>
-            {['NM','LP','MP','HP','DMG'].map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <button onClick={bulkDelete} className="text-red-600 text-xs hover:underline">Delete</button>
-          <button onClick={() => setSelected(new Set())} className="text-gray-400 text-xs ml-auto">Clear</button>
+        <div className="flex items-center gap-3 text-sm mb-3 bg-indigo-500/10 border border-indigo-500/30 rounded px-3 py-2">
+          <span>{selected.size} seleccionadas</span>
+          <button onClick={() => reprice([...selected])} className="text-indigo-400 hover:underline">Precio sugerido</button>
+          <button onClick={() => remove([...selected])} className="text-red-400 hover:underline">Quitar</button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-gray-400">Limpiar</button>
         </div>
       )}
-
-      {/* Table */}
-      <div className="bg-white dark:bg-gray-800 rounded shadow overflow-x-auto">
+      <div className="bg-white dark:bg-gray-800 rounded overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-gray-100 dark:bg-gray-700 text-left">
-            <tr>
-              <th className="px-2 py-2 w-8"><input type="checkbox" checked={items.length > 0 && selected.size === items.length} onChange={selectAll} /></th>
-              <th className="px-3 py-2">{t('inventory.card')}</th>
-              <th className="px-3 py-2">{t('inventory.game')}</th>
-              <th className="px-3 py-2">{t('inventory.qty')}</th>
-              <th className="px-3 py-2">{t('inventory.condition')}</th>
-              <th className="px-3 py-2">{t('inventory.foil')}</th>
-              <th className="px-3 py-2">{t('inventory.price')}</th>
-              <th className="px-3 py-2">{t('inventory.actions')}</th>
-            </tr>
-          </thead>
+          <thead><tr className="text-left text-xs text-gray-500 uppercase">
+            <th className="p-3 w-8"><input type="checkbox" checked={rows.length > 0 && rows.every(r => selected.has(r.id))}
+                onChange={e => setSelected(e.target.checked ? new Set(rows.map(r => r.id)) : new Set())} /></th>
+            <th className="p-3">Carta</th><th className="p-3">Cond.</th><th className="p-3 text-right">Existencia</th>
+            <th className="p-3 text-right">Precio</th><th className="p-3 text-right">Mercado</th><th className="p-3 text-right">Costo</th><th className="p-3"></th>
+          </tr></thead>
           <tbody>
-            {items.length === 0 && (
-              <tr><td colSpan={8} className="text-center py-8 text-gray-400">{t('inventory.empty')}</td></tr>
-            )}
-            {items.map(item => (
-              <tr key={item.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750">
-                <td className="px-2 py-2"><input type="checkbox" checked={selected.has(item.id)} onChange={() => toggleSelect(item.id)} /></td>
-                <td className="px-3 py-2 font-medium">
-                  <div className="flex items-center gap-2">
-                    {item.image_url && <img src={item.image_url} alt="" className="w-8 h-auto rounded" />}
-                    <span>{item.card_name || item.card_id}</span>
-                  </div>
-                </td>
-                <td className="px-3 py-2 text-gray-500">{item.card_id.split(':')[0]}</td>
-                <td className="px-3 py-2">
-                  {editing === item.id ? (
-                    <input type="number" min={0} value={editValues.quantity ?? ''} onChange={e => setEditValues(v => ({ ...v, quantity: +e.target.value }))} className="border rounded w-16 px-1 py-0.5" />
-                  ) : item.quantity}
-                </td>
-                <td className="px-3 py-2">
-                  {editing === item.id ? (
-                    <select value={editValues.condition} onChange={e => setEditValues(v => ({ ...v, condition: e.target.value }))} className="border rounded px-1 py-0.5">
-                      {['NM','LP','MP','HP','DMG'].map(c => <option key={c}>{c}</option>)}
-                    </select>
-                  ) : (
-                    <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${item.condition === 'NM' ? 'bg-green-100 text-green-800' : item.condition === 'LP' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>{item.condition}</span>
-                  )}
-                </td>
-                <td className="px-3 py-2">{item.is_foil ? '✨' : '—'}</td>
-                <td className="px-3 py-2">
-                  {editing === item.id ? (
-                    <input type="number" step="0.01" value={editValues.listed_price ?? ''} onChange={e => setEditValues(v => ({ ...v, listed_price: +e.target.value || null }))} className="border rounded w-20 px-1 py-0.5" placeholder="$" />
-                  ) : (
-                    <div>
-                      {item.listed_price ? <span className="font-medium">${item.listed_price.toFixed(2)}</span> : <span className="text-gray-300">—</span>}
-                      {item.market_price && <span className="text-[10px] text-gray-400 block">mkt ${item.market_price.toFixed(2)}</span>}
+            {rows.map(s => {
+              const below = s.shelf_price_cents !== null && s.market_mxn_cents && s.shelf_price_cents < s.market_mxn_cents
+              return (
+                <tr key={s.id} className={`border-t dark:border-gray-700 ${s.quantity === 0 ? 'opacity-50' : ''}`}>
+                  <td className="p-3"><input type="checkbox" checked={selected.has(s.id)} onChange={() => setSelected(x => { const n = new Set(x); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n })} /></td>
+                  <td className="p-3">
+                    <div className="flex items-center gap-2">
+                      {s.image_url && <img src={s.image_url} alt="" className="w-8 rounded" loading="lazy" />}
+                      <div>
+                        <div className="font-medium">{s.name.split(" · ")[0]}{FINISH[s.finish] && <span className="ml-1 text-xs text-amber-300">✨ {FINISH[s.finish]}</span>}</div>
+                        <div className="text-xs text-gray-500">{s.code} · {s.set_id?.split(':')[1]?.toUpperCase()} {s.collector_number} · {s.language.toUpperCase()}{s.rarity && ` · ${s.rarity}`}</div>
+                      </div>
                     </div>
-                  )}
-                </td>
-                <td className="px-3 py-2 flex gap-1">
-                  {editing === item.id ? (
+                  </td>
+                  <td className="p-3">{s.condition}</td>
+                  {editing === s.id ? (
                     <>
-                      <button onClick={() => saveEdit(item.id)} className="text-green-600 hover:underline text-xs">{t('inventory.save')}</button>
-                      <button onClick={() => setEditing(null)} className="text-gray-400 hover:underline text-xs">{t('inventory.cancel')}</button>
+                      <td className="p-3 text-right"><input autoFocus value={draft.quantity} onChange={e => setDraft(d => ({ ...d, quantity: e.target.value }))} inputMode="numeric" className={`${field} w-16 text-right`} /></td>
+                      <td className="p-3 text-right"><input value={draft.price} onChange={e => setDraft(d => ({ ...d, price: e.target.value }))} onKeyDown={e => e.key === 'Enter' && save(s)} inputMode="decimal" placeholder="$" className={`${field} w-24 text-right`} /></td>
                     </>
                   ) : (
                     <>
-                      <button onClick={() => startEdit(item)} className="text-indigo-600 hover:underline text-xs">{t('inventory.edit')}</button>
-                      <button onClick={() => deleteItem(item.id)} className="text-red-500 hover:underline text-xs">{t('inventory.delete')}</button>
+                      <td className="p-3 text-right">{s.quantity}{s.reserved_quantity > 0 && <div className="text-xs text-sky-400">{s.reserved_quantity} apartadas</div>}</td>
+                      <td className={`p-3 text-right font-semibold ${below ? 'text-amber-400' : ''}`} title={below ? 'Debajo del mercado' : undefined}>{formatMXN(s.shelf_price_cents)}</td>
                     </>
                   )}
-                </td>
-              </tr>
-            ))}
+                  <td className="p-3 text-right text-gray-500">{formatMXN(s.market_mxn_cents)}</td>
+                  <td className="p-3 text-right text-gray-500">{formatMXN(s.cost_cents)}</td>
+                  <td className="p-3 text-right whitespace-nowrap">
+                    {editing === s.id ? (
+                      <><button onClick={() => save(s)} className="text-green-400 hover:underline text-xs mr-2">Guardar</button>
+                        <button onClick={() => setEditing(null)} className="text-gray-400 hover:underline text-xs">Cancelar</button></>
+                    ) : (
+                      <><button onClick={() => { setEditing(s.id); setDraft({ quantity: String(s.quantity), price: s.shelf_price_cents !== null ? String(s.shelf_price_cents / 100) : '' }) }}
+                                className="text-indigo-400 hover:underline text-xs mr-2">Editar</button>
+                        {s.quantity > 0 && <button onClick={() => remove([s.id])} className="text-red-400 hover:underline text-xs">Quitar</button>}</>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+            {rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-gray-500">Sin cartas. Agrega una o usa el escáner.</td></tr>}
           </tbody>
         </table>
       </div>
-
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-2 mt-4">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border rounded text-sm disabled:opacity-30">{t('inventory.prev')}</button>
-          <span className="px-3 py-1 text-sm text-gray-600">{page} / {totalPages} ({total} {t('inventory.items')})</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-3 py-1 border rounded text-sm disabled:opacity-30">{t('inventory.next')}</button>
+      {pages > 1 && (
+        <div className="flex justify-center items-center gap-3 mt-4 text-sm">
+          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1 border dark:border-gray-700 rounded disabled:opacity-30">Anterior</button>
+          <span>{page} / {pages}</span>
+          <button disabled={page >= pages} onClick={() => setPage(p => p + 1)} className="px-3 py-1 border dark:border-gray-700 rounded disabled:opacity-30">Siguiente</button>
         </div>
       )}
-
-      {showAdd && <AddCardModal onClose={() => setShowAdd(false)} onAdded={fetchItems} />}
+      {showAdd && <AddCardModal onClose={() => setShowAdd(false)} onAdded={load} />}
     </div>
   )
 }

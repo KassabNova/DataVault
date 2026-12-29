@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from 'react'
 
 export interface CartItem {
-  id: number  // inventory_item_id or product_id
+  id: number  // SKU id
   type: 'card' | 'product'
   name: string
   image_url: string | null

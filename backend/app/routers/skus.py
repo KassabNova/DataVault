@@ -1,11 +1,16 @@
 """SKU API (E1 task 4). Staff routes; protection comes with E0 task 7."""
+import csv
+import io
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
-from app.security.deps import require_owner
+from app.security.deps import Actor, actor, require_owner
+from app.services.audit import log_action
 from app.database import get_db
 from app.models.sku import Sku, SkuCategory, StockMovement, TaxCategory
 from app.routers.catalog import with_prices
@@ -57,18 +62,105 @@ class SkuCreate(BaseModel):
     notes: str | None = None
 
 
+SORTS = {"name": (Sku.name,), "recent": (Sku.id.desc(),), "quantity": (Sku.quantity.desc(), Sku.name),
+         "price_desc": (Sku.shelf_price_cents.desc().nullslast(), Sku.name),
+         "price_asc": (Sku.shelf_price_cents.asc().nullslast(), Sku.name)}
+
+
 @router.get("/skus")
 async def list_skus(category: str | None = None, game: str | None = None, q: str | None = None,
                     low_stock: bool = False, online: bool | None = None, active: bool | None = True,
-                    in_stock: bool = False, quick: bool = False, page: int = Query(1, ge=1),
+                    in_stock: bool = False, quick: bool = False, condition: str | None = None, sort: str = "name",
+                    market: bool = False, page: int = Query(1, ge=1),
                     per_page: int = Query(50, ge=1, le=200), db: AsyncSession = Depends(get_db)):
+    """`market=true` adds set, number, rarity and market price (singles page)."""
     query = svc.list_query(category, game, q, low_stock, online, active, in_stock)
     if quick:  # POS quick-button grid
         query = query.where(Sku.quick_button.is_(True))
+    if condition:
+        query = query.where(Sku.condition == condition)
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    order = (Sku.quick_sort.is_(None), Sku.quick_sort, Sku.name) if quick else (Sku.name,)
+    order = (Sku.quick_sort.is_(None), Sku.quick_sort, Sku.name) if quick else SORTS.get(sort, SORTS["name"])
     rows = (await db.execute(query.order_by(*order).offset((page - 1) * per_page).limit(per_page))).scalars().all()
-    return {"total": total, "items": await svc.describe(db, rows)}
+    items = await svc.describe(db, rows)
+    if market:
+        extra = await svc.singles_extra(db, rows)
+        for item in items:
+            item.update(extra.get(item["id"], {}))
+    return {"total": total, "items": items}
+
+
+class SingleReceive(BaseModel):
+    card_id: str
+    quantity: int = Field(1, ge=1)
+    condition: str = Field("NM", pattern="^(NM|LP|MP|HP|DMG)$")
+    language: str = "en"
+    finish: str = Field("normal", pattern="^(normal|foil|etched)$")
+    unit_cost_cents: int | None = Field(None, ge=0)
+    shelf_price_cents: int | None = Field(None, ge=0)
+
+
+@router.post("/skus/receive-single")
+async def receive_single(body: SingleReceive, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """Add copies of a card: finds or creates the SKU for (card, condition,
+    language, finish). With no shelf price, a new SKU gets the suggested one."""
+    if await db.get(Card, body.card_id) is None:
+        raise HTTPException(404, "card not found")
+    try:
+        sku = await svc.add_single_stock(db, body.card_id, body.quantity, condition=body.condition,
+                                         language=body.language, finish=body.finish,
+                                         unit_cost_cents=body.unit_cost_cents,
+                                         shelf_price_cents=body.shelf_price_cents, ref_type="singles_page")
+        if sku.shelf_price_cents is None:
+            sug = await svc.price_suggestion(db, sku)
+            if sug["available"]:
+                sku.shelf_price_cents = sug["shelf_price_cents"]
+    except (svc.SkuError, inventory.InventoryError) as exc:
+        await db.rollback()
+        _error(exc)
+    await log_action(db, "sku", sku.id, "receive", {"quantity": body.quantity}, actor=who)
+    await db.commit()
+    return (await svc.describe(db, [sku]))[0]
+
+
+class Reprice(BaseModel):
+    sku_ids: list[int] | None = None  # default: every stocked single
+
+
+@router.post("/skus/reprice")
+async def reprice(body: Reprice, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """Set shelf prices to the suggested price (E1 R4.3). Prices never change by themselves."""
+    query = select(Sku).where(Sku.id.in_(body.sku_ids)) if body.sku_ids else \
+        select(Sku).where(Sku.category_id == "single", Sku.quantity > 0)
+    skus = (await db.execute(query)).scalars().all()
+    updated = 0
+    for s in skus:
+        sug = await svc.price_suggestion(db, s)
+        if sug["available"] and sug["shelf_price_cents"] != s.shelf_price_cents:
+            s.shelf_price_cents = sug["shelf_price_cents"]
+            updated += 1
+    await log_action(db, "sku", 0, "reprice", {"updated": updated, "checked": len(skus)}, actor=who)
+    await db.commit()
+    return {"updated": updated, "checked": len(skus)}
+
+
+@router.get("/skus/export.csv")
+async def export_csv(category: str | None = None, db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(svc.list_query(category=category, in_stock=True).order_by(Sku.category_id, Sku.name))).scalars().all()
+    items = await svc.describe(db, rows)
+    extra = await svc.singles_extra(db, rows)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["codigo", "categoria", "nombre", "juego", "condicion", "idioma", "acabado", "existencia", "apartado",
+                "costo", "precio", "mercado"])
+    peso = lambda c: f"{c / 100:.2f}" if c is not None else ""  # noqa: E731
+    for it in items:
+        w.writerow([it["code"], it["category_id"], it["name"], it["game_id"] or "", it["condition"] or "",
+                    it["language"] or "", it["finish"] or "", it["quantity"], it["reserved_quantity"],
+                    peso(it["cost_cents"]), peso(it["shelf_price_cents"]),
+                    peso(extra.get(it["id"], {}).get("market_mxn_cents"))])
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="inventario.csv"'})
 
 
 @router.post("/skus", status_code=201)

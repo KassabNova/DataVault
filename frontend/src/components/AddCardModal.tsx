@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
 import { useToast } from '../components/Toast'
 import { useGames } from '../services/games'
+import { formatMXN, parseMXN } from '../services/money'
+import { errorText } from '../pages/pos/util'
 
 interface CardResult {
   id: string; name: string; game_id: string; set_id: string
@@ -45,13 +47,14 @@ export function AddCardModal({ onClose, onAdded }: Props) {
     if (!selected) return
     setSubmitting(true)
     try {
-      await api.post('/inventory', {
+      const { data } = await api.post('/skus/receive-single', {
         card_id: selected.id, quantity: form.quantity, condition: form.condition,
-        is_foil: form.is_foil, language: form.language,
-        purchase_price: form.purchase_price ? +form.purchase_price : null,
+        finish: form.is_foil ? 'foil' : 'normal', language: form.language,
+        unit_cost_cents: form.purchase_price !== '' ? parseMXN(String(form.purchase_price)) : null,
       })
-      onAdded(); onClose(); toast(`✓ ${selected.name} added`)
-    } catch (e: any) { alert(e.response?.data?.detail || t('add_modal.error')) }
+      onAdded(); onClose()
+      toast(`${selected.name}: ${data.quantity} en existencia${data.shelf_price_cents ? ` · ${formatMXN(data.shelf_price_cents)}` : ' · sin precio, ponlo en Inventario'}`)
+    } catch (e) { toast(errorText(e) || t('add_modal.error'), 'error') }
     setSubmitting(false)
   }
 

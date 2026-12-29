@@ -58,7 +58,6 @@ class Sku(Base):
     quick_button: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     quick_sort: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(String)
-    legacy_ref: Mapped[str | None] = mapped_column(String)  # e.g. inventory_item:5, product:1
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 

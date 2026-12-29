@@ -161,7 +161,8 @@ tcg-store/
 | `POST /api/v1/sync/cards?game_id=` | Trigger card sync |
 | `GET /api/v1/cards/search?q=` | Search cards (FTS5) |
 | `POST /api/v1/cards/import` | CSV import |
-| `GET/POST/PATCH/DELETE /api/v1/inventory` | Inventory CRUD |
+| `GET/POST/PATCH /api/v1/skus` | Products and singles (stock, prices, receive, adjust) |
+| `GET /api/v1/admin/reports/sales` (+ `.csv`) | Sales report (owner) |
 | `GET /api/v1/prices/{card_id}` | Card prices (market + store) |
 | `POST /api/v1/prices/sync` | Trigger price sync |
 | `GET/POST/DELETE /api/v1/pricing/rules` | Store pricing rules |

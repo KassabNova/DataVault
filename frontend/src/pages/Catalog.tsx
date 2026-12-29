@@ -11,11 +11,13 @@ interface CardItem {
   id: string; name: string; game_id: string; set_id: string
   rarity: string | null; collector_number: string; image_url: string | null; card_type: string | null
   prices: EffectivePrice[]
+  in_store?: InStore[]
 }
+interface InStore { sku_id: number; code: string; condition: string | null; finish: string | null; language: string | null; shelf_price_cents: number; sellable: number }
 interface SetItem { id: string; name: string; abbreviation: string | null; published_on: string | null; cards: number; sealed: number }
 interface SealedItem {
   id: string; tcgplayer_id: number; name: string; set_id: string | null; product_type: string
-  upc: string | null; image_url: string | null; price: EffectivePrice | null
+  upc: string | null; image_url: string | null; price: EffectivePrice | null; in_store?: InStore[]
 }
 interface PriceRow {
   finish: string; label: string | null; source: string; stale: boolean; data_date: string | null
@@ -45,6 +47,18 @@ function PriceLine({ p, big = false }: { p: EffectivePrice; big?: boolean }) {
   )
 }
 
+/** Our tax-included shelf price when we have it in stock (E1 R4.2). */
+function InStoreLine({ stock }: { stock?: InStore[] }) {
+  if (!stock?.length) return null
+  const units = stock.reduce((n, s) => n + s.sellable, 0)
+  return (
+    <div className="flex items-baseline justify-between gap-1 text-green-600 dark:text-green-400">
+      <span className="text-[11px]">En tienda · {units}</span>
+      <span className="text-sm font-bold tabular-nums">{formatMXN(stock[0].shelf_price_cents)}</span>
+    </div>
+  )
+}
+
 function CardTile({ card, onOpen }: { card: CardItem; onOpen: () => void }) {
   const prices = card.prices ?? []
   const main = prices.find(p => p.finish === 'normal') ?? prices[0]
@@ -59,6 +73,7 @@ function CardTile({ card, onOpen }: { card: CardItem; onOpen: () => void }) {
           {prices.length === 0 && <div className="text-xs text-gray-400 py-1">Sin precio</div>}
           {prices.map(p => <PriceLine key={p.finish} p={p} big={p === main} />)}
           {main?.change_pct ? <div className="text-right text-[10px]"><PriceChange pct={main.change_pct} /></div> : null}
+          <InStoreLine stock={card.in_store} />
         </div>
       </div>
     </button>
@@ -152,6 +167,21 @@ function CardDetail({ card, onClose }: { card: CardItem; onClose: () => void }) 
             )}
             {rate && <p className="text-[10px] text-gray-400 mb-3">Tipo de cambio: ${rate} MXN/USD · datos del {rows?.[0]?.data_date ?? '—'}</p>}
 
+            <h3 className="text-xs font-semibold text-gray-500 uppercase mb-1">En tienda (IVA incluido)</h3>
+            {card.in_store?.length ? (
+              <table className="w-full text-sm mb-3">
+                <tbody>
+                  {card.in_store.map(s => (
+                    <tr key={s.sku_id} className="border-t dark:border-gray-700">
+                      <td className="py-1">{s.condition}{s.finish && s.finish !== 'normal' && ` · ${s.finish}`} · {s.language?.toUpperCase()} <span className="text-xs text-gray-400">{s.code}</span></td>
+                      <td className="text-right text-gray-500">{s.sellable} disp.</td>
+                      <td className="text-right font-semibold">{formatMXN(s.shelf_price_cents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p className="text-xs text-gray-400 mb-3">Sin existencia.</p>}
+
             {store?.market_price && (
               <div className="bg-gray-50 dark:bg-gray-700 rounded p-3 space-y-1 text-sm">
                 <div className="flex justify-between"><span>{t('catalog.sell')}</span><span className="font-medium text-green-600">${store.sell_price} MXN</span></div>
@@ -222,6 +252,7 @@ function SealedGrid({ game, sets }: { game: string; sets: SetItem[] }) {
                 <Price cents={p.price?.mxn_cents} className="text-lg font-bold tabular-nums" />
                 <span className="text-[10px]"><PriceChange pct={p.price?.change_pct} /></span>
               </div>
+              <InStoreLine stock={p.in_store} />
             </div>
           </div>
         ))}

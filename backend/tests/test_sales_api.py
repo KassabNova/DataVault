@@ -105,28 +105,38 @@ async def test_custom_line_validation_and_unpriced_sku(client):
                                                      "payments": [pay(100)]})).status_code == 422
 
 
-async def test_inventory_page_routes_on_skus(riftbound, snapshot, tmp_path, client):  # noqa: F811
+async def test_singles_page_routes_on_skus(riftbound, snapshot, tmp_path, client):  # noqa: F811
     await run_sync(snapshot, tmp_path)
-    r = await client.post("/api/v1/inventory", json={"card_id": "riftbound:ogn:001/298", "quantity": 2,
-                                                     "is_foil": True, "listed_price": 45.5, "purchase_price": 20})
-    item = r.json()
-    assert r.status_code == 201 and item["is_foil"] and item["listed_price"] == 45.5 and item["market_price"]
-    again = (await client.post("/api/v1/inventory", json={"card_id": "riftbound:ogn:001/298", "quantity": 1, "is_foil": True})).json()
+    body = {"card_id": "riftbound:ogn:001/298", "quantity": 2, "finish": "foil", "shelf_price_cents": 4550, "unit_cost_cents": 2000}
+    item = (await client.post("/api/v1/skus/receive-single", json=body)).json()
+    assert item["finish"] == "foil" and item["shelf_price_cents"] == 4550 and item["quantity"] == 2
+    again = (await client.post("/api/v1/skus/receive-single", json={"card_id": body["card_id"], "finish": "foil"})).json()
     assert again["id"] == item["id"] and again["quantity"] == 3
-    page = (await client.get("/api/v1/inventory", params={"q": "Blazing"})).json()
-    assert page["total"] == 1 and page["items"][0]["card_name"] == "Blazing Scorcher"
-    assert (await client.patch(f"/api/v1/inventory/{item['id']}", json={"quantity": 5, "listed_price": 50})).json()["quantity"] == 5
-    assert (await client.delete(f"/api/v1/inventory/{item['id']}")).status_code == 204
-    assert (await client.get("/api/v1/inventory")).json()["total"] == 0
-    val = (await client.get("/api/v1/inventory/valuation")).json()
-    assert val["totals"]["units"] == 0
-    assert (await client.get("/api/v1/inventory/export/csv")).status_code == 200
+    fresh = (await client.post("/api/v1/skus/receive-single", json={"card_id": body["card_id"], "condition": "LP"})).json()
+    assert fresh["id"] != item["id"] and fresh["shelf_price_cents"]  # new SKU gets the suggested price
+    page = (await client.get("/api/v1/skus", params={"category": "single", "q": "Blazing", "market": True, "sort": "price_desc"})).json()
+    assert page["total"] == 2 and page["items"][0]["set_id"] and page["items"][0]["market_mxn_cents"]
+    assert (await client.get("/api/v1/skus", params={"category": "single", "condition": "LP"})).json()["total"] == 1
+    r = (await client.post("/api/v1/skus/reprice", json={"sku_ids": [item["id"]]})).json()
+    assert r == {"updated": 1, "checked": 1}
+    csv = await client.get("/api/v1/skus/export.csv", params={"category": "single"})
+    assert csv.status_code == 200 and "Blazing Scorcher" in csv.text
+
+
+async def test_card_search_and_lookup_show_shelf_prices(riftbound, snapshot, tmp_path, client):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+    await client.post("/api/v1/skus/receive-single", json={"card_id": "riftbound:ogn:001/298", "quantity": 2, "shelf_price_cents": 3000})
+    hits = (await client.get("/api/v1/public/catalog/search", params={"q": "Blazing Scorcher"})).json()
+    hit = next(h for h in hits if h["id"] == "riftbound:ogn:001/298")
+    assert hit["in_store"][0]["shelf_price_cents"] == 3000 and hit["in_store"][0]["sellable"] == 2
+    look = (await client.get("/api/v1/public/catalog/prices/lookup", params={"card_id": "riftbound:ogn:001/298"})).json()
+    assert look["in_store"][0]["condition"] == "NM"
 
 
 async def test_barcode_lookup_for_pos(client):
     s = await sku(client, category_id="snack", name="Takis", shelf_price_cents=1800, barcodes=["757528"])
-    assert (await client.get("/api/v1/products/lookup", params={"barcode": "757528"})).json()["id"] == s["id"]
-    assert (await client.get("/api/v1/products/lookup", params={"barcode": "nope"})).status_code == 404
+    assert (await client.get("/api/v1/skus/lookup", params={"code": "757528"})).json()["id"] == s["id"]
+    assert (await client.get("/api/v1/skus/lookup", params={"code": "nope"})).status_code == 404
 
 
 async def test_trade_in_puts_cards_into_stock(riftbound, snapshot, tmp_path, client):  # noqa: F811
@@ -134,8 +144,8 @@ async def test_trade_in_puts_cards_into_stock(riftbound, snapshot, tmp_path, cli
     r = await client.post("/api/v1/trade-ins", json={"items": [{"card_id": "riftbound:ogn:001/298", "quantity": 4,
                                                                 "condition": "LP", "offered_price_cents": 1500}]})
     assert r.status_code == 201 and r.json()["total_payout_cents"] == 6000
-    item = (await client.get("/api/v1/inventory")).json()["items"][0]
-    assert (item["condition"], item["quantity"], item["purchase_price"]) == ("LP", 4, 15.0)
+    item = (await client.get("/api/v1/skus", params={"category": "single"})).json()["items"][0]
+    assert (item["condition"], item["quantity"], item["cost_cents"]) == ("LP", 4, 1500)
 
 
 async def test_shop_lists_online_skus(client, db):

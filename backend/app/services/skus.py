@@ -13,6 +13,7 @@ from app.models.catalog import CatalogProduct, CurrentPrice
 from app.models.game import Game
 from app.models.sku import Sku, SkuBarcode, SkuCategory, TaxCategory
 from app.pos.tax import shelf_from_net, split_tax, suggested_price
+from app.money import apply_rate
 from app.pricing.effective import pick
 from app.services import inventory
 from app.services.pricing import get_applicable_rule
@@ -286,3 +287,47 @@ async def add_single_stock(db: AsyncSession, card_id: str, quantity: int, *, con
                               ref_type=ref_type, ref_id=ref_id)
     await db.refresh(sku)
     return sku
+
+
+async def in_store(db: AsyncSession, *, card_ids: list[str] | None = None,
+                   product_ids: list[int] | None = None) -> dict:
+    """What the store has on the shelf for these cards or catalog products
+    (E1 R4.2): card/product id -> stocked active SKUs with their tax-included
+    shelf price and sellable units, cheapest first."""
+    if not card_ids and not product_ids:
+        return {}
+    col = Sku.card_id if card_ids else Sku.catalog_product_id
+    rows = (await db.execute(select(Sku).where(col.in_(card_ids or product_ids), Sku.active.is_(True),
+                                               Sku.quantity > Sku.reserved_quantity,
+                                               Sku.shelf_price_cents.is_not(None))
+                             .order_by(Sku.shelf_price_cents))).scalars().all()
+    out: dict = {}
+    for s in rows:
+        out.setdefault(s.card_id if card_ids else s.catalog_product_id, []).append({
+            "sku_id": s.id, "code": s.code, "condition": s.condition, "finish": s.finish, "language": s.language,
+            "shelf_price_cents": s.shelf_price_cents, "sellable": s.quantity - s.reserved_quantity})
+    return out
+
+
+async def singles_extra(db: AsyncSession, skus: list[Sku]) -> dict[int, dict]:
+    """For the singles page: card set/number/rarity and today's market price in
+    MXN cents for the SKU's finish (no pricing rule, no tax)."""
+    card_ids = [s.card_id for s in skus if s.card_id]
+    if not card_ids:
+        return {}
+    cards = {c.id: c for c in (await db.execute(select(Card).where(Card.id.in_(card_ids)))).scalars()}
+    scryfall = {g for (g,) in (await db.execute(select(Game.id).where(Game.price_source == "scryfall"))).all()}
+    rate = await get_setting(db, "usd_to_mxn")
+    by_card: dict[str, list] = {}
+    for r in (await db.execute(select(CurrentPrice).where(CurrentPrice.subject_type == "card",
+                                                          CurrentPrice.subject_id.in_(card_ids)))).scalars():
+        by_card.setdefault(r.subject_id, []).append(r)
+    out = {}
+    for s in skus:
+        c = cards.get(s.card_id)
+        if c is None:
+            continue
+        eff = next((p for p in pick(by_card.get(c.id, []), c.game_id in scryfall) if p.finish == s.finish), None)
+        out[s.id] = {"set_id": c.set_id, "collector_number": c.collector_number, "rarity": c.rarity,
+                     "market_mxn_cents": apply_rate(eff.usd_cents, rate) if eff else None}
+    return out
