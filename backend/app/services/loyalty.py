@@ -117,6 +117,7 @@ async def settle_sale(db: AsyncSession, sale: Sale, c: Customer | None, lines: l
     sale.points_earned_cents, sale.points_redeemed_cents = e.total, redeemed
     if not (credit_paid or redeemed or e.total):  # still activity for re-engagement
         c.last_activity_at = datetime.utcnow()
+        await maybe_birthday(db, c)
 
 
 async def void_sale(db: AsyncSession, sale: Sale, staff_id: int | None) -> None:
@@ -148,3 +149,34 @@ async def settle_return(db: AsyncSession, sale: Sale, ret_id: int, refund_method
     if refund_method == "store_credit" and refund_cents:
         await ledger.post(db, sale.customer_id, "credit", refund_cents, "refund", **ref)
     return {"points_taken_cents": took, "points_back_cents": back}
+
+
+# ---- other awards (R5.6, R5.7, R4.3) -----------------------------------------
+
+async def maybe_birthday(db: AsyncSession, c: Customer) -> None:
+    """Birthday points once a year, at the first activity in the birthday month."""
+    from app.store_time import today
+    d = today()
+    if c.birthday_month != d.month or c.last_birthday_award_year == d.year or c.anonymized_at is not None:
+        return
+    amount = int(await get_setting(db, "points_birthday")) * 100
+    c.last_birthday_award_year = d.year
+    if amount > 0:
+        await ledger.post(db, c.id, "points", amount, "birthday", ref_type="birthday", ref_id=d.year,
+                          note=f"Cumpleaños {d.year}")
+
+
+async def tournament_attendance(db: AsyncSession, c: Customer, tournament_id: int, staff_id: int | None) -> int:
+    """Flat points for attending (E3 calls this). Once per tournament per customer."""
+    from sqlalchemy import select
+    from app.models.customer import LedgerEntry
+    done = (await db.execute(select(LedgerEntry.id).where(
+        LedgerEntry.customer_id == c.id, LedgerEntry.reason == "tournament_attendance",
+        LedgerEntry.ref_type == "tournament", LedgerEntry.ref_id == tournament_id))).first()
+    if done:
+        return 0
+    amount = int(await get_setting(db, "points_tournament_attendance")) * 100
+    if amount:
+        await ledger.post(db, c.id, "points", amount, "tournament_attendance", ref_type="tournament",
+                          ref_id=tournament_id, staff_id=staff_id)
+    return amount

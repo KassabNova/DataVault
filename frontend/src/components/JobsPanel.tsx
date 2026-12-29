@@ -18,6 +18,7 @@ const LABELS: Record<string, string> = {
   tcgcsv_sync: 'TCGCSV: precios, sellado y catálogo de Riftbound',
   price_sync: 'Precios Scryfall / TCGTracking (legacy)',
   nightly_backup: 'Respaldo nocturno (base de datos y archivos)',
+  reengagement_emails: 'Correos a clientes que no vienen',
 }
 const STATUS: Record<string, string> = {
   running: '⏳ en curso', succeeded: '✅ correcto', partial: '⚠️ con errores', failed: '❌ falló',

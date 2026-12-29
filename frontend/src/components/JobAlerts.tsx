@@ -14,6 +14,7 @@ const JOB_NAMES: Record<string, string> = {
   tcgcsv_sync: 'Sincronización de precios TCGCSV',
   price_sync: 'Sincronización de precios (Scryfall/TCGTracking)',
   nightly_backup: 'Respaldo nocturno',
+  reengagement_emails: 'Correos a clientes que no vienen',
 }
 
 function when(iso: string) {

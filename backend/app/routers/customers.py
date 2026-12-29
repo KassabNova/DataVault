@@ -211,3 +211,58 @@ async def loyalty_rules(db: AsyncSession = Depends(get_db)):
     from app.services import loyalty
     cats = (await db.execute(select(SkuCategory.id))).scalars().all()
     return {**await loyalty.rules(db), "rates_bp": {c: await loyalty.rate_bp(db, c) for c in cats}}
+
+
+class AttendanceIn(BaseModel):
+    customer_id: int
+    tournament_id: int
+
+
+@loyalty_router.post("/tournament-attendance")
+async def tournament_attendance(body: AttendanceIn, db: AsyncSession = Depends(get_db), staff: StaffUser = Depends(require_staff)):
+    """R5.6, for E3: flat points for attending; repeating the call awards nothing."""
+    from app.services import loyalty
+    c = await _get(db, body.customer_id)
+    awarded = await loyalty.tournament_attendance(db, c, body.tournament_id, staff.id)
+    await db.commit()
+    return {"awarded_cents": awarded, "customer": svc.to_dict(c)}
+
+
+class PrizeIn(BaseModel):
+    customer_id: int
+    tournament_id: int
+    amount_cents: int = Field(..., gt=0)
+    note: str | None = None
+
+
+@loyalty_router.post("/tournament-prize")
+async def tournament_prize(body: PrizeIn, db: AsyncSession = Depends(get_db), staff: StaffUser = Depends(require_staff),
+                           who: Actor = Depends(actor)):
+    """R4.3, for E3: store credit as a tournament prize."""
+    c = await _get(db, body.customer_id)
+    await ledger.post(db, c.id, "credit", body.amount_cents, "tournament_prize", ref_type="tournament",
+                      ref_id=body.tournament_id, staff_id=staff.id, note=body.note)
+    await log_action(db, "customer", c.id, "tournament_prize", body.model_dump(), actor=who)
+    await db.commit()
+    return {"customer": svc.to_dict(c)}
+
+
+public_router = APIRouter(prefix="/api/v1/public", tags=["customers"])
+
+
+class UnsubIn(BaseModel):
+    t: str
+
+
+@public_router.post("/unsubscribe")
+async def unsubscribe(body: UnsubIn, db: AsyncSession = Depends(get_db)):
+    """R9.2: the link in marketing emails turns off marketing_opt_in, no login."""
+    from app.loyalty.reengagement import check_unsubscribe
+    cid = check_unsubscribe(body.t)
+    c = await db.get(Customer, cid) if cid else None
+    if c is None:
+        raise HTTPException(400, "el enlace no es válido")
+    c.marketing_opt_in = False
+    await log_action(db, "customer", c.id, "unsubscribe", user="link")
+    await db.commit()
+    return {"ok": True, "name": c.name.split(" ")[0]}

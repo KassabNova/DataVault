@@ -19,7 +19,7 @@ interface Status {
   failed_items: number; tcgcsv: { game_id: string; name: string; data_date: string | null; status: string | null }[]
 }
 
-const JOB: Record<string, string> = { nightly_backup: 'Respaldo nocturno', tcgcsv_sync: 'Precios TCGCSV', price_sync: 'Precios Scryfall / TCGTracking' }
+const JOB: Record<string, string> = { reengagement_emails: 'Correos de regreso', nightly_backup: 'Respaldo nocturno', tcgcsv_sync: 'Precios TCGCSV', price_sync: 'Precios Scryfall / TCGTracking' }
 const RUN: Record<string, string> = { succeeded: 'bien', partial: 'con errores', failed: 'falló', interrupted: 'interrumpido', skipped: 'sin cambios', running: 'corriendo' }
 const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 const fmtBytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(0)} MB` : `${Math.round(n / 1e3)} KB`)

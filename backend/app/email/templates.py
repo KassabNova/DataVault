@@ -102,6 +102,21 @@ TEMPLATES = {
         ["Hi " + escape(name) + ",", f"Give this code to the staff at the counter to redeem your points: <b>{escape(code)}</b>",
          "It expires in 10 minutes. If you're not at the store, ignore this email."],
         None, "You get this email because someone asked to redeem points on your Sector Seven account."),
+    ("reengagement", "es"): lambda name, url, days=60, credit_cents=0, points=0, unsubscribe="", staff=False: (
+        f"Te extrañamos en {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Hace {days} días que no te vemos por la tienda. Hay torneos cada semana y producto nuevo.",
+         (f"Tienes <b>${credit_cents / 100:,.2f}</b> de crédito de tienda y <b>{points}</b> puntos para usar en caja. No vencen."
+          if credit_cents > 0 or points > 0 else "Cada compra te da puntos para canjear en caja."),
+         f'<span style="font-size:12px">¿No quieres más correos como este? Date de baja: <a href="{escape(unsubscribe)}">{escape(unsubscribe)}</a></span>'],
+        ("Ver la tienda", url), "Recibes este correo porque aceptaste noticias de Sector Seven."),
+    ("reengagement", "en"): lambda name, url, days=60, credit_cents=0, points=0, unsubscribe="", staff=False: (
+        f"We miss you at {_BRAND}",
+        ["Hi " + escape(name) + ",", f"We haven't seen you at the store in {days} days. There are tournaments every week and new product.",
+         (f"You have <b>${credit_cents / 100:,.2f}</b> of store credit and <b>{points}</b> points to use at the counter. They don't expire."
+          if credit_cents > 0 or points > 0 else "Every purchase earns points you can redeem at the counter."),
+         f'<span style="font-size:12px">Don\'t want these emails? Unsubscribe: <a href="{escape(unsubscribe)}">{escape(unsubscribe)}</a></span>'],
+        ("Visit the shop", url), "You get this email because you agreed to news from Sector Seven."),
 }
 
 

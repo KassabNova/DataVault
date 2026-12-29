@@ -109,6 +109,11 @@ for _key, _default, _max, _label, _desc in (
         ("credit_adjust_owner_above_cents", 50000, 10000000, "Ajustes de crédito arriba de (centavos) solo el dueño", "")):
     register(SettingDef(key=_key, kind="int", default=_default, min=0, max=_max, label=_label, description=_desc,
                         group="loyalty"))
+register(SettingDef(key="reengagement_steps_days", kind="str", default="60,120,180", group="loyalty",
+                    label="Correos para clientes que no vienen (días sin visita)",
+                    description="Uno por cada número, solo a quien aceptó correos. Vacío = apagado."))
+register(SettingDef(key="reengagement_require_balance", kind="bool", default=False, group="loyalty",
+                    label="Mandar esos correos solo si tienen crédito o puntos"))
 register(SettingDef(key="return_window_days", kind="int", default=30, min=0, max=365,
                     label="Días para aceptar devoluciones (después solo el dueño)", group="receipt"))
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),

@@ -28,21 +28,24 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R4.1_
   - Notes (2026-12-29): done on the E6 Compras page: customer picker, "Crédito tienda" payout posts a `trade_in` credit entry at the credit offer (130 %); unit costs use the cash equivalent; receipt says TOTAL EN CRÉDITO.
 
-- [ ] 6. Other awards
+- [x] 6. Other awards
   - Tournament attendance API (for E3), tournament prize credit API, birthday award on first activity in the month.
   - _R4.3, R5.6, R5.7_
+  - Notes (2026-12-29): `loyalty.maybe_birthday` runs on any activity entry (and point-less sales) in the birthday month, once per year (`customer.last_birthday_award_year`). `POST /api/v1/loyalty/tournament-attendance` (once per tournament per customer) and `/tournament-prize` (credit) for E3.
 
 - [ ] 7. Customer pages (staff list and detail done 2026-12-29: `pages/customers/`; shop Mi cuenta, QR and privacy/terms acceptance still open)
   - Staff Customers list and detail; shop "Mi cuenta" with balances, history and QR; privacy notice and terms on registration and set-password with acceptance.
   - _R8, R11.1_
 
-- [ ] 8. Re-engagement emails
+- [x] 8. Re-engagement emails
   - Daily job, step selection, unique sends, templates (ES/EN), unsubscribe link and page.
   - _R9_
+  - Notes (2026-12-29): `app/loyalty/reengagement.py`, job `reengagement_emails` daily 16:00 UTC (10:00 CDMX). Sends only the latest step due (no backlog), unique per (customer, step, activity_since); activity resets. Settings `reengagement_steps_days` ("60,120,180", empty = off), `reengagement_require_balance`. ES/EN template with balances and an HMAC unsubscribe link → `/baja` page → `POST /api/v1/public/unsubscribe`.
 
-- [ ] 9. Settings and reports
+- [x] 9. Settings and reports
   - Lealtad settings section with audit; liability totals and monthly rollforward with CSV.
   - _R10, R11.3_
+  - Notes (2026-12-29): Lealtad settings already audited by the settings API. `GET /api/v1/admin/reports/liability`, `/liability/rollforward?month=AAAA-MM` (+ `.csv`): opening, issued and used by reason, adjustments, closing, store-local months. Panel at the bottom of Reportes.
 
 ## Order
 

@@ -68,6 +68,9 @@ async def post(db: AsyncSession, customer_id: int, account: str, delta_cents: in
     customer = await db.get(Customer, customer_id)
     if customer is not None:
         await db.refresh(customer)
+        if reason not in NOT_ACTIVITY and reason != "birthday" and customer.birthday_month:
+            from app.services.loyalty import maybe_birthday
+            await maybe_birthday(db, customer)
     return entry
 
 

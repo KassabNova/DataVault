@@ -5,6 +5,7 @@ import { api } from '../../services/api'
 import { formatMXN } from '../../services/money'
 import { useGames } from '../../services/games'
 import { errorText, methodLabel } from '../pos/util'
+import Liability from './Liability'
 
 interface Group { id: string | null; name?: string; units: number; total_cents: number; returned_cents: number; net_cents: number; cost_cents: number; margin_cents: number; margin_pct: number | null }
 interface Report {
@@ -132,6 +133,7 @@ export default function Reports() {
           )}
         </>
       )}
+      <Liability />
     </div>
   )
 }

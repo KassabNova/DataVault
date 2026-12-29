@@ -12,6 +12,7 @@ import Inventory from './pages/Inventory'
 import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
+import Unsubscribe from './pages/shop/Unsubscribe'
 import Customers from './pages/customers/Customers'
 import StockCounts from './pages/inventory/StockCounts'
 import ImportCsv from './pages/inventory/ImportCsv'
@@ -172,6 +173,7 @@ export default function App() {
         <Route element={<ShopLayout />}>
           <Route path="/entrar" element={<Login />} />
           <Route path="/contrasena/:token" element={<SetPassword />} />
+          <Route path="/baja" element={<Unsubscribe />} />
         </Route>
 
         {/* The public home page is the root for everyone (E8 R1). */}

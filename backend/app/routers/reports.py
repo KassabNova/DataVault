@@ -33,3 +33,32 @@ async def sales_csv(start: date | None = None, end: date | None = None, db: Asyn
     # BOM so Excel opens the accents correctly.
     return Response("\ufeff" + svc.report_csv(rep), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/liability")
+async def liability(db: AsyncSession = Depends(get_db)):
+    from app.services import liability as lia
+    return await lia.totals(db)
+
+
+def _month(month: str | None) -> str:
+    import re
+    m = month or today().strftime("%Y-%m")
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", m):
+        raise HTTPException(422, "mes inválido; usa AAAA-MM")
+    return m
+
+
+@router.get("/liability/rollforward")
+async def liability_rollforward(month: str | None = None, db: AsyncSession = Depends(get_db)):
+    from app.services import liability as lia
+    return await lia.rollforward(db, _month(month))
+
+
+@router.get("/liability/rollforward.csv")
+async def liability_rollforward_csv(month: str | None = None, db: AsyncSession = Depends(get_db)):
+    from app.routers.customers import REASON_LABEL
+    from app.services import liability as lia
+    rep = await lia.rollforward(db, _month(month))
+    return Response("\ufeff" + lia.rollforward_csv(rep, REASON_LABEL), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="pasivo-lealtad-{rep["month"]}.csv"'})
