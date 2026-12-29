@@ -111,6 +111,22 @@ async def request_reset(body: ResetBody, db: AsyncSession = Depends(get_db)):
     return {"message": "si el correo tiene una cuenta, te enviamos un enlace para cambiar la contraseña"}
 
 
+class VerifyEmailBody(BaseModel):
+    token: str
+
+
+@router.post("/verify-email")
+async def verify_email(body: VerifyEmailBody, db: AsyncSession = Depends(get_db)):
+    """Confirms a customer's email from the link in the welcome or verification email."""
+    try:
+        customer = await accounts.verify_email(db, body.token)
+    except InvalidLink as exc:
+        await db.rollback()
+        raise HTTPException(400, str(exc))
+    await db.commit()
+    return {"ok": True, "name": customer.name.split(" ")[0], "email": customer.email}
+
+
 @router.post("/set-password")
 async def set_password(body: SetPasswordBody, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     try:

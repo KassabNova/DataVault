@@ -123,8 +123,37 @@ class EventIn(BaseModel):
 
 @router.get("/events")
 async def staff_list(start: date | None = None, end: date | None = None, db: AsyncSession = Depends(get_db)):
+    """Every event in the window (all visibilities, cancelled included) with conflict flags."""
     start = start or today() - timedelta(days=7)
-    return await _list(db, start, end or start + timedelta(days=60), None, None, public=False)
+    end = end or start + timedelta(days=60)
+    if (end - start).days > 120:
+        raise HTTPException(422, "el rango máximo es de 120 días")
+    lo, _ = day_bounds_utc(start)
+    _, hi = day_bounds_utc(end)
+    rows = (await db.execute(select(Event).where(Event.starts_at < hi, Event.ends_at > lo).order_by(Event.starts_at))).scalars().all()
+    spaces = (await db.execute(select(EventSpace.id, EventSpace.name, EventSpace.parent_id))).all()
+    names, parents = {i: n for i, n, _ in spaces}, {i: p for i, _, p in spaces}
+    signed = await _signed(db, [e.id for e in rows])
+    tours = dict((await db.execute(select(Tournament.event_id, Tournament.id).where(
+        Tournament.event_id.in_([e.id for e in rows])))).all()) if rows else {}
+    from app.settings_registry import get_setting
+    hours = svc.parse_open_hours(await get_setting(db, "events_open_hours"))
+    flags = svc.conflicts(list(rows), parents, hours)
+    out = []
+    for e in rows:
+        d = svc.event_dict(e, names.get(e.space_id), signed.get(e.id))
+        d.update(conflicts=flags.get(e.id, []), edited_by_hand=e.edited_by_hand, tournament_id=tours.get(e.id))
+        out.append(d)
+    return out
+
+
+@router.get("/events/calendar-meta")
+async def calendar_meta(db: AsyncSession = Depends(get_db)):
+    """What the staff calendar needs besides events: opening hours (parsed) and spaces."""
+    from app.settings_registry import get_setting
+    raw = await get_setting(db, "events_open_hours")
+    return {"open_hours": svc.parse_open_hours(raw), "open_hours_raw": raw or "",
+            "spaces": await list_spaces(db)}
 
 
 @router.post("/events", status_code=201)
@@ -163,6 +192,54 @@ async def edit_event(eid: int, body: EventIn, db: AsyncSession = Depends(get_db)
     return svc.event_dict(e)
 
 
+class FollowingIn(EventIn):
+    """`EventIn` fields applied to this instance and every later one of its series."""
+
+
+@router.post("/events/{eid}/following")
+async def edit_this_and_following(eid: int, body: FollowingIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """'Este y los siguientes': the series is split at this event. The old series ends the day before;
+    a new series carries the changes from this date on, and later instances move to it."""
+    e = await db.get(Event, eid)
+    if e is None:
+        raise HTTPException(404, "evento no encontrado")
+    old = await db.get(EventSeries, e.series_id) if e.series_id else None
+    if old is None:
+        raise HTTPException(409, "este evento no es parte de una serie")
+    data = body.model_dump(exclude_unset=True)
+    data.pop("status", None)
+    new_start = (data.pop("starts_at", None) or e.starts_at).replace(tzinfo=None)
+    new_end = (data.pop("ends_at", None) or new_start + (e.ends_at - e.starts_at)).replace(tzinfo=None)
+    if new_end <= new_start:
+        raise HTTPException(422, "el evento termina antes de empezar")
+    delta = new_start - e.starts_at
+    local = svc._local(new_start)
+    this_day = svc._local(e.starts_at).date()
+
+    new = EventSeries(**{f: getattr(old, f) for f in svc.TEMPLATE}, rule=old.rule, interval=old.interval, nth=old.nth,
+                      generate_weeks=old.generate_weeks, ends_on=old.ends_on, active=True,
+                      weekday=local.weekday(), start_time=f"{local.hour:02d}:{local.minute:02d}",
+                      duration_minutes=int((new_end - new_start).total_seconds() // 60), starts_on=local.date())
+    for k, v in data.items():
+        if k in svc.TEMPLATE:
+            setattr(new, k, v)
+    db.add(new)
+    old.ends_on = this_day - timedelta(days=1)
+    await db.flush()
+    following = (await db.execute(select(Event).where(Event.series_id == old.id, Event.starts_at >= e.starts_at,
+                                                      Event.status != "cancelled"))).scalars().all()
+    for ev in following:   # keep the rows (and their sign-ups); generate() refreshes them from the new series
+        ev.series_id, ev.edited_by_hand = new.id, False
+        ev.starts_at, ev.ends_at = ev.starts_at + delta, ev.starts_at + delta + (new_end - new_start)
+    await db.flush()
+    await svc.generate(db, old)
+    n = await svc.generate(db, new)
+    await log_action(db, "event_series", new.id, "split", {"from_series": old.id, "from_event": e.id, **{
+        k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in data.items()}}, actor=who)
+    await db.commit()
+    return {"series_id": new.id, "moved_events": len(following), "created_events": n}
+
+
 class SeriesIn(BaseModel):
     title: str = Field(..., min_length=1)
     weekday: int = Field(..., ge=0, le=6)
@@ -186,6 +263,7 @@ class SeriesIn(BaseModel):
 async def list_series(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(EventSeries).order_by(EventSeries.weekday, EventSeries.start_time))).scalars().all()
     return [{"id": s.id, "active": s.active, "weekday": s.weekday, "start_time": s.start_time, "rule": s.rule,
+             "interval": s.interval, "nth": s.nth, "duration_minutes": s.duration_minutes,
              **{f: getattr(s, f) for f in svc.TEMPLATE}} for s in rows]
 
 

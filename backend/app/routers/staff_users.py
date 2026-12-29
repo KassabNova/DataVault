@@ -134,3 +134,17 @@ async def update_customer_account(customer_id: int, body: CustomerAccountUpdate,
         await log_action(db, "customer", c.id, "activate" if body.is_active else "deactivate", actor=who)
         await db.commit()
     return {"id": c.id, "is_active": c.is_active}
+
+
+@router.post("/api/v1/admin/customer-accounts/{customer_id}/send-verification")
+async def send_customer_verification(customer_id: int, db: AsyncSession = Depends(get_db),
+                                     owner: StaffUser = Depends(require_owner), who: Actor = Depends(actor)):
+    c = await db.get(Customer, customer_id)
+    if c is None or c.anonymized_at is not None or not c.is_active:
+        raise HTTPException(404, "no existe ese cliente o su cuenta está desactivada")
+    if c.email_verified_at is not None:
+        raise HTTPException(409, "ese correo ya está verificado")
+    await accounts.send_verification(db, c, by=owner)
+    await log_action(db, "customer", c.id, "send_verification", actor=who)
+    await db.commit()
+    return {"message": f"enviamos el enlace de verificación a {c.email}"}

@@ -143,6 +143,13 @@ for _key, _label, _default in (
 ):
     register(SettingDef(key=_key, kind="str", default=_default, label=_label, group="store"))
 register(SettingDef(
+    key="events_open_hours", kind="str", default="", group="store",
+    label="Horario para el calendario de eventos",
+    description="Siete rangos de lunes a domingo separados por comas, ej. 12:00-22:00,12:00-22:00,12:00-22:00,"
+                "12:00-22:00,12:00-23:00,11:00-23:00,11:00-20:00. Usa 'cerrado' para un día sin servicio. "
+                "Vacío: el calendario no revisa eventos fuera de horario.",
+))
+register(SettingDef(
     key="currency", kind="choice", default="MXN", choices=("MXN",),
     label="Store currency", group="general",
 ))

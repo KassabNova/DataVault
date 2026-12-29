@@ -52,6 +52,9 @@ function CustomerAccountsTab() {
     if (r.is_active && !confirm(`¿Desactivar la cuenta de ${r.name}? Se cerrará su sesión y no podrá entrar hasta que la reactives. Su saldo y puntos se conservan.`)) return
     try { await api.patch(`/admin/customer-accounts/${r.id}`, { is_active: !r.is_active }); load(q) } catch (err) { toast(errorText(err), 'error') }
   }
+  const sendVerification = async (r: CustomerAccountRow) => {
+    try { const { data } = await api.post(`/admin/customer-accounts/${r.id}/send-verification`); toast(data.message) } catch (err) { toast(errorText(err), 'error') }
+  }
   const input = 'bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 px-3 py-2 text-sm rounded'
   return (
     <>
@@ -78,6 +81,7 @@ function CustomerAccountsTab() {
                 <td className="p-3 text-xs text-gray-500 whitespace-nowrap">{r.last_login_at ? WHEN.format(new Date(`${r.last_login_at}Z`)) : '—'}</td>
                 <td className="p-3">{r.is_active ? <span className="text-xs text-green-600">Activa</span> : <span className="text-xs text-gray-500">Desactivada</span>}</td>
                 <td className="p-3 text-right whitespace-nowrap space-x-3">
+                  {r.is_active && !r.email_verified && <button onClick={() => sendVerification(r)} className="text-xs text-amber-500 hover:underline">Enviar verificación</button>}
                   <Link to={`/customers?id=${r.id}`} className="text-xs text-indigo-500 hover:underline">Ver ficha</Link>
                   <button onClick={() => toggle(r)} className="text-xs text-gray-500 hover:underline">{r.is_active ? 'Desactivar' : 'Reactivar'}</button>
                 </td>

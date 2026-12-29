@@ -52,16 +52,32 @@ TEMPLATES = {
         ["Hola " + escape(name) + ", tu cuenta ya está lista.",
          "Con ella puedes apartar cartas y producto en línea para recogerlos en tienda, seguir tus pedidos "
          "y, muy pronto, inscribirte a torneos y juntar puntos en cada compra.",
-         "Te esperamos en la tienda: pregunta por los torneos de la semana."],
-        ("Ir a la tienda", url),
+         "Te esperamos en la tienda: pregunta por los torneos de la semana.",
+         "Confirma tu correo con este botón (el enlace vence en 7 días)."],
+        ("Confirmar mi correo", url),
         "Recibes este correo porque creaste una cuenta en Sector Seven."),
     ("welcome", "en"): lambda name, url, staff=False: (
         f"Welcome to {_BRAND}!",
         ["Hi " + escape(name) + ", your account is ready.",
          "Reserve cards and products online and pick them up in store, follow your orders and, soon, "
-         "sign up for tournaments and earn points on every purchase."],
-        ("Go to the shop", url),
+         "sign up for tournaments and earn points on every purchase.",
+         "Please confirm your email with this button (the link expires in 7 days)."],
+        ("Confirm my email", url),
         "You get this email because you created a Sector Seven account."),
+    ("verify_email", "es"): lambda name, url, staff=False: (
+        f"Confirma tu correo · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         "Confirma que este correo es tuyo para que te lleguen tus pedidos, puntos y avisos de la tienda. "
+         "El enlace vence en 7 días y solo se puede usar una vez."],
+        ("Confirmar mi correo", url),
+        "Si no tienes cuenta en Sector Seven, ignora este correo."),
+    ("verify_email", "en"): lambda name, url, staff=False: (
+        f"Confirm your email · {_BRAND}",
+        ["Hi " + escape(name) + ",",
+         "Confirm this email is yours so your orders, points and store notices reach you. "
+         "The link expires in 7 days and works once."],
+        ("Confirm my email", url),
+        "If you don't have a Sector Seven account, ignore this email."),
     ("order_ready", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
         f"Tu pedido #{order_id} está listo · {_BRAND}",
         ["Hola " + escape(name) + ",",

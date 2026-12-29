@@ -54,6 +54,26 @@ def link_url(token: str) -> str:
     return f"{settings.public_base_url.rstrip('/')}/contrasena/{token}"
 
 
+def verify_url(token: str) -> str:
+    return f"{settings.public_base_url.rstrip('/')}/verificar/{token}"
+
+
+async def send_verification(db: AsyncSession, customer: Customer, by: StaffUser | None = None,
+                            template: str = "verify_email") -> None:
+    """Email a link that confirms the customer's address (7 days, single use; replaces earlier ones)."""
+    token = await links.create(db, customer_id=customer.id, purpose=links.VERIFY, created_by=by.id if by else None)
+    await email.send(db, customer.email, template, customer.locale, name=customer.name, url=verify_url(token))
+
+
+async def verify_email(db: AsyncSession, token: str) -> Customer:
+    row = await links.consume(db, token, verify=True)
+    customer = await db.get(Customer, row.customer_id) if row.customer_id else None
+    if customer is None or not customer.is_active or customer.anonymized_at is not None:
+        raise links.InvalidLink("esta cuenta está desactivada")
+    customer.email_verified_at = customer.email_verified_at or datetime.utcnow()
+    return customer
+
+
 async def _password(db, *, staff_id=None, customer_id=None) -> LoginMethod | None:
     col = LoginMethod.staff_user_id if staff_id else LoginMethod.customer_id
     return (await db.execute(select(LoginMethod).where(col == (staff_id or customer_id),
@@ -153,8 +173,7 @@ async def register_customer(db: AsyncSession, name: str, email_addr: str, passwo
     db.add(customer)
     await db.flush()
     await _set_password(db, password, customer_id=customer.id)
-    await email.send(db, addr, "welcome", customer.locale, name=customer.name,
-                     url=f"{settings.public_base_url.rstrip('/')}/")
+    await send_verification(db, customer, template="welcome")   # welcome email carries the confirm button
     return _session(customer)
 
 

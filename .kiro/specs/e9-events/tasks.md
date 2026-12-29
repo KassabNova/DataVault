@@ -7,7 +7,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - _R1, R2_
   - Notes (2026-12-29): migration a7c4e5f6b100 (one migration for both epics). New `event_space` (with `parent_id` for parts: Zona completa 24 = A 8 + B 16, seeded), `event_series` (two example series seeded, D12), `event`, `event_signup`, `external_event`, `private_event_request`; `tournament` rebuilt with `event_id` (required), `kind`, rounds config, `public_code`; `tournament_player` (status, payment, customer), `tournament_round`, `tournament_match`, `prize_rule`, `tournament_prize`; `sale_line.tournament_player_id`. The migration refuses to run if the old tournament tables have rows (they were emptied at the E1 switch-over). `routers/tournaments.py` rewired onto the new tables with the Swiss engine, same response shape, so the current staff page works; creating a tournament creates its event. Shop home lists upcoming public events (next 21 days) from `event`.
 
-- [ ] 2. Recurrence and series job
+- [x] 2. Recurrence and series job
   - `instances()` pure function with DST tests; `event_series_generate` daily job; "solo este" / "este y los siguientes".
   - _R2_
   - Notes (2026-12-29, partial): `services/events.py` `instances()` (weekly, every_n_weeks, monthly_nth_weekday; store-local wall time) and `generate()`, run on series create/edit and by the daily `event_series_generate` job (09:00 UTC). Editing an instance sets `edited_by_hand` and protects it. Still open: "este y los siguientes" edits.
@@ -22,9 +22,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - _R3_
   - Notes (2026-12-29): `pages/shop/Events.tsx`: `/eventos` list by day with date tiles, month grid, game/type filters, "Celebra aquí" with the bookable spaces, iCal link; `/eventos/:id` detail. Home section "Próximos eventos" with dates links to them; header and footer links.
 
-- [ ] 5. Admin calendar
+- [x] 5. Admin calendar
   - `/tienda/eventos` week/month grid, create by click, drag to move, side editor, series dialog, conflict flags.
   - _R4_
+  - Done: `pages/events/StaffCalendar.tsx` (week/month, click to create, drag to move, side editor, series dialog, «solo este / este y los siguientes» via `POST /events/{id}/following`, conflicts for overlapping/containing spaces and `events_open_hours`). Sign-up lists and check-in wait for task 6; import chips and private-request inbox come with tasks 7–9.
 
 - [ ] 6. Sign-ups for non-tournament events (needs E0 task 6)
   - List sign-up, waitlist, cancel, attended; "Mis eventos" in `/cuenta`; reminder email the day before.

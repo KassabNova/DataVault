@@ -13,6 +13,7 @@ import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
 import Unsubscribe from './pages/shop/Unsubscribe'
+import VerifyEmail from './pages/shop/VerifyEmail'
 import MyAccount from './pages/shop/MyAccount'
 import Events, { EventDetail } from './pages/shop/Events'
 import Customers from './pages/customers/Customers'
@@ -28,6 +29,7 @@ import Catalog from './pages/Catalog'
 import Scanner from './pages/Scanner'
 import ScanIntake from './pages/ScanIntake'
 import Tournaments from './pages/Tournaments'
+import StaffCalendar from './pages/events/StaffCalendar'
 import Settings from './pages/Settings'
 import Kiosk from './pages/Kiosk'
 import ShopLayout from './pages/shop/ShopLayout'
@@ -69,6 +71,7 @@ function Sidebar() {
     { items: [
       { to: '/scanner', label: `📷 ${t('nav.scanner')}` },
       { to: '/scan-intake', label: '📠 Intake' },
+      { to: '/tienda/eventos', label: '📅 Eventos' },
       { to: '/tournaments', label: '🏆 Torneos' },
     ]},
     { items: [
@@ -147,6 +150,7 @@ function StaffLayout() {
           <Route path="/scanner" element={<Scanner />} />
           <Route path="/scan-intake" element={<ScanIntake />} />
           <Route path="/tournaments" element={<Tournaments />} />
+          <Route path="/tienda/eventos" element={<StaffCalendar />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/system" element={<SystemPage />} />
@@ -176,6 +180,7 @@ export default function App() {
           <Route path="/entrar" element={<Login />} />
           <Route path="/contrasena/:token" element={<SetPassword />} />
           <Route path="/baja" element={<Unsubscribe />} />
+          <Route path="/verificar/:token" element={<VerifyEmail />} />
         </Route>
 
         {/* The public home page is the root for everyone (E8 R1). */}
