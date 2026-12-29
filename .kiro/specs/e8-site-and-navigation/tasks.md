@@ -25,10 +25,11 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - _R4_
   - Done 2026-12-29: `/visitanos`, `/aviso-de-privacidad`, `/terminos`, `/apartados` (setting `pickup_policy_text`), `/producto/:id`, Spanish paths `/catalogo`, `/carta`, `/carrito`, `/mis-pedidos`, `/cuenta` with `/shop/*` redirects; new category `hobby` (Pintura y hobby). Ludoteca page waits for E10.
 
-- [ ] 4b. Taller
+- [x] 4b. Taller
   - `printed_3d` SKU category, `/taller` page with catalog and filters, "sobre pedido" lead time, custom request form with photos, staff inbox (reply price and lead time → order).
   - _R7_
 
+  - Done 2026-12-29: category `printed_3d` (Taller 3D) with `subtype`, `made_to_order`, `lead_time_days` on the SKU; `/taller` (catalog with game/type filters, "sobre pedido", request form with up to 4 photos shrunk in the browser, Mis solicitudes with accept/decline); staff `/tienda/taller` (quote or reject, emails); accepted quote → confirmed order on a per-request untracked SKU; photos under `data/taller/` (owner customer or staff only), in the nightly backup; nginx allows 26 MB on that one endpoint.
 - [x] 5. One login page (needs E0 task 6)
   - `POST /auth/login` for staff and customers with `remember`; `/entrar`, `/recuperar`, `/contrasena/:token` pages; return to `from`; staff land on the POS; logout.
   - Update E0 design to the unified endpoint.
