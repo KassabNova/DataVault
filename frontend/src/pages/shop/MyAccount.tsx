@@ -71,6 +71,8 @@ export default function MyAccount() {
         </div>
       </div>
 
+      <MyEvents />
+
       <div className="grid md:grid-cols-[3fr_2fr] gap-4">
         <section className={panel}>
           <h2 className="text-xs uppercase tracking-widest text-gray-400 mb-3">Movimientos</h2>
@@ -120,5 +122,43 @@ function BirthdayForm({ onSave }: { onSave: (day: number, month: number) => void
       <select value={m} onChange={e => setM(e.target.value)} className={f}><option value="">mes</option>{MONTHS.map((x, i) => <option key={x} value={i + 1}>{x}</option>)}</select>
       <button disabled={!d || !m || +d < 1 || +d > 31} onClick={() => onSave(+d, +m)} className="s7-cut-sm bg-s7-violet text-white px-3 disabled:opacity-40">Guardar</button>
     </div>
+  )
+}
+
+interface MyEvent { id: number; title: string; starts_at: string; status: string; space_name: string | null; signup_status: string }
+const WHEN = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+function MyEvents() {
+  const [data, setData] = useState<{ upcoming: MyEvent[]; past: MyEvent[] } | null>(null)
+  useEffect(() => { api.get('/public/events/mine').then(r => setData(r.data)).catch(() => setData({ upcoming: [], past: [] })) }, [])
+  if (!data) return null
+  const label = (e: MyEvent) => e.status === 'cancelled' ? <span className="text-s7-pink">Evento cancelado</span>
+    : e.signup_status === 'waitlist' ? <span className="text-amber-400">En espera</span>
+    : e.signup_status === 'attended' ? <span className="text-green-400">Asististe</span> : <span className="text-s7-cyan">Inscrito</span>
+  return (
+    <section className={`${panel} mb-6`}>
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="text-xs uppercase tracking-widest text-gray-400">Mis eventos</h2>
+        <Link to="/eventos" className="text-sm text-s7-neon">Ver cartelera →</Link>
+      </div>
+      {data.upcoming.length === 0 ? (
+        <p className="text-sm text-gray-300">No tienes eventos próximos. Revisa la cartelera e inscríbete.</p>
+      ) : (
+        <ul className="divide-y divide-s7-line">
+          {data.upcoming.map(e => (
+            <li key={e.id} className="py-2 flex items-center gap-3 text-sm">
+              <span className="text-gray-400 w-40 capitalize">{WHEN.format(utc(e.starts_at))}</span>
+              <Link to={`/eventos/${e.id}`} className="flex-1 text-white hover:text-s7-neon">{e.title}</Link>
+              {label(e)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {data.past.length > 0 && (
+        <details className="mt-3 text-sm"><summary className="cursor-pointer text-gray-400">Eventos pasados</summary>
+          <ul className="mt-2 space-y-1">{data.past.map(e => <li key={e.id} className="text-gray-400">{WHEN.format(utc(e.starts_at))} · {e.title} · {label(e)}</li>)}</ul>
+        </details>
+      )}
+    </section>
   )
 }

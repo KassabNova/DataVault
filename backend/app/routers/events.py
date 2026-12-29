@@ -12,7 +12,9 @@ from app.config import settings
 from app.database import get_db
 from app.models.event import Event, EventSeries, EventSignup, EventSpace
 from app.models.tournament import Tournament, TournamentPlayer
-from app.security.deps import Actor, actor
+from app.models.customer import Customer
+from app.security.deps import Actor, actor, get_current_customer, require_customer
+from app.services import signups as su
 from app.services import events as svc
 from app.services.audit import log_action
 from app.store_time import day_bounds_utc, today
@@ -49,7 +51,7 @@ async def _list(db, start: date, end: date, game: str | None, kind: str | None, 
         q = q.where(Event.kind == kind)
     rows = (await db.execute(q.order_by(Event.starts_at))).scalars().all()
     spaces, signed = await _spaces(db), await _signed(db, [e.id for e in rows])
-    return [svc.event_dict(e, spaces.get(e.space_id), signed.get(e.id)) for e in rows]
+    return [{**svc.event_dict(e, spaces.get(e.space_id), signed.get(e.id)), "signup_open": su.open_for_signup(e)} for e in rows]
 
 
 @public_router.get("")
@@ -90,15 +92,68 @@ async def public_spaces(db: AsyncSession = Depends(get_db)):
     return [{"id": x.id, "name": x.name, "capacity": x.capacity, "description": x.description} for x in rows]
 
 
-@public_router.get("/{eid}")
-async def public_detail(eid: int, db: AsyncSession = Depends(get_db)):
+@public_router.get("/mine")
+async def my_events(db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    """The logged-in customer's sign-ups: upcoming first, then the last 10 past ones."""
+    rows = (await db.execute(select(EventSignup, Event).join(Event, Event.id == EventSignup.event_id)
+                             .where(EventSignup.customer_id == customer.id, EventSignup.status != "cancelled")
+                             .order_by(Event.starts_at))).all()
+    spaces, now = await _spaces(db), datetime.utcnow()
+    def item(s, e):
+        return {**svc.event_dict(e, spaces.get(e.space_id)), "signup_status": s.status, "signup_id": s.id}
+    upcoming = [item(s, e) for s, e in rows if e.ends_at >= now]
+    past = [item(s, e) for s, e in reversed(rows) if e.ends_at < now][:10]
+    return {"upcoming": upcoming, "past": past}
+
+
+async def _public_event(db, eid: int) -> Event:
     e = await db.get(Event, eid)
     if e is None or e.visibility == "private":
         raise HTTPException(404, "evento no encontrado")
+    return e
+
+
+@public_router.get("/{eid}")
+async def public_detail(eid: int, db: AsyncSession = Depends(get_db),
+                        customer: Customer | None = Depends(get_current_customer)):
+    e = await _public_event(db, eid)
+    c = await su.counts(db, e.id)
     out = svc.event_dict(e, (await _spaces(db)).get(e.space_id), (await _signed(db, [e.id])).get(e.id))
     t = (await db.execute(select(Tournament).where(Tournament.event_id == e.id))).scalar_one_or_none()
     out["tournament"] = {"id": t.id, "status": t.status, "public_code": t.public_code} if t else None
+    out["waitlist"] = c["waitlist"]
+    out["signup_open"] = su.open_for_signup(e)
+    mine = None
+    if customer is not None:
+        mine = (await db.execute(select(EventSignup.status).where(EventSignup.event_id == e.id,
+                                                                  EventSignup.customer_id == customer.id))).scalar_one_or_none()
+    out["my_signup"] = mine if mine != "cancelled" else None
     return out
+
+
+@public_router.post("/{eid}/signup")
+async def public_signup(eid: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    e = await _public_event(db, eid)
+    try:
+        s = await su.sign_up(db, e, customer=customer)
+    except su.SignupError as exc:
+        raise HTTPException(409, str(exc))
+    await db.commit()
+    return {"status": s.status, **await su.counts(db, e.id)}
+
+
+@public_router.delete("/{eid}/signup")
+async def public_cancel_signup(eid: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    e = await _public_event(db, eid)
+    s = (await db.execute(select(EventSignup).where(EventSignup.event_id == e.id,
+                                                    EventSignup.customer_id == customer.id))).scalar_one_or_none()
+    if s is None or s.status in ("cancelled", "attended"):
+        raise HTTPException(404, "no estás inscrito a este evento")
+    if e.starts_at <= datetime.utcnow():
+        raise HTTPException(409, "el evento ya empezó; avisa en tienda")
+    await su.set_status(db, s, "cancelled")
+    await db.commit()
+    return {"status": "cancelled", **await su.counts(db, e.id)}
 
 
 # ---- staff -------------------------------------------------------------------
@@ -187,7 +242,12 @@ async def edit_event(eid: int, body: EventIn, db: AsyncSession = Depends(get_db)
     if e.ends_at <= e.starts_at:
         raise HTTPException(422, "el evento termina antes de empezar")
     e.edited_by_hand = True  # series regeneration leaves it alone
-    await log_action(db, "event", e.id, "cancel" if data.get("status") == "cancelled" else "update", data, actor=who)
+    if data.get("status") == "cancelled":
+        await su.notify_cancelled(db, e)
+    elif "capacity" in data or data.get("status") == "scheduled":
+        await su.promote(db, e)
+    await log_action(db, "event", e.id, "cancel" if data.get("status") == "cancelled" else "update",
+                     {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in data.items()}, actor=who)
     await db.commit()
     return svc.event_dict(e)
 
@@ -300,3 +360,57 @@ async def list_spaces(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(EventSpace).order_by(EventSpace.sort))).scalars().all()
     return [{"id": s.id, "name": s.name, "capacity": s.capacity, "parent_id": s.parent_id, "private_bookable": s.private_bookable,
              "description": s.description, "active": s.active} for s in rows]
+
+
+# ---- staff: sign-up lists ------------------------------------------------------------------
+
+@router.get("/events/{eid}/signups")
+async def staff_signups(eid: int, db: AsyncSession = Depends(get_db)):
+    e = await db.get(Event, eid)
+    if e is None:
+        raise HTTPException(404, "evento no encontrado")
+    rows = (await db.execute(select(EventSignup, Customer).outerjoin(Customer, Customer.id == EventSignup.customer_id)
+                             .where(EventSignup.event_id == eid).order_by(EventSignup.created_at, EventSignup.id))).all()
+    order = {"attended": 0, "signed_up": 1, "waitlist": 2, "cancelled": 3}
+    out = sorted((su.signup_dict(s, c) for s, c in rows), key=lambda r: order.get(r["status"], 9))
+    return {"rows": out, **await su.counts(db, eid), "capacity": e.capacity}
+
+
+class StaffSignupIn(BaseModel):
+    customer_id: int | None = None
+    guest_name: str | None = Field(None, max_length=120)
+
+
+@router.post("/events/{eid}/signups", status_code=201)
+async def staff_add_signup(eid: int, body: StaffSignupIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    e = await db.get(Event, eid)
+    if e is None:
+        raise HTTPException(404, "evento no encontrado")
+    c = await db.get(Customer, body.customer_id) if body.customer_id else None
+    if body.customer_id and (c is None or c.anonymized_at is not None):
+        raise HTTPException(404, "cliente no encontrado")
+    if c is None and not (body.guest_name or "").strip():
+        raise HTTPException(422, "elige un cliente o escribe un nombre")
+    try:
+        s = await su.sign_up(db, e, customer=c, guest_name=body.guest_name, by_staff=True)
+    except su.SignupError as exc:
+        raise HTTPException(409, str(exc))
+    await log_action(db, "event_signup", s.id, "create", {"event_id": eid, "status": s.status}, actor=who)
+    await db.commit()
+    return su.signup_dict(s, c)
+
+
+class SignupStatusIn(BaseModel):
+    status: str = Field(..., pattern="^(signed_up|waitlist|cancelled|attended)$")
+
+
+@router.patch("/event-signups/{sid}")
+async def staff_set_signup(sid: int, body: SignupStatusIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    s = await db.get(EventSignup, sid)
+    if s is None:
+        raise HTTPException(404, "inscripción no encontrada")
+    old = s.status
+    await su.set_status(db, s, body.status)
+    await log_action(db, "event_signup", s.id, "status", {"from": old, "to": body.status}, actor=who)
+    await db.commit()
+    return su.signup_dict(s, await db.get(Customer, s.customer_id) if s.customer_id else None)

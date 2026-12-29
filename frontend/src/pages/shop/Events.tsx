@@ -1,7 +1,9 @@
 // Public calendar (E9 task 4): /eventos (list by day or month grid, filters,
 // private events section, iCal) and /eventos/:id.
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import axios from 'axios'
+import { useSession } from '../../app/session'
 import { api } from '../../services/api'
 import { gameStyle, money } from '../../components/shop/data'
 import { SectionHeading } from '../../components/shop/ui'
@@ -13,6 +15,7 @@ export interface PublicEvent {
   status: string; capacity: number | null; entry_fee_cents: number; space_name: string | null; summary: string | null
   description_md: string | null; prizes_text: string | null; signed_up: number | null; signup_mode: string
   tournament?: { id: number; status: string; public_code: string } | null
+  signup_open?: boolean; waitlist?: number; my_signup?: 'signed_up' | 'waitlist' | 'attended' | null
 }
 const TZ = 'America/Mexico_City'
 const KIND: Record<string, string> = { tournament: 'Torneo', casual: 'Casual', release: 'Lanzamiento', league: 'Liga', ludoteca: 'Ludoteca', private: 'Privado', other: 'Evento' }
@@ -42,6 +45,7 @@ function EventRow({ e }: { e: PublicEvent }) {
         <span className="block text-white truncate">{e.title}</span>
         <span className="block text-xs text-gray-400">{[KIND[e.kind], e.format, e.space_name, e.entry_fee_cents ? `entrada ${money(e.entry_fee_cents / 100)}` : 'entrada libre'].filter(Boolean).join(' · ')}</span>
       </span>
+      {e.signup_open && <span className="hidden sm:inline font-s7-mono text-[10px] uppercase px-2 py-1 border border-s7-neon text-s7-neon">Inscríbete</span>}
       {left !== null && <span className={`font-s7-mono text-[10px] uppercase px-2 py-1 ${left > 0 ? 'bg-s7-cyan text-s7-ink' : 'bg-s7-pink text-s7-ink'}`}>{left > 0 ? `${left} lugares` : 'lleno'}</span>}
     </Link>
   )
@@ -157,7 +161,8 @@ function MonthGrid({ month, setMonth, byDay }: { month: string; setMonth: (m: st
 export function EventDetail() {
   const { id } = useParams()
   const [e, setE] = useState<PublicEvent | null | false>(null)
-  useEffect(() => { api.get<PublicEvent>(`/public/events/${id}`).then(r => setE(r.data)).catch(() => setE(false)) }, [id])
+  const load = useCallback(() => api.get<PublicEvent>(`/public/events/${id}`).then(r => setE(r.data)).catch(() => setE(false)), [id])
+  useEffect(() => { load() }, [load])
   if (e === null) return <p className="max-w-3xl mx-auto px-4 py-16 text-gray-400">Cargando…</p>
   if (e === false) return (
     <div className="max-w-3xl mx-auto px-4 py-16 flex items-center gap-6"><Mascot pose="tableflip" className="w-36" />
@@ -180,9 +185,63 @@ export function EventDetail() {
         {e.summary && <p className="text-gray-300 mt-6">{e.summary}</p>}
         {e.description_md && <p className="text-gray-300 mt-3 whitespace-pre-line">{e.description_md}</p>}
         {e.prizes_text && <><h2 className="text-white font-semibold mt-6">Premios</h2><p className="text-gray-300 whitespace-pre-line">{e.prizes_text}</p></>}
-        <p className="text-sm text-gray-400 mt-8">Inscríbete en tienda; la inscripción en línea llega muy pronto.</p>
+        <SignupBox e={e} reload={load} />
       </div>
       <Mascot pose={e.kind === 'tournament' ? 'throw' : 'wink'} className="w-44 hidden md:block self-start mt-16" />
+    </div>
+  )
+}
+
+function SignupBox({ e, reload }: { e: PublicEvent; reload: () => void }) {
+  const { account } = useSession()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const isCustomer = account?.type === 'customer'
+  const full = e.capacity !== null && (e.signed_up ?? 0) >= e.capacity
+  const act = async (method: 'post' | 'delete') => {
+    setBusy(true); setMsg(null)
+    try {
+      const { data } = await api[method](`/public/events/${e.id}/signup`)
+      setMsg(method === 'delete' ? 'Cancelaste tu lugar.' : data.status === 'waitlist' ? 'Quedaste en la lista de espera. Te avisamos por correo si se libera un lugar.' : '¡Listo! Te enviamos la confirmación por correo.')
+      reload()
+    } catch (err) {
+      setMsg(axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string' ? err.response.data.detail : 'No se pudo. Intenta de nuevo.')
+    } finally { setBusy(false) }
+  }
+  const btn = 's7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3 disabled:opacity-50'
+  if (e.status === 'cancelled') return null
+  if (!e.signup_open) {
+    if (e.signup_mode === 'none') return <p className="text-sm text-gray-400 mt-8">Sin inscripción: solo llega.</p>
+    return <p className="text-sm text-gray-400 mt-8">{e.signup_mode === 'tournament' ? 'Inscríbete en tienda; la inscripción en línea a torneos llega muy pronto.' : 'La inscripción ya cerró.'}</p>
+  }
+  return (
+    <div className={`${panel} p-5 mt-8`}>
+      {e.my_signup === 'signed_up' || e.my_signup === 'attended' ? (
+        <>
+          <p className="text-white font-semibold">✔ Estás inscrito</p>
+          <p className="text-sm text-gray-400 mt-1">Te recordamos por correo un día antes. ¿Ya no puedes venir? Libera tu lugar.</p>
+          <button disabled={busy} onClick={() => act('delete')} className="mt-3 text-sm px-4 py-2 border border-s7-line text-gray-300 hover:border-s7-pink">Cancelar mi lugar</button>
+        </>
+      ) : e.my_signup === 'waitlist' ? (
+        <>
+          <p className="text-white font-semibold">⏳ Estás en la lista de espera</p>
+          <p className="text-sm text-gray-400 mt-1">Si se libera un lugar, es tuyo y te avisamos por correo.</p>
+          <button disabled={busy} onClick={() => act('delete')} className="mt-3 text-sm px-4 py-2 border border-s7-line text-gray-300 hover:border-s7-pink">Salir de la lista</button>
+        </>
+      ) : isCustomer ? (
+        <>
+          <button disabled={busy} onClick={() => act('post')} className={btn}>{full ? 'Entrar a la lista de espera' : 'Inscribirme'}</button>
+          {full && <p className="text-sm text-gray-400 mt-2">Está lleno{e.waitlist ? ` y hay ${e.waitlist} en espera` : ''}.</p>}
+        </>
+      ) : account ? (
+        <p className="text-sm text-gray-400">Las inscripciones en línea son con cuenta de cliente. El staff inscribe desde el calendario de la tienda.</p>
+      ) : (
+        <>
+          <Link to={`/entrar?from=${encodeURIComponent(`/eventos/${e.id}`)}`} className={`${btn} inline-block`}>Entra para inscribirte</Link>
+          <p className="text-sm text-gray-400 mt-2">¿No tienes cuenta? Créala en un minuto y ganas puntos en cada compra.</p>
+        </>
+      )}
+      {msg && <p className="text-sm text-s7-cyan mt-3">{msg}</p>}
     </div>
   )
 }

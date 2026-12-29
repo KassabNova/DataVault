@@ -27,8 +27,9 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - _R4_
   - Done: `pages/events/StaffCalendar.tsx` (week/month, click to create, drag to move, side editor, series dialog, «solo este / este y los siguientes» via `POST /events/{id}/following`, conflicts for overlapping/containing spaces and `events_open_hours`). Sign-up lists and check-in wait for task 6; import chips and private-request inbox come with tasks 7–9.
 
-- [ ] 6. Sign-ups for non-tournament events (needs E0 task 6)
+- [x] 6. Sign-ups for non-tournament events (needs E0 task 6)
   - List sign-up, waitlist, cancel, attended; "Mis eventos" in `/cuenta`; reminder email the day before.
+  - Done: `services/signups.py`, public `POST/DELETE /public/events/{id}/signup`, `GET /public/events/mine`, staff `/events/{id}/signups` + `/event-signups/{id}`; freed seats go to the first person waiting (email `event_spot`); cancelling an event emails who was on it; job `event_reminders` 16:00 UTC. Tournament events (`signup_mode=tournament`) still sign up in store until E3.
   - _R1.2, R8.1_
 
 - [ ] 7. Wizards import

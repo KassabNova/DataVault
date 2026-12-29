@@ -75,6 +75,7 @@ class EventSignup(Base):
     customer_id: Mapped[int | None] = mapped_column(ForeignKey("customer.id"))
     guest_name: Mapped[str | None] = mapped_column(String)
     status: Mapped[str] = mapped_column(String, nullable=False, default="signed_up")
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 

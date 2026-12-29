@@ -78,6 +78,39 @@ TEMPLATES = {
          "The link expires in 7 days and works once."],
         ("Confirm my email", url),
         "If you don't have a Sector Seven account, ignore this email."),
+    ("event_signup", "es"): lambda name, url, title="", when="", place="", waitlist=False, staff=False: (
+        (f"Estás en la lista de espera · {escape(title)}" if waitlist else f"Te inscribiste · {escape(title)}"),
+        ["Hola " + escape(name) + ",",
+         (f"El evento <b>{escape(title)}</b> está lleno, así que quedaste en la <b>lista de espera</b>. "
+          "Si se libera un lugar te avisamos por correo." if waitlist else
+          f"Quedaste inscrito en <b>{escape(title)}</b>."),
+         f"Cuándo: <b>{escape(when)}</b>" + (f"<br>Dónde: {escape(place)}" if place else ""),
+         "Si ya no puedes venir, cancela desde el evento o desde Mi cuenta para que alguien más tome tu lugar."],
+        ("Ver el evento", url),
+        "Recibes este correo porque te inscribiste a un evento de Sector Seven."),
+    ("event_spot", "es"): lambda name, url, title="", when="", place="", staff=False: (
+        f"¡Se liberó un lugar! · {escape(title)}",
+        ["Hola " + escape(name) + ",",
+         f"Se liberó un lugar en <b>{escape(title)}</b> y ya es tuyo: pasaste de la lista de espera a inscrito.",
+         f"Cuándo: <b>{escape(when)}</b>" + (f"<br>Dónde: {escape(place)}" if place else ""),
+         "Si ya no puedes venir, cancela para que pase la siguiente persona."],
+        ("Ver el evento", url),
+        "Recibes este correo porque estabas en la lista de espera de un evento de Sector Seven."),
+    ("event_reminder", "es"): lambda name, url, title="", when="", place="", staff=False: (
+        f"Mañana: {escape(title)} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Te recordamos que mañana es <b>{escape(title)}</b> y estás inscrito.",
+         f"Cuándo: <b>{escape(when)}</b>" + (f"<br>Dónde: {escape(place)}" if place else ""),
+         "¿Ya no puedes venir? Cancela desde el evento para dejarle tu lugar a alguien más."],
+        ("Ver el evento", url),
+        "Recibes este correo porque te inscribiste a un evento de Sector Seven."),
+    ("event_cancelled", "es"): lambda name, url, title="", when="", place="", staff=False: (
+        f"Se canceló: {escape(title)} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Lo sentimos: el evento <b>{escape(title)}</b> del {escape(when)} se canceló.",
+         "Consulta la cartelera para ver los próximos eventos."],
+        ("Ver la cartelera", url),
+        "Recibes este correo porque estabas inscrito a este evento de Sector Seven."),
     ("order_ready", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
         f"Tu pedido #{order_id} está listo · {_BRAND}",
         ["Hola " + escape(name) + ",",

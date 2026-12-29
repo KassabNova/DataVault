@@ -8,6 +8,7 @@ import { api } from '../../services/api'
 import { useToast } from '../../components/Toast'
 import { useGames } from '../../services/games'
 import { gameStyle } from '../../components/shop/data'
+import { CustomerPicker, type CustomerHit } from '../../components/CustomerPicker'
 
 export interface StaffEvent {
   id: number; series_id: number | null; title: string; kind: string; game_id: string | null; format: string | null
@@ -199,7 +200,7 @@ export default function StaffCalendar() {
         </div>
         {draft && <Editor draft={draft} setDraft={setDraft} spaces={meta?.spaces ?? []} games={games}
           original={draft.id ? events.find(e => e.id === draft.id) ?? null : null}
-          onSave={(ev, body) => submit(ev, body)} onStatus={(ev, status) => save(ev, { status })} onClose={() => setDraft(null)} />}
+          onSave={(ev, body) => submit(ev, body)} onStatus={(ev, status) => save(ev, { status })} onClose={() => setDraft(null)} onChanged={load} />}
       </div>
 
       {ask && (
@@ -338,10 +339,10 @@ function Legend() {
 const field = 'w-full bg-gray-900 border border-s7-line px-2 py-1.5 text-sm mt-1'
 const label = 'block text-xs text-gray-400'
 
-function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, onClose }: {
+function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, onClose, onChanged }: {
   draft: Draft; setDraft: (d: Draft | null) => void; original: StaffEvent | null; spaces: Space[]
   games: { id: string; label: string }[]; onSave: (ev: StaffEvent | null, body: Record<string, unknown>) => void
-  onStatus: (ev: StaffEvent, status: string) => void; onClose: () => void
+  onStatus: (ev: StaffEvent, status: string) => void; onClose: () => void; onChanged: () => void
 }) {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v })
   const imported = original && original.source !== 'local'
@@ -370,6 +371,7 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
             : original.signup_mode === 'tournament' && <Link to="/tournaments" className="text-indigo-400 hover:underline">Ir a torneos →</Link>}
         </div>
       )}
+      {original && original.signup_mode === 'list' && <SignupList ev={original} onChanged={onChanged} />}
       <label className={label}>Título<input required value={draft.title ?? ''} onChange={e => set('title', e.target.value)} className={field} /></label>
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>Tipo
@@ -533,5 +535,51 @@ function SeriesDialog({ onClose, onChanged, spaces, games }: { onClose: () => vo
         </form>
       )}
     </Modal>
+  )
+}
+
+interface SignupRow { id: number; status: string; name: string; code: string | null; email: string | null; customer_id: number | null }
+const SIGN_STATUS: Record<string, string> = { attended: 'Asistió', signed_up: 'Inscrito', waitlist: 'En espera', cancelled: 'Canceló' }
+
+function SignupList({ ev, onChanged }: { ev: StaffEvent; onChanged: () => void }) {
+  const toast = useToast()
+  const [data, setData] = useState<{ rows: SignupRow[]; signed_up: number; waitlist: number } | null>(null)
+  const [pick, setPick] = useState<CustomerHit | null>(null)
+  const [guest, setGuest] = useState('')
+  const load = useCallback(() => api.get(`/events/${ev.id}/signups`).then(r => setData(r.data)), [ev.id])
+  useEffect(() => { load() }, [load])
+  const done = () => { load(); onChanged() }
+  const add = async () => {
+    try { await api.post(`/events/${ev.id}/signups`, pick ? { customer_id: pick.id } : { guest_name: guest }); setPick(null); setGuest(''); done() }
+    catch (err) { toast(errorText(err), 'error') }
+  }
+  const setStatus = async (r: SignupRow, status: string) => {
+    try { await api.patch(`/event-signups/${r.id}`, { status }); done() } catch (err) { toast(errorText(err), 'error') }
+  }
+  if (!data) return null
+  const live = data.rows.filter(r => r.status !== 'cancelled')
+  return (
+    <div className="border border-s7-line p-2 text-xs space-y-2">
+      <p className="text-gray-300 font-semibold">Lista · {data.signed_up}{ev.capacity ? `/${ev.capacity}` : ''} inscritos{data.waitlist ? ` · ${data.waitlist} en espera` : ''}</p>
+      <ul className="space-y-1 max-h-56 overflow-y-auto">
+        {live.map(r => (
+          <li key={r.id} className="flex items-center gap-1">
+            <span className={`flex-1 truncate ${r.status === 'waitlist' ? 'text-amber-400' : r.status === 'attended' ? 'text-green-400' : 'text-white'}`} title={r.email ?? ''}>
+              {r.name}{r.code && <span className="text-gray-500 font-s7-mono"> {r.code}</span>}
+            </span>
+            <span className="text-gray-500">{SIGN_STATUS[r.status]}</span>
+            {r.status !== 'attended'
+              ? <button type="button" onClick={() => setStatus(r, 'attended')} className="text-green-400 hover:underline" title="Marcar que llegó">✔</button>
+              : <button type="button" onClick={() => setStatus(r, 'signed_up')} className="text-gray-400 hover:underline" title="Deshacer">↺</button>}
+            {r.status === 'waitlist' && <button type="button" onClick={() => setStatus(r, 'signed_up')} className="text-indigo-400 hover:underline" title="Darle lugar">↑</button>}
+            <button type="button" onClick={() => setStatus(r, 'cancelled')} className="text-red-400 hover:underline" title="Quitar">✕</button>
+          </li>
+        ))}
+        {live.length === 0 && <li className="text-gray-500">Nadie inscrito todavía.</li>}
+      </ul>
+      <CustomerPicker value={pick} onChange={setPick} compact />
+      {!pick && <input value={guest} onChange={e => setGuest(e.target.value)} placeholder="…o nombre de invitado sin cuenta" className={field} />}
+      <button type="button" disabled={!pick && !guest.trim()} onClick={add} className="w-full bg-s7-violet text-white py-1.5 disabled:opacity-40">Inscribir</button>
+    </div>
   )
 }
