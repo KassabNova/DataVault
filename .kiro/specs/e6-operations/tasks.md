@@ -26,9 +26,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Count model, scopes, scan/enter counts, differences net of sales, close with adjustments, continue across reloads and staff.
   - _R4_
 
-- [ ] 7. Nightly backup and restore
+- [x] 7. Nightly backup and restore
   - `nightly_backup` job (database with integrity check and retention, images and archives append-only, optional rclone), `LAST_BACKUP.json`, alerts, same-device warning; `scripts/restore_db.py`; CI restore test; README restore steps.
   - _R5_
+  - Notes (2026-12-29): `app/backup.py` (target checks: configured, exists, `.tcg-backup-disk` marker, different device, mounted; online backup → integrity_check → gzip → atomic rename; 14/8/12 retention; append-only mirror with manifest; optional rclone; restore with safety copy). Job `nightly_backup` daily 10:00 UTC (items database, tcgcsv_archive, images, rclone), `LAST_BACKUP.json`. Alerts: failed/partial runs plus a 36 h "no good backup" alert even if the job never ran. `scripts/restore_db.py` (--list, --yes, migrates after). Retention in Settings → Respaldos. Compose mounts `TCG_BACKUP_HOST_DIR` at /backup. Restore round-trip test runs in CI with the suite. Docker on the 262 MB DB: backup 10.7 s, 59 MB gzipped; the same-disk check refused the dev volume as expected.
 
 - [ ] 8. Auto-start and update scripts
   - `deploy/tcg-store.service`, Cloudflare Tunnel notes, `deploy/update.sh` with health check and rollback; README.

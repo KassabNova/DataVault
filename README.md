@@ -187,16 +187,18 @@ Environment variables (prefix `TCG_`):
 
 ## Backup
 
-The database runs in WAL mode, so recent writes may still be in `store.db-wal`. Don't copy `store.db` with `cp`; use the backup script, which is safe while the app is running:
+Nightly backups go to a second disk at 04:00 Mexico City time; set-up, retention and restore are in [docs/DEPLOYMENT.md §8](docs/DEPLOYMENT.md#8-backups). Restore in short:
 ```bash
-cd backend
-python -m scripts.backup_db                  # writes data/backups/store-manual-<timestamp>.db
+docker compose stop backend
+docker compose run --rm backend python -m scripts.restore_db --list
+docker compose run --rm backend python -m scripts.restore_db store-YYYYMMDD.db.gz --yes
+docker compose start backend
 ```
 
-From the Docker stack:
+The database runs in WAL mode, so don't copy `store.db` with `cp`. For a manual copy, use the script (safe while the app runs):
 ```bash
-docker compose exec backend python -m scripts.backup_db
-docker compose cp backend:/app/data/backups ./backups
+cd backend && python -m scripts.backup_db     # writes data/backups/store-manual-<timestamp>.db
+docker compose exec backend python -m scripts.backup_db   # from the Docker stack
 ```
 
 ## Accounts

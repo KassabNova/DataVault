@@ -109,3 +109,8 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Board game metadata from BoardGameGeek when a token is configured, otherwise by hand.
 - In-store only (no take-home rentals). Access is $70 MXN per person and includes one free Calpis drink, added to the ticket at $0 so drink stock stays right (2026-12-29).
 
+## D11. Staff emails and the Pokémon dev store (2026-12-29)
+
+- Staff log in with a store-issued email; their customer account, if any, uses a personal email. No staff/customer switch on one login (E8 open question 2).
+- Play! Pokémon import is developed against Kids Stop La Perla, `LocationGuid=2bb07894-ed89-2d9b-7824-108aeb86fbd9` (E9 open question 2). Wizards stays on Deathstar Games 13279.
+

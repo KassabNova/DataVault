@@ -155,15 +155,60 @@ update script with health check and rollback is E6 task 8.
 
 ## 8. Backups
 
-Until the nightly backup job (E6 task 7) exists:
+Every night at 04:00 (Mexico City) the `nightly_backup` job copies the
+database to the backup disk, checks it with `PRAGMA integrity_check`, and
+compresses it. It also copies new TCGCSV archive files (and, with E7, image
+originals). It never deletes files from the backup except old database copies:
+it keeps 14 daily, 8 weekly and 12 monthly (Configuración → Respaldos).
+
+### Set up the backup disk (once)
+
+Use the second SATA disk, not a folder on the main disk. Replace `sdb` with
+your disk (`lsblk` shows it). This erases the disk.
+
+```bash
+sudo mkfs.ext4 -L tcg-backup /dev/sdb1
+sudo mkdir -p /mnt/backup
+sudo blkid /dev/sdb1                      # copy the UUID
+echo 'UUID=<uuid> /mnt/backup ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
+sudo mount -a && mountpoint /mnt/backup   # must print "is a mountpoint"
+sudo touch /mnt/backup/.tcg-backup-disk   # marker: "this is the backup disk"
+```
+
+Then in the repo's `.env` (next to `docker-compose.yml`):
+
+```
+TCG_BACKUP_HOST_DIR=/mnt/backup
+```
+
+and `docker compose up -d`. Run it once by hand from **Configuración → Tareas
+programadas → Respaldo nocturno → Ejecutar** and check that
+`/mnt/backup/LAST_BACKUP.json` says `"status": "ok"`.
+
+The job refuses to write when the marker is missing (disk not mounted) or the
+folder is on the same disk as the data, and the dashboard shows an alert. It
+also alerts when there's been no good backup for 36 hours.
+
+Optional off-site copy: install `rclone` in the backend image, configure a
+remote, and set `TCG_RCLONE_REMOTE=<remote>:<path>`. Off by default.
+
+### Restore
+
+```bash
+docker compose stop backend
+docker compose run --rm backend python -m scripts.restore_db --list
+docker compose run --rm backend python -m scripts.restore_db store-20261229.db.gz --yes
+docker compose start backend
+```
+
+The restore checks the backup first, saves the current database to
+`data/backups/store-pre-restore-*.db`, replaces it and runs the migrations.
+
+A manual copy at any time (safe while the app runs):
 
 ```bash
 docker compose exec backend python -m scripts.backup_db
-docker compose cp backend:/app/data/backups ./backups   # copy to the backup disk
 ```
-
-The database lives in the Docker volume `tcg-store_db-data`. Never copy
-`store.db` while the app runs (WAL mode); use the script.
 
 ## 9. Recovering access
 
@@ -181,4 +226,4 @@ The database lives in the Docker volume `tcg-store_db-data`. Never copy
 - [ ] Owner account created; test employee and test customer removed or deactivated
 - [ ] Store info filled in **Configuración → Tienda online · Visítanos**
 - [ ] Phone on mobile data: shop loads, `/tienda` asks for login, login works, logout works
-- [ ] Backup copied to the backup disk
+- [ ] Backup disk mounted with its marker; a manual run of the nightly backup says ok

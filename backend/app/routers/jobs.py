@@ -4,7 +4,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.security.deps import require_owner
@@ -12,7 +12,7 @@ from app.database import async_session, get_db
 from app.jobs.runner import REGISTRY, create_run, start_retry_run, sync_jobs
 from app.jobs.scheduler import launch
 from app.models.job import Job, JobItem, JobRun
-from datetime import datetime
+from datetime import datetime, timedelta
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["jobs"])
 
@@ -119,4 +119,30 @@ async def alerts(db: AsyncSession = Depends(get_db)):
                 JobItem.run_id == r.id, JobItem.status == "failed").order_by(JobItem.seq))).scalars().all()
             out.append({**run_dict(r), "failed_items": [
                 {"key": i.key, "label": i.label, "error": i.last_error} for i in failed]})
+    missing = await _backup_overdue(db)
+    if missing and not any(a["job"] == "nightly_backup" for a in out):
+        out.append(missing)
     return out
+
+
+BACKUP_OVERDUE = timedelta(hours=36)
+
+
+async def _backup_overdue(db: AsyncSession) -> dict | None:
+    """E6 R5.4: no successful nightly backup in 36 h is an alert too, even when
+    the job never ran (disabled, server off at 04:00, scheduler stuck)."""
+    job = await db.get(Job, "nightly_backup")
+    if job is None:
+        return None
+    now = datetime.utcnow()
+    last_ok = (await db.execute(select(func.max(JobRun.finished_at)).where(
+        JobRun.job_name == "nightly_backup", JobRun.status.in_(("succeeded", "partial"))))).scalar()
+    since = last_ok or job.updated_at
+    if since is None or now - since < BACKUP_OVERDUE:
+        return None
+    hours = int((now - since).total_seconds() // 3600)
+    return {"id": 0, "job": "nightly_backup", "trigger": "check", "status": "failed", "synthetic": True,
+            "started_at": since.isoformat(), "finished_at": None, "items_total": 0, "items_ok": 0, "items_failed": 0,
+            "error": (f"El último respaldo correcto fue hace {hours} horas." if last_ok else
+                      "Todavía no hay ningún respaldo correcto.") + (" El respaldo nocturno está desactivado." if not job.enabled else ""),
+            "summary": None, "retry_of_run_id": None, "acknowledged": False, "failed_items": []}

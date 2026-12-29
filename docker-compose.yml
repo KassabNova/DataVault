@@ -7,11 +7,15 @@ services:
     volumes:
       - db-data:/app/data
       - ./scans:/app/data/scans/incoming  # Share scan folder with host
+      # Backup disk (docs/DEPLOYMENT.md §8). Set TCG_BACKUP_HOST_DIR=/mnt/backup in ./.env;
+      # unset, an empty volume is used and the nightly backup fails with an alert.
+      - ${TCG_BACKUP_HOST_DIR:-backup-unset}:/backup
     env_file:
       - path: ./backend/.env   # local secrets (Brevo key); optional
         required: false
     environment:
       - TCG_DATABASE_URL=sqlite+aiosqlite:///./data/store.db
+      - TCG_BACKUP_DIR=/backup
       # nginx (frontend container) forwards the visitor IP in X-Real-IP
       - TCG_TRUSTED_PROXIES=127.0.0.1,::1,172.16.0.0/12
     restart: unless-stopped
@@ -39,3 +43,4 @@ services:
 
 volumes:
   db-data:
+  backup-unset:

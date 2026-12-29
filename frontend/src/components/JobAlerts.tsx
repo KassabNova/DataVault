@@ -4,7 +4,7 @@ import { useToast } from './Toast'
 
 interface Failure { game?: string; group_id: number; group: string; url: string | null; status: string; http_status: number | null; error: string | null }
 interface Alert {
-  id: number; job: string; status: string; started_at: string; error: string | null
+  id: number; job: string; status: string; synthetic?: boolean; started_at: string; error: string | null
   items_total: number; items_ok: number; items_failed: number
   summary: { failures?: Failure[]; warnings?: string[] } | null
   failed_items: { key: string; label: string | null; error: string | null }[]
@@ -13,6 +13,7 @@ interface Alert {
 const JOB_NAMES: Record<string, string> = {
   tcgcsv_sync: 'Sincronización de precios TCGCSV',
   price_sync: 'Sincronización de precios (Scryfall/TCGTracking)',
+  nightly_backup: 'Respaldo nocturno',
 }
 
 function when(iso: string) {
@@ -39,13 +40,13 @@ export default function JobAlerts() {
       {alerts.map(a => {
         const failures = a.summary?.failures ?? []
         const warnings = a.summary?.warnings ?? []
-        const problem = a.status === 'failed' ? 'falló' : a.status === 'interrupted' ? 'se interrumpió' : a.status === 'partial' ? 'terminó con errores' : 'aviso'
+        const problem = a.synthetic ? 'atrasado' : a.status === 'failed' ? 'falló' : a.status === 'interrupted' ? 'se interrumpió' : a.status === 'partial' ? 'terminó con errores' : 'aviso'
         return (
           <div key={a.id} className={`rounded border p-3 text-sm ${a.status === 'failed' ? 'bg-red-50 border-red-200 dark:bg-red-950 dark:border-red-900' : 'bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900'}`}>
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <span className="font-semibold">⚠️ {JOB_NAMES[a.job] ?? a.job} {problem}</span>
-                <span className="text-xs text-gray-500 ml-2">{when(a.started_at)} · {a.items_ok}/{a.items_total} archivos ok</span>
+                {!a.synthetic && <span className="text-xs text-gray-500 ml-2">{when(a.started_at)} · {a.items_ok}/{a.items_total} archivos ok</span>}
                 {a.error && <div className="text-xs mt-1">{a.error}</div>}
                 {warnings.map(w => <div key={w} className="text-xs mt-1">{w}</div>)}
               </div>
@@ -56,7 +57,7 @@ export default function JobAlerts() {
                   </button>
                 )}
                 {a.failed_items.length > 0 && <button onClick={() => retry(a)} className="text-xs bg-indigo-600 text-white px-2 py-1 rounded">Reintentar fallidos</button>}
-                <button onClick={() => dismiss(a)} className="text-xs px-2 py-1 rounded border dark:border-gray-600">Descartar</button>
+                {!a.synthetic && <button onClick={() => dismiss(a)} className="text-xs px-2 py-1 rounded border dark:border-gray-600">Descartar</button>}
               </div>
             </div>
             {open === a.id && (

@@ -93,6 +93,6 @@ Decisions referenced: D7 (accounts and deployment), D8 (one site, role-aware nav
 ## Open questions
 
 1. ~~Remote staff access~~ **Resolved 2026-12-29 (D8):** staff and owner pages are reachable from anywhere with a login; access is gated by role, not network. No two-step login and no Cloudflare Access for now; Google sign-in later (E0 task 6c).
-2. **Same email for staff and customer:** if an employee is also a customer with the same email, the login page logs into the staff account and shows a switch to "ver como cliente". OK?
+2. ~~Same email for staff and customer~~ **Resolved 2026-12-29:** the store gives each employee a staff email (e.g. `nombre@sectorseven.mx`). Employees who also shop use their personal email for a customer account. No "ver como cliente" switch is built.
 3. ~~Taller~~ **Resolved 2026-12-29:** yes, Sector Seven sells 3D-printed inserts and parts; R7 is in scope.
 4. ~~Domain~~ **Resolved 2026-12-29:** one address for everything (`sectorseven.mx`, staff area at `/tienda`).

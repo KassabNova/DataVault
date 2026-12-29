@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     secret_key: str = ""
     # Base URL for links in emails (set-password, order status).
     public_base_url: str = "http://localhost"
+    # Nightly backups (E6 R5): a folder on a second disk with a .tcg-backup-disk
+    # marker. Same-device backups are refused unless explicitly allowed (tests).
+    backup_dir: Path | None = None
+    backup_allow_same_device: bool = False
+    # Optional off-site copy after the local backup, e.g. "b2:sector-seven" (rclone remote).
+    rclone_remote: str = ""
     # Calendar day for reports and the sales history (app.store_time).
     store_timezone: str = "America/Mexico_City"
     # Email: "file" writes .eml files to data/outbox; "brevo" uses Brevo's HTTP

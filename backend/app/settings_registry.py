@@ -70,6 +70,11 @@ register(SettingDef(
     description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",
     group="buylist",
 ))
+for _key, _default, _max, _label in (("daily", 14, 60, "Respaldos diarios que se guardan"),
+                                    ("weekly", 8, 52, "Respaldos semanales que se guardan"),
+                                    ("monthly", 12, 120, "Respaldos mensuales que se guardan")):
+    register(SettingDef(key=f"backup_keep_{_key}", kind="int", default=_default, min=1, max=_max, label=_label,
+                        group="backup"))
 register(SettingDef(key="return_window_days", kind="int", default=30, min=0, max=365,
                     label="Días para aceptar devoluciones (después solo el dueño)", group="receipt"))
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),

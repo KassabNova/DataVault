@@ -93,6 +93,6 @@ El Duende's `/eventos` is a "Cartelera de eventos" plus a private-events offer: 
 ## Open questions
 
 1. **Spaces:** what spaces can be booked (whole store, play area, a table zone) and their capacities? Do we take private events at all at launch?
-2. **Store ids:** Sector Seven's WPN store id and Play! Pokémon store id don't exist yet. Development uses Deathstar Games (13279) for Wizards; find a Guadalajara/Zapopan Play! Pokémon store for the same purpose.
+2. ~~Store ids~~ **Resolved 2026-12-29:** Sector Seven's own ids don't exist yet. Development copies Deathstar Games (Wizards store 13279) and **Kids Stop La Perla** for Play! Pokémon (locator `LocationGuid=2bb07894-ed89-2d9b-7824-108aeb86fbd9`, Zapopan, lat 20.6719563, lon -103.416501). The locator page is a JavaScript shell (1 KB of HTML), so the data endpoint it calls must be found in the browser's network tab at task 8.
 3. **Other games:** Riftbound, One Piece, Lorcana and SWU organized play use their own tools (e.g. Bandai TCG+, Melee, Ravensburger Play Hub). Import any of them, or enter those by hand?
 4. **Which weekly events to seed** (carried over from E3): game, day, time, fee.
