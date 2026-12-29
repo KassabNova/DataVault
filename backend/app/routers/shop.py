@@ -11,7 +11,7 @@ from app.models.catalog import CatalogProduct
 from app.models.catalog import CurrentPrice
 from app.models.game import CardSet, Game
 from app.models.sku import Sku, SkuCategory
-from app.models.tournament import Tournament
+from app.models.event import Event
 from app.money import apply_rate, from_cents
 from app.pricing.effective import pick
 from app.settings_registry import get_setting
@@ -136,17 +136,21 @@ async def home(db: AsyncSession = Depends(get_db)):
     arrivals = [(_card_item(s, cards[s.card_id]) if s.card_id in cards else _product_item(s, images)) for s in newest
                 if (s.category_id == "single" and s.card_id in cards) or s.category_id in SHOP_CATEGORIES]
 
-    events = (await db.execute(select(Tournament).where(Tournament.status.in_(("registration", "in_progress")),
-                                                        Tournament.game_id.in_(enabled))
-                               .order_by(Tournament.id.desc()).limit(6))).scalars().all()
+    from datetime import datetime, timedelta
+    now = datetime.utcnow()
+    events = (await db.execute(select(Event).where(
+        Event.status == "scheduled", Event.visibility == "public", Event.ends_at >= now,
+        Event.starts_at < now + timedelta(days=21), (Event.game_id.is_(None)) | Event.game_id.in_(enabled))
+        .order_by(Event.starts_at).limit(6))).scalars().all()
     store = {k: await get_setting(db, f"store_{k}") for k in
              ("display_name", "tagline", "address", "hours", "phone", "whatsapp", "instagram", "maps_url")}
     return {
         "games": game_list,
         "categories": categories,
         "new_arrivals": arrivals,
-        "events": [{"id": t.id, "name": t.name, "game_id": t.game_id, "format": t.format, "status": t.status,
-                    "max_players": t.max_players, "entry_fee_cents": t.entry_fee_cents} for t in events],
+        "events": [{"id": e.id, "name": e.title, "game_id": e.game_id, "format": e.format, "status": e.status, "kind": e.kind,
+                    "max_players": e.capacity, "entry_fee_cents": e.entry_fee_cents,
+                    "starts_at": e.starts_at.isoformat()} for e in events],
         "store": store,
     }
 

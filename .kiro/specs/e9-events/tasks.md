@@ -2,9 +2,10 @@
 
 Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 need only E8 task 2 (shell); sign-ups with accounts need E0 task 6; fees need E1 (done) and E3 task 5.
 
-- [ ] 1. Schema (with E3 task 2)
+- [x] 1. Schema (with E3 task 2)
   - `event`, `event_series`, `event_signup`, `event_space`, `external_event`, `private_event_request`; E3 `tournament` gets `event_id`. Current tournaments get an event each.
   - _R1, R2_
+  - Notes (2026-12-29): migration a7c4e5f6b100 (one migration for both epics). New `event_space` (with `parent_id` for parts: Zona completa 24 = A 8 + B 16, seeded), `event_series` (two example series seeded, D12), `event`, `event_signup`, `external_event`, `private_event_request`; `tournament` rebuilt with `event_id` (required), `kind`, rounds config, `public_code`; `tournament_player` (status, payment, customer), `tournament_round`, `tournament_match`, `prize_rule`, `tournament_prize`; `sale_line.tournament_player_id`. The migration refuses to run if the old tournament tables have rows (they were emptied at the E1 switch-over). `routers/tournaments.py` rewired onto the new tables with the Swiss engine, same response shape, so the current staff page works; creating a tournament creates its event. Shop home lists upcoming public events (next 21 days) from `event`.
 
 - [ ] 2. Recurrence and series job
   - `instances()` pure function with DST tests; `event_series_generate` daily job; "solo este" / "este y los siguientes".
