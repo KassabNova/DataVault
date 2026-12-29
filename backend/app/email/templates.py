@@ -62,6 +62,36 @@ TEMPLATES = {
          "sign up for tournaments and earn points on every purchase."],
         ("Go to the shop", url),
         "You get this email because you created a Sector Seven account."),
+    ("order_ready", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+        f"Tu pedido #{order_id} está listo · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Tu pedido <b>#{order_id}</b> ya está apartado y listo para recoger en tienda"
+         + (f" a partir del {escape(str(pickup_date))}" if pickup_date else "") + ".",
+         "Pagas al recogerlo, en efectivo, tarjeta o transferencia. Menciona tu número de pedido en caja."],
+        ("Ver mi pedido", url),
+        "Recibes este correo porque hiciste un pedido en Sector Seven."),
+    ("order_ready", "en"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+        f"Your order #{order_id} is ready · {_BRAND}",
+        ["Hi " + escape(name) + ",",
+         f"Your order <b>#{order_id}</b> is set aside and ready for pickup in store"
+         + (f" from {escape(str(pickup_date))}" if pickup_date else "") + ".",
+         "You pay at pickup, by cash, card or transfer. Give your order number at the counter."],
+        ("See my order", url),
+        "You get this email because you placed an order at Sector Seven."),
+    ("order_cancelled", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+        f"Pedido #{order_id} cancelado · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Cancelamos tu pedido <b>#{order_id}</b> y liberamos los artículos. No se te cobró nada.",
+         "Si fue un error o quieres hacer otro pedido, escríbenos o visítanos en tienda."],
+        ("Ver mi pedido", url),
+        "Recibes este correo porque hiciste un pedido en Sector Seven."),
+    ("order_cancelled", "en"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+        f"Order #{order_id} cancelled · {_BRAND}",
+        ["Hi " + escape(name) + ",",
+         f"We cancelled your order <b>#{order_id}</b> and released the items. You were not charged.",
+         "If this was a mistake or you want to order again, write to us or visit the store."],
+        ("See my order", url),
+        "You get this email because you placed an order at Sector Seven."),
 }
 
 

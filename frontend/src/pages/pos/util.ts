@@ -20,3 +20,6 @@ export function printReceipt(paper: PaperSize) {
   document.documentElement.dataset.printPaper = paper
   window.print()
 }
+
+/** API timestamps are naive UTC. */
+export const utc = (iso: string) => new Date(iso.endsWith('Z') ? iso : `${iso}Z`)

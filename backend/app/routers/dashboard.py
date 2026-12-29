@@ -1,9 +1,8 @@
-from datetime import date, datetime
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.store_time import day_bounds_utc, today as store_today
 from app.database import get_db
 from app.models.card import Card
 from app.models.sku import Sku
@@ -26,7 +25,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
     catalog_count = (await db.execute(select(func.count(Card.id)).where(Card.delisted_at.is_(None)))).scalar() or 0
     by_game = (await db.execute(select(Card.game_id, func.count(Card.id)).where(Card.delisted_at.is_(None))
                                 .group_by(Card.game_id))).all()
-    start = datetime.combine(date.today(), datetime.min.time())
+    start, _ = day_bounds_utc(store_today())
     done = Sale.status == "completed"
     today = (await db.execute(select(func.count(Sale.id), func.coalesce(func.sum(Sale.total_cents), 0))
                               .where(done, Sale.created_at >= start))).one()

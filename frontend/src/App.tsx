@@ -11,6 +11,9 @@ import Dashboard from './pages/Dashboard'
 import Inventory from './pages/Inventory'
 import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
+import Orders from './pages/orders/Orders'
+import SalesHistory from './pages/sales/SalesHistory'
+import Shifts from './pages/sales/Shifts'
 import Catalog from './pages/Catalog'
 import Scanner from './pages/Scanner'
 import ScanIntake from './pages/ScanIntake'
@@ -49,7 +52,9 @@ function Sidebar() {
       { to: '/catalog', label: `🃏 ${t('nav.catalog')}` },
     ]},
     { items: [
-      { to: '/sales', label: `💰 ${t('nav.sales')}` },
+      { to: '/sales', label: '💰 Caja' },
+      { to: '/sales/history', label: '🧾 Ventas' },
+      { to: '/sales/shifts', label: '🗄️ Cortes' },
       { to: '/orders', label: '📋 Pedidos' },
       { to: '/buylist', label: '💸 Compras' },
     ]},
@@ -59,7 +64,7 @@ function Sidebar() {
       { to: '/tournaments', label: '🏆 Torneos' },
     ]},
     { items: [
-      { to: '/admin/settings', label: '⚙️ Configuración' },
+      { to: '/settings', label: '⚙️ Configuración' },
       ...(isOwner ? [{ to: '/usuarios', label: '👥 Usuarios' }] : []),
     ]},
   ]
@@ -77,7 +82,7 @@ function Sidebar() {
           {navSections.map((section, si) => (
             <div key={si} className={si > 0 ? 'mt-3 pt-3 border-t border-s7-line' : ''}>
               {section.items.map(({ to, label }) => (
-                <NavLink key={to} to={to} onClick={() => setOpen(false)}
+                <NavLink key={to} to={to} end onClick={() => setOpen(false)}
                   className={({ isActive }) => `px-3 py-1.5 text-sm block s7-cut-sm transition-colors ${isActive ? 'bg-s7-violet text-white' : 'text-gray-300 hover:bg-s7-panel hover:text-white'}`}
                 >{label}</NavLink>
               ))}
@@ -121,7 +126,9 @@ function StaffLayout() {
           <Route path="/products" element={<Products />} />
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/sales" element={<Pos />} />
-          <Route path="/orders" element={<Placeholder title="Pedidos Online" />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/sales/history" element={<SalesHistory />} />
+          <Route path="/sales/shifts" element={<Shifts />} />
           <Route path="/buylist" element={<Placeholder title="Compras / Trade-In" />} />
           <Route path="/scanner" element={<Scanner />} />
           <Route path="/scan-intake" element={<ScanIntake />} />

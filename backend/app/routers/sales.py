@@ -1,5 +1,5 @@
 """Sales, voids and returns (E1 tasks 5–6). Staff routes."""
-from datetime import date, datetime, timedelta
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -15,6 +15,7 @@ from app.services import inventory
 from app.services import returns as ret_svc
 from app.services import sales as svc
 from app.settings_registry import get_setting
+from app.store_time import day_bounds_utc, today as store_today
 
 router = APIRouter(prefix="/api/v1/sales", tags=["sales"])
 
@@ -78,6 +79,14 @@ async def sale_dict(db: AsyncSession, s: Sale, with_lines: bool = True) -> dict:
         out["returns"] = [await ret_svc.return_dict(db, r) for r in rets]
         staff = await db.get(StaffUser, s.staff_user_id) if s.staff_user_id else None
         out["staff_name"] = staff.name if staff else None
+    else:  # list row: enough to scan the day without opening each ticket
+        out["methods"] = sorted(set((await db.execute(select(SalePayment.method).where(SalePayment.sale_id == s.id))).scalars()))
+        out["item_count"] = (await db.execute(select(func.coalesce(func.sum(SaleLine.quantity), 0))
+                                              .where(SaleLine.sale_id == s.id))).scalar_one()
+        out["refunded_cents"] = (await db.execute(select(func.coalesce(func.sum(SaleReturn.refund_cents), 0))
+                                                  .where(SaleReturn.sale_id == s.id))).scalar_one()
+        staff = await db.get(StaffUser, s.staff_user_id) if s.staff_user_id else None
+        out["staff_name"] = staff.name if staff else None
     return out
 
 
@@ -106,12 +115,17 @@ async def create_sale(body: SaleIn, db: AsyncSession = Depends(get_db), staff: S
 
 
 @router.get("")
-async def list_sales(day: date | None = None, status: str | None = None, q: str | None = None, page: int = Query(1, ge=1),
+async def list_sales(day: date | None = None, status: str | None = None, q: str | None = None,
+                     shift_id: int | None = None, method: str | None = None, page: int = Query(1, ge=1),
                      per_page: int = Query(50, ge=1, le=200), db: AsyncSession = Depends(get_db)):
     query = select(Sale)
+    if shift_id:
+        query = query.where(Sale.shift_id == shift_id)
+    if method:
+        query = query.where(Sale.id.in_(select(SalePayment.sale_id).where(SalePayment.method == method)))
     if day:
-        start = datetime.combine(day, datetime.min.time())
-        query = query.where(Sale.created_at >= start, Sale.created_at < start + timedelta(days=1))
+        start, end = day_bounds_utc(day)
+        query = query.where(Sale.created_at >= start, Sale.created_at < end)
     if status:
         query = query.where(Sale.status == status)
     if q:
@@ -123,9 +137,8 @@ async def list_sales(day: date | None = None, status: str | None = None, q: str 
 
 @router.get("/reports/daily")
 async def daily_report(day: date | None = None, db: AsyncSession = Depends(get_db)):
-    day = day or date.today()
-    start = datetime.combine(day, datetime.min.time())
-    end = start + timedelta(days=1)
+    day = day or store_today()
+    start, end = day_bounds_utc(day)
     done = select(Sale.id).where(Sale.created_at >= start, Sale.created_at < end, Sale.status == "completed")
     totals = (await db.execute(select(func.count(), func.coalesce(func.sum(Sale.total_cents), 0),
                                       func.coalesce(func.sum(Sale.tax_cents), 0)).where(Sale.id.in_(done)))).one()

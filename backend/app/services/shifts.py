@@ -90,6 +90,23 @@ async def close_shift(db: AsyncSession, counted_cash_cents: int, staff_id: int |
     return shift
 
 
+async def staff_names(db: AsyncSession, ids: set[int]) -> dict[int, str]:
+    from app.models.account import StaffUser
+    if not ids:
+        return {}
+    return dict((await db.execute(select(StaffUser.id, StaffUser.name).where(StaffUser.id.in_(ids)))).all())
+
+
+async def sales_totals(db: AsyncSession, shift_ids: list[int]) -> dict[int, tuple[int, int]]:
+    """shift id -> (completed sales, their total) for the shift list."""
+    if not shift_ids:
+        return {}
+    rows = (await db.execute(select(Sale.shift_id, func.count(), func.coalesce(func.sum(Sale.total_cents), 0))
+                             .where(Sale.shift_id.in_(shift_ids), Sale.status == "completed")
+                             .group_by(Sale.shift_id))).all()
+    return {sid: (n, t) for sid, n, t in rows}
+
+
 async def report(db: AsyncSession, shift: Shift) -> dict:
     done = select(Sale.id).where(Sale.shift_id == shift.id, Sale.status == "completed")
     by_method = dict((await db.execute(select(SalePayment.method, func.sum(SalePayment.amount_cents))
@@ -104,6 +121,7 @@ async def report(db: AsyncSession, shift: Shift) -> dict:
     movements = (await db.execute(select(CashMovement).where(CashMovement.shift_id == shift.id)
                                   .order_by(CashMovement.id))).scalars().all()
     expected = shift.expected_cash_cents if shift.status == "closed" else await expected_cash(db, shift)
+    names = await staff_names(db, {i for i in (shift.opened_by, shift.closed_by, *(m.staff_user_id for m in movements)) if i})
     return {
         "id": shift.id, "status": shift.status,
         "opened_at": shift.opened_at.isoformat() if shift.opened_at else None, "opened_by": shift.opened_by,
@@ -116,6 +134,8 @@ async def report(db: AsyncSession, shift: Shift) -> dict:
         "cash": {"sales_cents": await _cash_in(db, shift.id), "refunds_cents": await _cash_refunded(db, shift.id),
                  "movements_cents": await _movements(db, shift.id)},
         "movements": [{"id": m.id, "amount_cents": m.amount_cents, "reason": m.reason, "staff_user_id": m.staff_user_id,
+                       "staff_name": names.get(m.staff_user_id),
                        "created_at": m.created_at.isoformat() if m.created_at else None} for m in movements],
         "notes": shift.notes,
+        "opened_by_name": names.get(shift.opened_by), "closed_by_name": names.get(shift.closed_by),
     }

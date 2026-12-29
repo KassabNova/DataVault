@@ -82,7 +82,10 @@ async def close(body: CloseIn, db: AsyncSession = Depends(get_db), staff: StaffU
 @router.get("")
 async def list_shifts(limit: int = 30, db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(Shift).order_by(Shift.id.desc()).limit(min(limit, 200)))).scalars().all()
-    return [{"id": s.id, "status": s.status, "opened_at": s.opened_at.isoformat() if s.opened_at else None,
+    names = await svc.staff_names(db, {i for s in rows for i in (s.opened_by, s.closed_by) if i})
+    totals = await svc.sales_totals(db, [s.id for s in rows])
+    return [{"id": s.id, "opened_by_name": names.get(s.opened_by), "closed_by_name": names.get(s.closed_by),
+             "sales_count": totals.get(s.id, (0, 0))[0], "sales_total_cents": totals.get(s.id, (0, 0))[1], "status": s.status, "opened_at": s.opened_at.isoformat() if s.opened_at else None,
              "closed_at": s.closed_at.isoformat() if s.closed_at else None, "opening_cash_cents": s.opening_cash_cents,
              "counted_cash_cents": s.counted_cash_cents, "expected_cash_cents": s.expected_cash_cents,
              "difference_cents": s.difference_cents} for s in rows]

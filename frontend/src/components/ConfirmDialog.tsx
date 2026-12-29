@@ -23,9 +23,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             {state.title && <h3 className="font-bold mb-2">{state.title}</h3>}
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">{state.message}</p>
             <div className="flex justify-end gap-2">
-              <button onClick={() => close(false)} className="px-4 py-1.5 text-sm border dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
+              <button onClick={() => close(false)} className="px-4 py-1.5 text-sm border dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
               <button onClick={() => close(true)} className={`px-4 py-1.5 text-sm rounded text-white ${state.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700'}`}>
-                {state.confirmText || 'Confirm'}
+                {state.confirmText || 'Confirmar'}
               </button>
             </div>
           </div>

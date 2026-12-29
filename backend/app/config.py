@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     secret_key: str = ""
     # Base URL for links in emails (set-password, order status).
     public_base_url: str = "http://localhost"
+    # Calendar day for reports and the sales history (app.store_time).
+    store_timezone: str = "America/Mexico_City"
     # Email: "file" writes .eml files to data/outbox; "brevo" uses Brevo's HTTP
     # API (key in backend/.env); "smtp" sends through any SMTP relay.
     email_backend: str = "file"

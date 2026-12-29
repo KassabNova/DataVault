@@ -48,9 +48,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R10, R11.2_
   - Notes (2026-12-29): `pages/products/` (list with category/game/low-stock/inactive filters and search, create from sealed catalog or scratch with tax-included price, edit incl. barcodes, quick button, online, active; receive with weighted cost; adjust with reason; movement history; market price suggestion). Labels: Code 128 encoder `services/barcode.ts` (tested), label for Brother 62/102 mm continuous tape, one per page, copies. Dashboard lists low-stock SKUs. Known gap: SKUs created from the sealed catalog start without a price when the product has no market price.
 
-- [ ] 10. Online orders, sales history, caja and settings pages
+- [x] 10. Online orders, sales history, caja and settings pages
   - Orders on SKUs with reserve / pickup-to-sale / cancel-release; sales history with void, return, reprint; Caja page; Settings: tax categories, category defaults, receipt store data, rounding.
   - _R12, R8, R9, R3.2_
+  - Notes (2026-12-29): `pages/orders/` (open/picked up/cancelled tabs, search, confirm, ready with customer email, pickup charged as a POS sale at the reserved price via `POST /orders/{id}/pickup`, cancel releases stock and emails). `pages/sales/SalesHistory.tsx` (/sales/history: day summary, filters, ticket detail, reprint, return, void with reason; `?turno=` filters by shift). `pages/sales/Shifts.tsx` (/sales/shifts: open shift controls, cortes list, detail with cash math, categories, movements). Settings: tax rates and per-category tax (`components/TaxPanel.tsx`); rounding and receipt data were already there. Days are store-local (`app/store_time.py`, TCG_STORE_TIMEZONE=America/Mexico_City), so a 21:00 sale counts on its own day. Nav: Caja, Ventas, Cortes; fixed Configuración link (/settings).
 
 - [ ] 11. Reports and cleanup
   - Sales report (sales, returns, net, tax by rate, by method/category/game, margin) with CSV; catalog/shop/kiosk show shelf prices for stocked SKUs; remove the transitional `/inventory` wrappers and old models.

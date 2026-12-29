@@ -11,15 +11,15 @@ import {
 } from './cart'
 import { CardPickDialog, type CatalogCard } from './CardPickDialog'
 import { PaymentDialog } from './PaymentDialog'
-import { Receipt, type ReceiptData } from './Receipt'
+import type { ReceiptData } from './Receipt'
+import { ReceiptModal } from './ReceiptModal'
 import { ReturnDialog } from './ReturnDialog'
 import { Modal, ShiftBar, type ShiftReport } from './ShiftBar'
-import { errorText, printReceipt, type PaperSize } from './util'
+import { errorText } from './util'
 
 interface SearchResult { skus: (SkuLike & { quantity: number })[]; cards: CatalogCard[] }
 interface Category { id: string; name: string; default_tax_category_id: string }
 
-const PAPER_KEY = 's7_receipt_paper'
 
 export default function Pos() {
   const toast = useToast()
@@ -34,7 +34,6 @@ export default function Pos() {
   const [pick, setPick] = useState<CatalogCard | null>(null)
   const [editing, setEditing] = useState<CartLine | null>(null)
   const [receipt, setReceipt] = useState<ReceiptData | null>(null)
-  const [paper, setPaper] = useState<PaperSize>(() => (localStorage.getItem(PAPER_KEY) as PaperSize) || '80mm')
   const [busy, setBusy] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -249,22 +248,12 @@ export default function Pos() {
                     onRemove={() => { setCart(removeLine(cart, editing.key)); setEditing(null) }} />
       )}
       {receipt && (
-        <Modal title={`Venta ${receipt.sale.number}`} onClose={() => { setReceipt(null); searchRef.current?.focus() }}>
+        <ReceiptModal data={receipt} closeLabel="Nueva venta" onClose={() => { setReceipt(null); searchRef.current?.focus() }}>
           <div className="text-center mb-3">
             <p className="text-sm text-gray-500">Total {formatMXN(receipt.sale.total_cents)}</p>
             {receipt.sale.change_cents > 0 && <p className="text-3xl font-bold text-green-600">Cambio {formatMXN(receipt.sale.change_cents)}</p>}
           </div>
-          <div className="border rounded max-h-72 overflow-y-auto bg-white"><Receipt data={receipt} paper={paper} /></div>
-          <div className="flex items-center gap-2 mt-4">
-            <select value={paper} onChange={e => { setPaper(e.target.value as PaperSize); localStorage.setItem(PAPER_KEY, e.target.value) }}
-                    className="bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-2 py-2 text-sm">
-              <option value="80mm">Térmica 80 mm</option><option value="letter">Carta</option>
-            </select>
-            <button onClick={() => printReceipt(paper)} className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded py-2">Imprimir</button>
-            <button onClick={() => { setReceipt(null); searchRef.current?.focus() }} className="flex-1 border dark:border-gray-700 rounded py-2">Nueva venta</button>
-          </div>
-          <div id="s7-print" aria-hidden><Receipt data={receipt} paper={paper} /></div>
-        </Modal>
+        </ReceiptModal>
       )}
     </div>
   )

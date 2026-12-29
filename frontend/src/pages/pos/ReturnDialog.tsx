@@ -8,10 +8,10 @@ import type { SaleOut } from './Receipt'
 import { Modal } from './ShiftBar'
 import { errorText, methodLabel } from './util'
 
-export function ReturnDialog({ shiftOpen, onDone, onClose }: { shiftOpen: boolean; onDone: () => void; onClose: () => void }) {
+export function ReturnDialog({ shiftOpen, onDone, onClose, initial }: { shiftOpen: boolean; onDone: () => void; onClose: () => void; initial?: SaleOut }) {
   const toast = useToast()
-  const [number, setNumber] = useState('')
-  const [sale, setSale] = useState<SaleOut | null>(null)
+  const [number, setNumber] = useState(initial?.number ?? '')
+  const [sale, setSale] = useState<SaleOut | null>(initial ?? null)
   const [qty, setQty] = useState<Record<number, number>>({})
   const [damaged, setDamaged] = useState<Record<number, boolean>>({})
   const [method, setMethod] = useState<'cash' | 'card' | 'transfer'>(shiftOpen ? 'cash' : 'card')
@@ -50,11 +50,11 @@ export function ReturnDialog({ shiftOpen, onDone, onClose }: { shiftOpen: boolea
   const field = 'bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-3 py-2 text-sm'
   return (
     <Modal title="Devolución" onClose={onClose} wide>
-      <div className="flex gap-2 mb-4">
+      {!initial && <div className="flex gap-2 mb-4">
         <input autoFocus value={number} onChange={e => setNumber(e.target.value)} onKeyDown={e => e.key === 'Enter' && find()}
                placeholder="Número de ticket (ej. 2026-000123 o 123)" className={`${field} flex-1`} />
         <button onClick={find} className="bg-indigo-600 text-white rounded px-4 text-sm font-semibold">Buscar</button>
-      </div>
+      </div>}
       {sale && (
         <>
           <p className="text-sm mb-2">Ticket <b>{sale.number}</b> · {formatMXN(sale.total_cents)} {sale.status === 'voided' && <span className="text-red-500">(anulado)</span>}</p>

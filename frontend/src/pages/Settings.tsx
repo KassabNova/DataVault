@@ -3,6 +3,7 @@ import { api } from '../services/api'
 import { useToast } from '../components/Toast'
 import JobsPanel from '../components/JobsPanel'
 import GamesPanel from '../components/GamesPanel'
+import TaxPanel from '../components/TaxPanel'
 
 interface SettingRow {
   key: string; kind: string; group: string; label: string; description: string
@@ -80,6 +81,10 @@ export default function Settings() {
   return (
     <div className="p-6 max-w-6xl">
       <h1 className="text-2xl font-bold mb-4">Configuración</h1>
+      <section className="mb-6">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">Impuestos</h2>
+        <TaxPanel />
+      </section>
       {groups.map(g => (
         <section key={g} className="mb-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">{GROUP_TITLES[g] ?? g}</h2>
