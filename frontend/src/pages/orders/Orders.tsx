@@ -63,9 +63,9 @@ export default function Orders() {
     <div className="p-6">
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <h1 className="text-2xl font-bold mr-auto">Pedidos en línea</h1>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Número, nombre o correo" className={`${field} w-72`} />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Número, nombre o correo" className={`${field} w-72 max-w-full`} />
       </div>
-      <div className="flex gap-1 mb-4 border-b dark:border-gray-700">
+      <div className="flex gap-1 mb-4 border-b dark:border-gray-700 overflow-x-auto">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
                   className={`px-3 py-2 text-sm -mb-px border-b-2 ${tab === t.id ? 'border-indigo-500 text-white' : 'border-transparent text-gray-400'}`}>

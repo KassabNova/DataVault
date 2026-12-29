@@ -74,6 +74,9 @@
 @keyframes s7-folder-open { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(-6px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; } }
 @keyframes s7-folder-item { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes s7-folder-lift { 50% { transform: translateY(-3px); } }
+/* Form controls never push a phone page sideways (long option names, fixed widths). */
+@layer base { select, input, textarea { max-width: 100%; } }
+
 @keyframes s7-float { 50% { transform: translateY(-10px) rotate(-1deg); } }
 @keyframes s7-pop { from { opacity: 0; transform: scale(.6) translateY(20px); } to { opacity: 1; transform: none; } }
 @keyframes s7-wave { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }

@@ -38,15 +38,15 @@ function EventRow({ e }: { e: PublicEvent }) {
   const g = gameStyle(e.game_id)
   const left = e.capacity ? e.capacity - (e.signed_up ?? 0) : null
   return (
-    <Link to={`/eventos/${e.id}`} className={`${panel} flex items-center gap-4 p-3 hover:border-s7-neon`}>
-      <span className="font-s7-mono text-sm text-s7-cyan w-14">{fmt(e.starts_at, { hour: '2-digit', minute: '2-digit' })}</span>
-      <span className="font-s7-mono text-xs w-12" style={{ color: g.accent }}>{e.game_id ? g.short : KIND[e.kind]?.slice(0, 4).toUpperCase()}</span>
+    <Link to={`/eventos/${e.id}`} className={`${panel} flex items-center gap-3 sm:gap-4 p-3 hover:border-s7-neon`}>
+      <span className="font-s7-mono text-sm text-s7-cyan w-14 shrink-0">{fmt(e.starts_at, { hour: '2-digit', minute: '2-digit' })}</span>
+      <span className="font-s7-mono text-xs w-12 shrink-0 hidden sm:block" style={{ color: g.accent }}>{e.game_id ? g.short : KIND[e.kind]?.slice(0, 4).toUpperCase()}</span>
       <span className="flex-1 min-w-0">
-        <span className="block text-white truncate">{e.title}</span>
-        <span className="block text-xs text-gray-400">{[KIND[e.kind], e.format, e.space_name, e.entry_fee_cents ? `entrada ${money(e.entry_fee_cents / 100)}` : 'entrada libre'].filter(Boolean).join(' · ')}</span>
+        <span className="block text-white line-clamp-2 sm:truncate">{e.title}</span>
+        <span className="block text-xs text-gray-400 break-words"><span className="sm:hidden" style={{ color: g.accent }}>{e.game_id ? `${g.short} · ` : ''}</span>{[KIND[e.kind], e.format, e.space_name, e.entry_fee_cents ? `entrada ${money(e.entry_fee_cents / 100)}` : 'entrada libre'].filter(Boolean).join(' · ')}</span>
       </span>
       {e.signup_open && <span className="hidden sm:inline font-s7-mono text-[10px] uppercase px-2 py-1 border border-s7-neon text-s7-neon">Inscríbete</span>}
-      {left !== null && <span className={`font-s7-mono text-[10px] uppercase px-2 py-1 ${left > 0 ? 'bg-s7-cyan text-s7-ink' : 'bg-s7-pink text-s7-ink'}`}>{left > 0 ? `${left} lugares` : 'lleno'}</span>}
+      {left !== null && <span className={`shrink-0 whitespace-nowrap font-s7-mono text-[10px] uppercase px-2 py-1 ${left > 0 ? 'bg-s7-cyan text-s7-ink' : 'bg-s7-pink text-s7-ink'}`}>{left > 0 ? `${left} lugares` : 'lleno'}</span>}
     </Link>
   )
 }
@@ -102,7 +102,7 @@ export default function Events() {
           {[...byDay.entries()].map(([day, evs]) => (
             <div key={day} className="grid sm:grid-cols-[auto_1fr] gap-4">
               <DateTile iso={evs[0].starts_at} />
-              <div className="space-y-2">{evs.map(e => <EventRow key={e.id} e={e} />)}</div>
+              <div className="space-y-2 min-w-0">{evs.map(e => <EventRow key={e.id} e={e} />)}</div>
             </div>
           ))}
         </div>

@@ -109,11 +109,11 @@ export default function Buylist() {
         {trade && <button onClick={discard} className="text-sm text-red-400 hover:underline">Cancelar compra</button>}
       </div>
       <div className="grid xl:grid-cols-[1fr_340px] gap-4 items-start">
-        <div>
-          <div className="flex gap-2 mb-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap gap-2 mb-2">
             <input ref={searchRef} autoFocus value={q} onChange={e => setQ(e.target.value)}
                    onKeyDown={e => { if (e.key === 'Enter' && hits[0]) add(hits[0]); if (e.key === 'Escape') setQ('') }}
-                   placeholder="Busca la carta (nombre o número, ej. 168/298) y Enter para agregar" className={`${field} flex-1 py-2`} />
+                   placeholder="Busca la carta (nombre o número, ej. 168/298) y Enter para agregar" className={`${field} flex-1 min-w-0 basis-60 py-2`} />
             <select value={game} onChange={e => setGame(e.target.value)} className={field}>
               <option value="">Todos los juegos</option>{games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
             </select>

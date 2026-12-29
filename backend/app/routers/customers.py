@@ -280,7 +280,7 @@ async def my_loyalty(db: AsyncSession = Depends(get_db), customer: Customer = De
         await db.commit()
     rows = (await db.execute(select(LedgerEntry).where(LedgerEntry.customer_id == c.id)
                              .order_by(LedgerEntry.id.desc()).limit(100))).scalars().all()
-    qr = segno.make_qr(c.code, error="m").svg_inline(scale=8, border=2, dark="#0b0614", light="#ffffff")
+    qr = segno.make_qr(c.code, error="m").svg_inline(scale=8, border=2, omitsize=True, dark="#0b0614", light="#ffffff")
     return {**svc.to_dict(c, full=True), "qr_svg": qr,
             "terms_version_accepted": c.terms_version_accepted,
             "rules": {"redeem_step": int(await get_setting(db, "points_redeem_step")),
