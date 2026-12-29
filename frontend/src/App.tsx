@@ -12,6 +12,7 @@ import Inventory from './pages/Inventory'
 import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
+import Buylist from './pages/buylist/Buylist'
 import Reports from './pages/reports/Reports'
 import SalesHistory from './pages/sales/SalesHistory'
 import Shifts from './pages/sales/Shifts'
@@ -32,11 +33,6 @@ import Login, { SetPassword } from './pages/auth/Login'
 import StaffUsers from './pages/StaffUsers'
 import { useSession } from './app/session'
 import { SessionProvider } from './app/SessionProvider'
-
-// Lazy placeholder for pages we'll build out
-function Placeholder({ title }: { title: string }) {
-  return <div className="p-8"><h2 className="text-2xl font-bold">{title}</h2><p className="text-gray-500 mt-2">En construcción...</p></div>
-}
 
 function Sidebar() {
   const { t } = useTranslation()
@@ -131,7 +127,7 @@ function StaffLayout() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/sales/history" element={<SalesHistory />} />
           <Route path="/sales/shifts" element={<Shifts />} />
-          <Route path="/buylist" element={<Placeholder title="Compras / Trade-In" />} />
+          <Route path="/buylist" element={<Buylist />} />
           <Route path="/scanner" element={<Scanner />} />
           <Route path="/scan-intake" element={<ScanIntake />} />
           <Route path="/tournaments" element={<Tournaments />} />

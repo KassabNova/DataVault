@@ -23,7 +23,7 @@ interface Category { id: string; name: string }
 const REASONS: Record<string, string> = {
   adjust_count: 'Conteo', adjust_damaged: 'Dañado', adjust_lost: 'Perdido', adjust_found: 'Encontrado', adjust_personal: 'Uso interno',
   sale: 'Venta', return: 'Devolución', void: 'Anulación', receive: 'Entrada', order_reserve: 'Apartado', order_release: 'Liberado',
-  order_pickup: 'Entregado', intake: 'Escaneo', initial: 'Inicial',
+  order_pickup: 'Entregado', intake: 'Escaneo', initial: 'Inicial', trade_in: 'Compra', import: 'Importación',
 }
 const field = 'w-full bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-3 py-2 text-sm'
 const fieldAuto = field.replace('w-full ', '')

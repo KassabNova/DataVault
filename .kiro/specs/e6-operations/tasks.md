@@ -2,21 +2,23 @@
 
 Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`. Tasks 7–9 only need E0 and can be done early; the rest need E1 and E2.
 
-- [ ] 1. Orders service and API
+- [x] 1. Orders service and API (done in E1 task 10)
   - Status enum and transitions, status history, emails, overdue query, pick flags, pickup through the POS.
   - _R1.2, R1.4–R1.6_
 
-- [ ] 2. Orders page
+- [x] 2. Orders page (done in E1 task 10)
   - Tabs by status, sidebar badge, detail with pick list, "Entregar" opening the POS with the order.
   - _R1.1, R1.3_
 
-- [ ] 3. Buylist offers and trade-in API
+- [x] 3. Buylist offers and trade-in API
   - Offer math with condition and language multipliers, exclusions, credit bonus; draft trade-ins; accept in one transaction (payout + receive into SKUs); flags; trade-in receipt.
   - _R2_
+  - Notes (2026-12-29): `app/buylist/offers.py` (market × rule buy % (default 55 %) × condition % × non-English %, rounded down to $1; credit = cash × 130 %), `services/trade_ins.py`, migration d4f1b2c3e700 (draft/accepted/cancelled, offers, flags, `buylist_exclusion`). Drafts autosave (POST/PUT `/trade-ins`); accept pays cash out of the open shift (cash movement "Compra de cartas #id") or by transfer with a reference; flagged lines (offer ≥ $200) need `flags_checked`; changed totals scale unit costs; stock comes in with reason `trade_in` at weighted cost (fixed: inventory now averages cost for trade_in/import/intake, not only receive). **Store credit is refused until E2.** Exclusions per game or card (owner). Receipt `/trade-ins/{id}/receipt`. Settings → Compras: condition %, default buy %, non-English %, rounding, flag threshold.
 
-- [ ] 4. Buylist page
+- [x] 4. Buylist page
   - Search, lines, totals cash vs credit, customer, accept; keyboard flow.
   - _R2.1, R2.4_
+  - Notes (2026-12-29): `pages/buylist/` at /buylist: search + Enter adds (same card merges), per-line condition/finish/language/qty/offer with "sugerida" reset, market column, flags, $0 exclusions, totals cash vs credit, seller name/notes, pay dialog (cash/transfer, editable total, flag check), printable seller receipt with signature line, history. Draft survives a reload. No exclusions UI yet (API only). Seller is a name field until E2 customers.
 
 - [ ] 5. CSV import
   - Format detection (ManaBox, TCGplayer, Moxfield, Delver Lens, store template), normalization, matching, preview batch, resolve, confirm, skipped-rows CSV; sealed by barcode. Sample files of each format as fixtures.

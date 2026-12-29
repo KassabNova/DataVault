@@ -17,9 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.sku import StockMovement
 
+RECEIPTS = {"receive", "trade_in", "import", "intake"}  # stock in at a cost: weighted average
 ADJUST_REASONS = {"adjust_count", "adjust_damaged", "adjust_lost", "adjust_found", "adjust_personal"}
 REASONS = ADJUST_REASONS | {"sale", "return", "void", "receive", "order_reserve", "order_release",
-                            "order_pickup", "import", "intake", "audit"}
+                            "order_pickup", "import", "intake", "audit", "trade_in"}
 
 
 class InventoryError(ValueError):
@@ -88,7 +89,7 @@ async def apply(db: AsyncSession, sku_id: int, delta: int, reason: str, *, reser
     quantity, reserved = row
 
     cost = before.cost_cents
-    if reason == "receive" and delta > 0 and unit_cost_cents is not None:
+    if reason in RECEIPTS and delta > 0 and unit_cost_cents is not None:
         old_qty = max(before.quantity, 0)
         cost = unit_cost_cents if cost is None or old_qty == 0 else \
             (old_qty * cost + delta * unit_cost_cents + (old_qty + delta) // 2) // (old_qty + delta)

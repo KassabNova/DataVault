@@ -70,6 +70,19 @@ register(SettingDef(
     description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",
     group="buylist",
 ))
+for _cond, _pct in (("nm", 100), ("lp", 85), ("mp", 70), ("hp", 50), ("dmg", 25)):
+    register(SettingDef(key=f"buylist_condition_{_cond}_pct", kind="int", default=_pct, min=0, max=100,
+                        label=f"Oferta por condición {_cond.upper()} (%)", group="buylist"))
+register(SettingDef(key="buylist_default_buy_pct", kind="int", default=55, min=0, max=100,
+                    label="Oferta en efectivo sin regla (% del mercado)",
+                    description="Se usa cuando ninguna regla de precios define el multiplicador de compra.", group="buylist"))
+register(SettingDef(key="buylist_non_english_pct", kind="int", default=100, min=0, max=150,
+                    label="Oferta para cartas en otro idioma (%)", description="Sobre la oferta en inglés.", group="buylist"))
+register(SettingDef(key="buylist_round_cents", kind="int", default=100, min=1, max=10000,
+                    label="Redondeo de ofertas hacia abajo (centavos)", group="buylist"))
+register(SettingDef(key="buylist_flag_cents", kind="int", default=20000, min=0, max=10000000,
+                    label="Revisar en persona ofertas desde (centavos)",
+                    description="Las cartas con oferta igual o mayor se marcan para revisar autenticidad y condición.", group="buylist"))
 for _key, _default, _max, _label in (("daily", 14, 60, "Respaldos diarios que se guardan"),
                                     ("weekly", 8, 52, "Respaldos semanales que se guardan"),
                                     ("monthly", 12, 120, "Respaldos mensuales que se guardan")):

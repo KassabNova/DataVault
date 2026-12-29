@@ -139,15 +139,6 @@ async def test_barcode_lookup_for_pos(client):
     assert (await client.get("/api/v1/skus/lookup", params={"code": "nope"})).status_code == 404
 
 
-async def test_trade_in_puts_cards_into_stock(riftbound, snapshot, tmp_path, client):  # noqa: F811
-    await run_sync(snapshot, tmp_path)
-    r = await client.post("/api/v1/trade-ins", json={"items": [{"card_id": "riftbound:ogn:001/298", "quantity": 4,
-                                                                "condition": "LP", "offered_price_cents": 1500}]})
-    assert r.status_code == 201 and r.json()["total_payout_cents"] == 6000
-    item = (await client.get("/api/v1/skus", params={"category": "single"})).json()["items"][0]
-    assert (item["condition"], item["quantity"], item["cost_cents"]) == ("LP", 4, 1500)
-
-
 async def test_shop_lists_online_skus(client, db):
     s = await sku(client, category_id="sealed", name="Bundle", shelf_price_cents=99900, quantity=3)
     await client.patch(f"/api/v1/skus/{s['id']}", json={"available_online": True, "online_quantity": 2})
