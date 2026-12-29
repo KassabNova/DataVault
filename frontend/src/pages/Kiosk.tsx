@@ -5,6 +5,9 @@ import { formatMXN } from '../services/money'
 interface InStore { sku_id: number; condition: string; finish: string; language: string; shelf_price_cents: number; sellable: number }
 interface Lookup { in_store: InStore[]; store: { buy_price: number | null } }
 
+/** "mtg:ecc" → "ECC": the set code a player reads on the card. */
+const setCode = (id: string | null | undefined) => (id ?? '').split(':').pop()!.toUpperCase()
+
 export default function Kiosk() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
@@ -52,7 +55,7 @@ export default function Kiosk() {
           {selected.image_url && <img src={selected.image_url} className="w-64 rounded-lg shadow-2xl" />}
           <div>
             <h1 className="text-3xl font-bold mb-2">{selected.name}</h1>
-            <p className="text-gray-400 mb-4">{selected.set_id} · #{selected.collector_number} · {selected.rarity}</p>
+            <p className="text-gray-400 mb-4">{setCode(selected.set_id)} · #{selected.collector_number} · {selected.rarity}</p>
             {price === null ? <p className="text-gray-500 text-lg">Buscando precio…</p> : price.in_store?.length ? (
               <div className="space-y-2">
                 <div className="text-5xl font-bold text-green-400">{formatMXN(price.in_store[0].shelf_price_cents)}</div>
@@ -80,7 +83,7 @@ export default function Kiosk() {
                 <button key={card.id} onClick={() => selectCard(card)} aria-current={card.id === selected.id}
                   className={`shrink-0 w-24 rounded-lg overflow-hidden border-2 transition ${card.id === selected.id ? 'border-indigo-500' : 'border-gray-800 hover:border-gray-600'}`}>
                   {card.image_url ? <img src={card.image_url} className="w-full" loading="lazy" /> : <div className="aspect-[2.5/3.5] bg-gray-800 text-[10px] text-gray-400 p-1">{card.name}</div>}
-                  <div className="text-[10px] text-gray-400 py-1 truncate px-1">{card.set_id} #{card.collector_number}</div>
+                  <div className="text-[10px] text-gray-400 py-1 truncate px-1">{setCode(card.set_id)} #{card.collector_number}</div>
                 </button>
               ))}
             </div>
@@ -114,7 +117,7 @@ export default function Kiosk() {
               ) : (
                 <div className="aspect-[2.5/3.5] bg-gray-800 flex items-center justify-center text-xs text-gray-500">{card.name}</div>
               )}
-              <div className="text-xs text-gray-400 py-1 truncate px-1">{card.set_id} #{card.collector_number}</div>
+              <div className="text-xs text-gray-400 py-1 truncate px-1">{setCode(card.set_id)} #{card.collector_number}</div>
             </button>
           ))}
         </div>
