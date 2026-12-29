@@ -1,34 +1,117 @@
-import { Link, Outlet } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useCart } from './ShopCart'
-import StoreLogo from '../../components/StoreLogo'
+import { ShopDataProvider } from '../../components/shop/ShopDataProvider'
+import { CATEGORY_LABEL, gameStyle, useShopData } from '../../components/shop/data'
+import { CartIcon } from '../../components/shop/icons'
 
 export default function ShopLayout() {
-  const { t } = useTranslation()
+  return (
+    <ShopDataProvider>
+      {/* `dark` so the cart, checkout and order pages use their dark styles inside the shop. */}
+      <div className="dark s7-backdrop min-h-screen text-gray-200 flex flex-col">
+        <ShopHeader />
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6">
+          <Outlet />
+        </main>
+        <ShopFooter />
+      </div>
+    </ShopDataProvider>
+  )
+}
+
+function ShopHeader() {
   const { items } = useCart()
+  const { data } = useShopData()
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const [menu, setMenu] = useState(false)
   const token = localStorage.getItem('customer_token')
+  const count = items.reduce((n, i) => n + i.quantity, 0)
+
+  const search = (e: React.FormEvent) => {
+    e.preventDefault()
+    navigate(`/shop/catalog${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
+    setMenu(false)
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 dark:text-gray-100">
-      <header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/shop" className="block w-40 text-indigo-600"><StoreLogo /></Link>
-          <nav className="flex items-center gap-4 text-sm">
-            <Link to="/shop" className="hover:text-indigo-600">{t('shop.browse')}</Link>
-            <Link to="/shop/cart" className="hover:text-indigo-600 relative">
-              🛒 {items.length > 0 && <span className="absolute -top-1 -right-3 bg-indigo-600 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">{items.length}</span>}
-            </Link>
-            {token ? (
-              <Link to="/shop/orders" className="hover:text-indigo-600">{t('shop.my_orders')}</Link>
-            ) : (
-              <Link to="/shop/login" className="hover:text-indigo-600">{t('shop.login')}</Link>
-            )}
-          </nav>
+    <header className="sticky top-0 z-40 bg-s7-ink/90 backdrop-blur border-b border-s7-line">
+      <div className="bg-s7-violet text-white text-center font-s7-mono text-[11px] tracking-widest uppercase py-1.5 px-4">
+        Aparta en línea y recoge en tienda · Compramos tus cartas
+      </div>
+      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
+        <button className="md:hidden text-2xl text-s7-neon" onClick={() => setMenu(m => !m)} aria-label="Menú">☰</button>
+        <Link to="/shop" className="shrink-0" aria-label="Sector Seven, inicio">
+          <img src="/brand/s77-light.png" alt="Sector Seven" className="h-11 w-auto" />
+        </Link>
+        <form onSubmit={search} className="flex-1 max-w-xl hidden sm:flex">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Busca una carta, un sobre, un juego…"
+                 className="w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-4 py-2 text-sm text-white placeholder:text-gray-500 s7-cut-sm" />
+          <button className="-ml-px px-4 bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-sm font-semibold s7-cut-sm">Buscar</button>
+        </form>
+        <nav className="ml-auto flex items-center gap-4 text-sm">
+          <Link to={token ? '/shop/orders' : '/shop/login'} className="hover:text-white hidden sm:block">
+            {token ? 'Mis pedidos' : 'Entrar'}
+          </Link>
+          <Link to="/shop/cart" className="relative flex items-center gap-1 hover:text-white" aria-label={`Carrito, ${count} artículos`}>
+            <CartIcon />
+            {count > 0 && <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 bg-s7-pink text-s7-ink text-[11px] font-bold rounded-full flex items-center justify-center">{count}</span>}
+          </Link>
+        </nav>
+      </div>
+
+      {/* Games first: that's how players look for things. */}
+      <div className={`${menu ? 'block' : 'hidden'} md:block border-t border-s7-line`}>
+        <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row md:items-center gap-1 md:gap-5 py-2 text-sm overflow-x-auto">
+          <form onSubmit={search} className="sm:hidden flex mb-2">
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar…"
+                   className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white" />
+          </form>
+          {data.games.map(g => (
+            <NavLink key={g.id} to={`/shop/catalog?game=${g.id}`} onClick={() => setMenu(false)}
+                     className="whitespace-nowrap py-1 hover:text-white flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rotate-45" style={{ background: gameStyle(g.id).accent }} />{g.name}
+            </NavLink>
+          ))}
+          <span className="hidden md:block w-px h-4 bg-s7-line" />
+          {['sealed', 'board_game', 'accessory'].map(c => (
+            <NavLink key={c} to={`/shop/catalog?type=${c}`} onClick={() => setMenu(false)} className="whitespace-nowrap py-1 hover:text-white">
+              {CATEGORY_LABEL[c]}
+            </NavLink>
+          ))}
+          <a href="/shop#torneos" onClick={() => setMenu(false)} className="whitespace-nowrap py-1 text-s7-cyan hover:text-white">Torneos</a>
         </div>
-      </header>
-      <main className="max-w-6xl mx-auto px-4 py-6">
-        <Outlet />
-      </main>
-    </div>
+      </div>
+    </header>
+  )
+}
+
+function ShopFooter() {
+  const { data: { store } } = useShopData()
+  return (
+    <footer className="mt-16 border-t border-s7-line bg-s7-ink">
+      <div className="max-w-7xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-3 text-sm">
+        <div>
+          <img src="/brand/wordmark-light.png" alt="Sector Seven" className="h-14 w-auto mb-3" />
+          <p className="text-gray-400">{store.tagline}</p>
+        </div>
+        <div className="space-y-1">
+          <p className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan mb-2">Tienda</p>
+          <Link to="/shop/catalog?type=single" className="block hover:text-white">Singles</Link>
+          <Link to="/shop/catalog?type=sealed" className="block hover:text-white">Sellado</Link>
+          <Link to="/shop/catalog?type=accessory" className="block hover:text-white">Accesorios</Link>
+          <Link to="/shop/orders" className="block hover:text-white">Mis pedidos</Link>
+        </div>
+        <div className="space-y-1">
+          <p className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan mb-2">Visítanos</p>
+          {store.address && <p>{store.address}</p>}
+          {store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} className="block hover:text-white">WhatsApp</a>}
+          {store.instagram && <a href={`https://instagram.com/${store.instagram}`} className="block hover:text-white">@{store.instagram}</a>}
+          <a href="/shop#visitanos" className="block hover:text-white">Horario y ubicación</a>
+        </div>
+      </div>
+      <p className="text-center font-s7-mono text-[10px] tracking-widest text-gray-600 pb-6">SECTORSEVEN.MX · PRECIOS EN MXN CON IVA INCLUIDO</p>
+    </footer>
   )
 }

@@ -1,5 +1,5 @@
-"""Online shop browsing (public). Lists SKUs flagged for online sale; `id` is
-the SKU id, prices are MXN amounts (shelf price, IVA included)."""
+"""Online shop (public). Lists SKUs flagged for online sale; `id` is the SKU
+id, prices are MXN amounts (shelf price, IVA included)."""
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,10 +8,19 @@ from app.catalog.games import enabled_game_ids
 from app.database import get_db
 from app.models.card import Card
 from app.models.catalog import CatalogProduct
-from app.models.sku import Sku
+from app.models.game import Game
+from app.models.sku import Sku, SkuCategory
+from app.models.tournament import Tournament
 from app.money import from_cents
+from app.settings_registry import get_setting
 
 router = APIRouter(prefix="/api/v1/shop", tags=["shop"])
+
+# Game order on the shop: the store's main game first, then by name.
+GAME_ORDER = ["riftbound", "mtg", "pokemon", "onepiece", "lorcana", "yugioh", "swu", "fab"]
+# Categories customers can browse (drinks, food and services are POS-only).
+SHOP_CATEGORIES = ("sealed", "board_game", "accessory")
+SORTS = {"name", "new", "price_asc", "price_desc"}
 
 
 def _available(s: Sku) -> int:
@@ -24,39 +33,117 @@ def _online(enabled):
             (Sku.game_id.is_(None)) | Sku.game_id.in_(enabled))
 
 
+def _order(sort: str, name_col):
+    return {"new": Sku.created_at.desc(), "price_asc": Sku.shelf_price_cents.asc(),
+            "price_desc": Sku.shelf_price_cents.desc()}.get(sort, name_col)
+
+
+def _card_item(s: Sku, c: Card) -> dict:
+    return {
+        "id": s.id, "kind": "card", "card_id": c.id, "name": c.name_en, "image_url": c.image_url_small,
+        "rarity": c.rarity, "set_id": c.set_id, "condition": s.condition, "language": s.language,
+        "is_foil": s.finish == "foil", "finish": s.finish, "price": float(from_cents(s.shelf_price_cents)),
+        "price_cents": s.shelf_price_cents, "available": _available(s), "game_id": s.game_id,
+    }
+
+
+def _product_item(s: Sku, images: dict) -> dict:
+    return {
+        "id": s.id, "kind": "product", "name": s.name, "game_id": s.game_id, "product_type": s.category_id,
+        "image_url": s.image_url or images.get(s.catalog_product_id), "language": s.language,
+        "price": float(from_cents(s.shelf_price_cents)), "price_cents": s.shelf_price_cents,
+        "available": _available(s), "description": s.notes,
+    }
+
+
+async def _images(db, skus) -> dict:
+    ids = [s.catalog_product_id for s in skus if s.catalog_product_id]
+    if not ids:
+        return {}
+    return dict((await db.execute(select(CatalogProduct.id, CatalogProduct.image_url)
+                                  .where(CatalogProduct.id.in_(ids)))).all())
+
+
 @router.get("/cards")
-async def browse_cards(q: str | None = None, game: str | None = None, page: int = Query(1, ge=1),
-                       per_page: int = Query(24, ge=1, le=48), db: AsyncSession = Depends(get_db)):
+async def browse_cards(q: str | None = None, game: str | None = None, sort: str = "name",
+                       page: int = Query(1, ge=1), per_page: int = Query(24, ge=1, le=48),
+                       db: AsyncSession = Depends(get_db)):
     enabled = await enabled_game_ids(db)
     query = select(Sku, Card).join(Card, Card.id == Sku.card_id).where(Sku.category_id == "single", *_online(enabled))
     if q:
-        query = query.where(Card.name_en.ilike(f"%{q}%"))
+        for word in q.split():
+            query = query.where(Card.name_en.ilike(f"%{word}%"))
     if game:
         query = query.where(Sku.game_id == game)
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    rows = (await db.execute(query.order_by(Card.name_en).offset((page - 1) * per_page).limit(per_page))).all()
-    return {"items": [{
-        "id": s.id, "card_id": c.id, "name": c.name_en, "image_url": c.image_url_small, "rarity": c.rarity,
-        "set_id": c.set_id, "condition": s.condition, "language": s.language, "is_foil": s.finish == "foil",
-        "finish": s.finish, "price": float(from_cents(s.shelf_price_cents)), "price_cents": s.shelf_price_cents,
-        "available": _available(s), "game_id": s.game_id,
-    } for s, c in rows], "total": total, "page": page}
+    rows = (await db.execute(query.order_by(_order(sort, Card.name_en))
+                             .offset((page - 1) * per_page).limit(per_page))).all()
+    return {"items": [_card_item(s, c) for s, c in rows], "total": total, "page": page}
 
 
 @router.get("/products")
-async def browse_products(game: str | None = None, page: int = Query(1, ge=1),
-                          per_page: int = Query(24, ge=1, le=48), db: AsyncSession = Depends(get_db)):
+async def browse_products(q: str | None = None, game: str | None = None, category: str | None = None,
+                          sort: str = "name", page: int = Query(1, ge=1), per_page: int = Query(24, ge=1, le=48),
+                          db: AsyncSession = Depends(get_db)):
     enabled = await enabled_game_ids(db)
-    query = select(Sku).where(Sku.category_id != "single", *_online(enabled))
+    query = select(Sku).where(Sku.category_id.in_(SHOP_CATEGORIES), *_online(enabled))
+    if q:
+        for word in q.split():
+            query = query.where(Sku.name.ilike(f"%{word}%"))
     if game:
         query = query.where(Sku.game_id == game)
+    if category:
+        query = query.where(Sku.category_id == category)
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    skus = (await db.execute(query.order_by(Sku.name).offset((page - 1) * per_page).limit(per_page))).scalars().all()
-    images = dict((await db.execute(select(CatalogProduct.id, CatalogProduct.image_url).where(
-        CatalogProduct.id.in_([s.catalog_product_id for s in skus if s.catalog_product_id])))).all())
-    return {"items": [{
-        "id": s.id, "name": s.name, "game_id": s.game_id, "product_type": s.category_id,
-        "image_url": s.image_url or images.get(s.catalog_product_id),
-        "price": float(from_cents(s.shelf_price_cents)), "price_cents": s.shelf_price_cents,
-        "available": _available(s), "description": s.notes,
-    } for s in skus], "total": total, "page": page}
+    skus = (await db.execute(query.order_by(_order(sort, Sku.name))
+                             .offset((page - 1) * per_page).limit(per_page))).scalars().all()
+    images = await _images(db, skus)
+    return {"items": [_product_item(s, images) for s in skus], "total": total, "page": page}
+
+
+@router.get("/home")
+async def home(db: AsyncSession = Depends(get_db)):
+    """Everything the shop's front page needs in one call: games with what's in
+    stock for each, browsable categories, newest arrivals, open tournaments
+    and the store's contact details."""
+    enabled = await enabled_game_ids(db)
+    online = _online(enabled)
+    games = {g.id: g for g in (await db.execute(select(Game).where(Game.id.in_(enabled)))).scalars()}
+    counts = (await db.execute(select(Sku.game_id, Sku.category_id, func.count())
+                               .where(*online).group_by(Sku.game_id, Sku.category_id))).all()
+    per_game: dict[str, dict] = {}
+    per_cat: dict[str, int] = {}
+    for game_id, cat, n in counts:
+        if game_id:
+            g = per_game.setdefault(game_id, {"singles": 0, "products": 0})
+            g["singles" if cat == "single" else "products"] += n
+        per_cat[cat] = per_cat.get(cat, 0) + n
+    order = {g: i for i, g in enumerate(GAME_ORDER)}
+    game_list = [{"id": g.id, "name": g.name, **per_game.get(g.id, {"singles": 0, "products": 0})}
+                 for g in sorted(games.values(), key=lambda g: (order.get(g.id, 99), g.name))]
+
+    cats = {c.id: c for c in (await db.execute(select(SkuCategory))).scalars()}
+    categories = [{"id": cid, "name": cats[cid].name if cid in cats else cid, "count": per_cat.get(cid, 0)}
+                  for cid in ("single", *SHOP_CATEGORIES)]
+
+    newest = (await db.execute(select(Sku).where(*online).order_by(Sku.created_at.desc(), Sku.id.desc())
+                               .limit(12))).scalars().all()
+    cards = {c.id: c for c in (await db.execute(select(Card).where(
+        Card.id.in_([s.card_id for s in newest if s.card_id])))).scalars()}
+    images = await _images(db, newest)
+    arrivals = [(_card_item(s, cards[s.card_id]) if s.card_id in cards else _product_item(s, images)) for s in newest
+                if (s.category_id == "single" and s.card_id in cards) or s.category_id in SHOP_CATEGORIES]
+
+    events = (await db.execute(select(Tournament).where(Tournament.status.in_(("registration", "in_progress")),
+                                                        Tournament.game_id.in_(enabled))
+                               .order_by(Tournament.id.desc()).limit(6))).scalars().all()
+    store = {k: await get_setting(db, f"store_{k}") for k in
+             ("display_name", "tagline", "address", "hours", "phone", "whatsapp", "instagram", "maps_url")}
+    return {
+        "games": game_list,
+        "categories": categories,
+        "new_arrivals": arrivals,
+        "events": [{"id": t.id, "name": t.name, "game_id": t.game_id, "format": t.format, "status": t.status,
+                    "max_players": t.max_players, "entry_fee_cents": t.entry_fee_cents} for t in events],
+        "store": store,
+    }

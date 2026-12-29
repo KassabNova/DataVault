@@ -165,3 +165,26 @@ def test_switch_over_deletes_poc_data_and_keeps_catalog(tmp_path):
         cols = {col["name"] for col in inspect(eng).get_columns("sale")}
     eng.dispose()
     assert {"number", "total_cents", "tax_cents", "status"} <= cols
+
+
+async def test_shop_home_and_filters(client, db):
+    from app.models.game import Game
+    if await db.get(Game, "riftbound") is None:
+        db.add(Game(id="riftbound", name="Riftbound", enabled=True))
+        await db.commit()
+    box = await sku(client, category_id="sealed", game_id="riftbound", name="Origins Booster Box", shelf_price_cents=180000, quantity=2)
+    mat = await sku(client, category_id="accessory", name="Playmat S7", shelf_price_cents=45000, quantity=5)
+    coke = await sku(client, category_id="drink", name="Coca-Cola", shelf_price_cents=2500, quantity=10)
+    for s in (box, mat, coke):
+        await client.patch(f"/api/v1/skus/{s['id']}", json={"available_online": True, "online_quantity": 1})
+    await client.patch("/api/v1/settings/store_whatsapp", json={"value": "5215512345678"})
+    home = (await client.get("/api/v1/shop/home")).json()
+    assert home["store"]["whatsapp"] == "5215512345678" and home["store"]["display_name"] == "Sector Seven"
+    assert {c["id"]: c["count"] for c in home["categories"]} == {"single": 0, "sealed": 1, "board_game": 0, "accessory": 1}
+    rift = next(g for g in home["games"] if g["id"] == "riftbound")
+    assert rift["products"] == 1 and home["games"][0]["id"] == "riftbound"
+    assert {a["name"] for a in home["new_arrivals"]} == {"Origins Booster Box", "Playmat S7"}  # drinks never online
+    acc = (await client.get("/api/v1/shop/products", params={"category": "accessory"})).json()["items"]
+    assert [i["name"] for i in acc] == ["Playmat S7"]
+    cheap_first = (await client.get("/api/v1/shop/products", params={"sort": "price_asc"})).json()["items"]
+    assert [i["name"] for i in cheap_first] == ["Playmat S7", "Origins Booster Box"]

@@ -73,6 +73,18 @@ register(SettingDef(
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),
                      ("rfc", "RFC"), ("footer", "Pie del ticket (política de devoluciones, facturación)")):
     register(SettingDef(key=f"receipt_{_key}", kind="str", default="", label=_label, group="receipt"))
+# Public store info, shown in the online shop's "Visítanos" section and footer.
+for _key, _label, _default in (
+    ("store_display_name", "Nombre en la tienda online", "Sector Seven"),
+    ("store_tagline", "Frase de portada", "Singles, sellado y torneos. Tu sector para jugar."),
+    ("store_address", "Dirección", ""),
+    ("store_hours", "Horario (una línea por día o rango)", ""),
+    ("store_phone", "Teléfono", ""),
+    ("store_whatsapp", "WhatsApp (solo dígitos con lada, ej. 5215512345678)", ""),
+    ("store_instagram", "Instagram (usuario, sin @)", ""),
+    ("store_maps_url", "Enlace de Google Maps", ""),
+):
+    register(SettingDef(key=_key, kind="str", default=_default, label=_label, group="store"))
 register(SettingDef(
     key="currency", kind="choice", default="MXN", choices=("MXN",),
     label="Store currency", group="general",

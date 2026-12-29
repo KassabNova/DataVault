@@ -129,10 +129,10 @@ export default function ShopCheckout() {
               )}
               <input type="email" placeholder="Email" value={authForm.email} onChange={e => setAuthForm(f => ({ ...f, email: e.target.value }))} className="border rounded w-full px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600" />
               <input type="password" placeholder={t('shop.password')} value={authForm.password} onChange={e => setAuthForm(f => ({ ...f, password: e.target.value }))} className="border rounded w-full px-3 py-2 text-sm dark:bg-gray-700 dark:border-gray-600" />
-              <button onClick={doAuth} className="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700">
+              <button onClick={doAuth} className="w-full bg-violet-600 text-white py-2 rounded hover:bg-violet-700">
                 {authMode === 'login' ? t('shop.login') : t('shop.register')}
               </button>
-              <button onClick={() => setAuthMode(m => m === 'login' ? 'register' : 'login')} className="w-full text-xs text-indigo-600 hover:underline">
+              <button onClick={() => setAuthMode(m => m === 'login' ? 'register' : 'login')} className="w-full text-xs text-violet-600 hover:underline">
                 {authMode === 'login' ? t('shop.no_account') : t('shop.have_account')}
               </button>
             </div>

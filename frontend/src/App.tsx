@@ -19,6 +19,7 @@ import Kiosk from './pages/Kiosk'
 import ShopLayout from './pages/shop/ShopLayout'
 import { CartProvider } from './pages/shop/ShopCart'
 import ShopBrowse from './pages/shop/ShopBrowse'
+import ShopHome from './pages/shop/ShopHome'
 import ShopCheckout from './pages/shop/ShopCheckout'
 import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
 
@@ -116,11 +117,11 @@ function StaffLayout() {
 // Simple login page for shop
 function ShopLogin() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 w-full max-w-sm">
-        <h2 className="text-xl font-bold mb-4 text-center">🃏 TCG Store</h2>
-        <p className="text-sm text-gray-500 text-center mb-4">Inicia sesión o <Link to="/shop/cart" className="text-indigo-600">continúa al carrito</Link> para crear tu cuenta.</p>
-        <Link to="/shop" className="block text-center bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700">Ir a la tienda</Link>
+    <div className="dark s7-backdrop min-h-screen flex items-center justify-center p-4 text-gray-200">
+      <div className="s7-cut bg-s7-panel border border-s7-line p-8 w-full max-w-sm text-center">
+        <img src="/brand/s77-light.png" alt="Sector Seven" className="h-14 mx-auto mb-6" />
+        <p className="text-sm text-gray-400 mb-6">Inicia sesión o <Link to="/shop/cart" className="text-s7-neon hover:text-white">continúa al carrito</Link> para crear tu cuenta.</p>
+        <Link to="/shop" className="block s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold py-2">Ir a la tienda</Link>
       </div>
     </div>
   )
@@ -139,7 +140,8 @@ export default function App() {
 
         {/* Customer storefront */}
         <Route path="/shop" element={<ShopLayout />}>
-          <Route index element={<ShopBrowse />} />
+          <Route index element={<ShopHome />} />
+          <Route path="catalog" element={<ShopBrowse />} />
           <Route path="cart" element={<ShopCheckout />} />
           <Route path="orders" element={<MyOrders />} />
           <Route path="orders/:id" element={<OrderDetail />} />

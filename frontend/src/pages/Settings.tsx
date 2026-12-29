@@ -10,7 +10,7 @@ interface SettingRow {
   choices: string[]; updated_at: string | null; updated_by: string | null
 }
 
-const GROUP_TITLES: Record<string, string> = { pricing: 'Precios', buylist: 'Compras / trade-in', receipt: 'Ticket', general: 'General' }
+const GROUP_TITLES: Record<string, string> = { pricing: 'Precios', buylist: 'Compras / trade-in', receipt: 'Ticket', store: 'Tienda online · Visítanos', general: 'General' }
 
 function formatWhen(iso: string | null) {
   if (!iso) return 'nunca'

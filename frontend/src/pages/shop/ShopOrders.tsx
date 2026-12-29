@@ -39,7 +39,7 @@ export function OrderDetail() {
         )}
       </div>
 
-      <Link to="/shop/orders" className="block text-center text-indigo-600 text-sm mt-4 hover:underline">{t('shop.view_all_orders')}</Link>
+      <Link to="/shop/orders" className="block text-center text-violet-600 text-sm mt-4 hover:underline">{t('shop.view_all_orders')}</Link>
     </div>
   )
 }

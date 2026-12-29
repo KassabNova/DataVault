@@ -4,3 +4,59 @@
 
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
+
+/* ---- Sector Seven brand (online shop) -------------------------------------
+   Black ceiling, purple walls, purple chairs: near-black surfaces with violet
+   light, and the logo's purple (#5d00ff) as the brand colour. Cyan and pink
+   are small neon accents only. */
+@theme {
+  --color-s7-ink: #07050d;
+  --color-s7-night: #0e0919;
+  --color-s7-panel: #160e29;
+  --color-s7-line: #2c1b52;
+  --color-s7-wall: #3a1780;
+  --color-s7-violet: #5d00ff;
+  --color-s7-neon: #a27bff;
+  --color-s7-cyan: #22e6ff;
+  --color-s7-pink: #ff2bd6;
+  --font-s7-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+/* Cut corners, like the logo's letterforms. */
+@utility s7-cut {
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+@utility s7-cut-sm {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+/* Faint grid + violet haze: the shop's page background. */
+@utility s7-backdrop {
+  background-color: var(--color-s7-ink);
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(93 0 255 / 0.28), transparent 60%),
+    radial-gradient(40rem 25rem at -10% 30%, rgb(162 123 255 / 0.12), transparent 60%),
+    linear-gradient(rgb(162 123 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(162 123 255 / 0.05) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+}
+@utility s7-glow {
+  box-shadow: 0 0 0 1px rgb(93 0 255 / 0.6), 0 0 24px rgb(93 0 255 / 0.35);
+}
+@utility s7-text-glow {
+  text-shadow: 0 0 12px rgb(162 123 255 / 0.7);
+}
+/* The four corner crosshairs from the logo artwork, on any positioned box. */
+@utility s7-crosshairs {
+  background-image:
+    radial-gradient(circle, var(--color-s7-neon) 2px, transparent 2.5px),
+    radial-gradient(circle, var(--color-s7-neon) 2px, transparent 2.5px),
+    radial-gradient(circle, var(--color-s7-neon) 2px, transparent 2.5px),
+    radial-gradient(circle, var(--color-s7-neon) 2px, transparent 2.5px);
+  background-position: 10px 10px, calc(100% - 10px) 10px, 10px calc(100% - 10px), calc(100% - 10px) calc(100% - 10px);
+  background-size: 12px 12px;
+  background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .s7-float { animation: s7-float 6s ease-in-out infinite; }
+}
+@keyframes s7-float { 50% { transform: translateY(-10px) rotate(-1deg); } }

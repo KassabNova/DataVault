@@ -1,109 +1,148 @@
-import { useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
-import { useCart } from './ShopCart'
+import { CATEGORY_LABEL, gameStyle, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
+import { ProductCard } from '../../components/shop/ui'
 import { useToast } from '../../components/Toast'
+import { useCart } from './ShopCart'
 
+const TYPES = ['all', 'single', 'sealed', 'board_game', 'accessory'] as const
+const SORTS: Record<string, string> = { name: 'Nombre', new: 'Recién llegado', price_asc: 'Precio: menor a mayor', price_desc: 'Precio: mayor a menor' }
+const PER_PAGE = 24
+
+interface Page { items: ShopItem[]; total: number }
+
+/** Catalog: everything filterable from the URL (?game=&type=&q=&sort=), so links from the home page and header land pre-filtered. */
 export default function ShopBrowse() {
-  const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const game = params.get('game') ?? ''
+  const type = (params.get('type') ?? 'all') as (typeof TYPES)[number]
+  const q = params.get('q') ?? ''
+  const sort = params.get('sort') ?? 'name'
+  const { data } = useShopData()
   const { addItem } = useCart()
   const toast = useToast()
-  const [query, setQuery] = useState('')
-  const [game, setGame] = useState('')
-  const [cards, setCards] = useState<any[]>([])
-  const [products, setProducts] = useState<any[]>([])
-  const [tab, setTab] = useState<'cards' | 'products'>('cards')
+  const [query, setQuery] = useState(q)
+  // Paging and results belong to one set of filters; changing a filter starts over at page 1.
+  const filters = [game, type, q, sort].join('|')
+  const [paging, setPaging] = useState({ filters, page: 1 })
+  const page = paging.filters === filters ? paging.page : 1
+  const [result, setResult] = useState<{ key: string; items: ShopItem[]; total: number }>({ key: '', items: [], total: 0 })
+  const loading = result.key !== `${filters}#${page}`
+  const { items, total } = result
+
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+    if (value && !(key === 'type' && value === 'all') && !(key === 'sort' && value === 'name')) next.set(key, value)
+    else next.delete(key)
+    setParams(next)
+  }
+
+  // Search box writes to the URL after a short pause.
+  useEffect(() => {
+    const t = setTimeout(() => { if (query !== q) set('q', query) }, 350)
+    return () => clearTimeout(t)
+  }, [query]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const timer = setTimeout(async () => {
-      const params: Record<string, string> = { per_page: '24' }
-      if (query) params.q = query
-      if (game) params.game = game
-      if (tab === 'cards') {
-        const { data } = await api.get('/shop/cards', { params })
-        setCards(data.items)
-      } else {
-        const { data } = await api.get('/shop/products', { params })
-        setProducts(data.items)
-      }
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [query, game, tab])
+    let cancelled = false
+    const key = `${filters}#${page}`
+    const base: Record<string, string | number> = { per_page: PER_PAGE, page, sort }
+    if (q) base.q = q
+    if (game) base.game = game
+    const calls: Promise<Page>[] = []
+    if (type === 'all' || type === 'single') calls.push(api.get('/shop/cards', { params: base }).then(r => r.data))
+    if (type !== 'single') calls.push(api.get('/shop/products', { params: type === 'all' ? base : { ...base, category: type } }).then(r => r.data))
+    Promise.all(calls).then(pages => {
+      if (cancelled) return
+      const merged = pages.flatMap(p => p.items)
+      const pageTotal = pages.reduce((n, p) => n + p.total, 0)
+      setResult(prev => ({ key, total: pageTotal, items: page === 1 ? merged : [...prev.items, ...merged] }))
+    }).catch(() => { if (!cancelled) setResult({ key, items: [], total: 0 }) })
+    return () => { cancelled = true }
+  }, [filters, game, type, q, sort, page])
 
-  const addCard = (item: any) => {
-    addItem({ id: item.id, type: 'card', name: item.name, image_url: item.image_url, price: item.price || 0, max_qty: item.available, condition: item.condition })
-    toast(`${item.name} → 🛒`)
-  }
-
-  const addProduct = (item: any) => {
-    addItem({ id: item.id, type: 'product', name: item.name, image_url: item.image_url, price: item.price || 0, max_qty: item.available })
-    toast(`${item.name} → 🛒`)
-  }
+  const add = (item: ShopItem) => { addItem(toCartItem(item)); toast(`${item.name} → carrito`) }
+  const current = data.games.find(g => g.id === game)
+  const accent = gameStyle(game || null).accent
 
   return (
     <div>
-      {/* Tabs */}
-      <div className="flex gap-4 mb-4 border-b">
-        <button onClick={() => setTab('cards')} className={`pb-2 text-sm font-medium ${tab === 'cards' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500'}`}>
-          🃏 {t('shop.cards_tab')}
-        </button>
-        <button onClick={() => setTab('products')} className={`pb-2 text-sm font-medium ${tab === 'products' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500'}`}>
-          📦 {t('shop.products_tab')}
-        </button>
+      <div className="mb-6">
+        <p className="font-s7-mono text-xs tracking-[0.3em] uppercase mb-2" style={{ color: game ? accent : '#22e6ff' }}>
+          // {current ? gameStyle(game).short : 'catálogo'}
+        </p>
+        <h1 className="text-3xl font-bold text-white">
+          {current?.name ?? 'Todo el catálogo'}{type !== 'all' && <span className="text-gray-400"> · {CATEGORY_LABEL[type]}</span>}
+        </h1>
+        <p className="text-sm text-gray-400 mt-1">{loading && page === 1 ? 'Buscando…' : `${total} resultados`}</p>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-3 mb-4">
-        <input placeholder={t('shop.search_placeholder')} value={query} onChange={e => setQuery(e.target.value)} className="border rounded px-3 py-2 flex-1 dark:bg-gray-800 dark:border-gray-700" />
-        <select value={game} onChange={e => setGame(e.target.value)} className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-700">
-          <option value="">{t('inventory.all_games')}</option>
-          <option value="mtg">Magic: The Gathering</option>
-          <option value="pokemon">Pokémon</option>
-          <option value="lorcana">Lorcana</option>
-          <option value="fab">Flesh and Blood</option>
-          <option value="riftbound">Riftbound</option>
-        </select>
+      <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6">
+        {/* Filters */}
+        <aside className="space-y-6 min-w-0">
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar en el catálogo…"
+                 className="w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2 text-sm text-white s7-cut-sm" />
+          <FilterGroup title="Tipo">
+            {TYPES.map(t => (
+              <Chip key={t} active={type === t} onClick={() => set('type', t)}>{t === 'all' ? 'Todo' : CATEGORY_LABEL[t]}</Chip>
+            ))}
+          </FilterGroup>
+          <FilterGroup title="Juego">
+            <Chip active={!game} onClick={() => set('game', '')}>Todos</Chip>
+            {data.games.map(g => (
+              <Chip key={g.id} active={game === g.id} onClick={() => set('game', g.id)} accent={gameStyle(g.id).accent}>{g.name}</Chip>
+            ))}
+          </FilterGroup>
+          <FilterGroup title="Ordenar">
+            <select value={sort} onChange={e => set('sort', e.target.value)}
+                    className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white">
+              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </FilterGroup>
+        </aside>
+
+        <section className="min-w-0">
+          {items.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+              {items.map(item => <ProductCard key={`${item.kind}-${item.id}`} item={item} onAdd={add} />)}
+            </div>
+          ) : !loading && (
+            <div className="s7-cut border border-dashed border-s7-line p-12 text-center">
+              <img src="/brand/mascot-throw.webp" alt="" className="w-40 mx-auto mb-4 opacity-80" />
+              <p className="text-white font-semibold">No encontramos nada con esos filtros.</p>
+              <p className="text-sm text-gray-400 mt-1">Prueba otra búsqueda, o pregúntanos: si no está en línea, puede estar en tienda.</p>
+            </div>
+          )}
+          {items.length < total && (
+            <div className="text-center mt-8">
+              <button onClick={() => setPaging({ filters, page: page + 1 })} disabled={loading}
+                      className="s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink px-6 py-2 text-sm font-semibold disabled:opacity-50">
+                {loading ? 'Cargando…' : 'Cargar más'}
+              </button>
+            </div>
+          )}
+        </section>
       </div>
-
-      {/* Cards grid */}
-      {tab === 'cards' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {cards.map(item => (
-            <div key={item.id} className="border rounded overflow-hidden bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
-              {item.image_url ? <img src={item.image_url} alt={item.name} className="w-full" loading="lazy" /> : <div className="aspect-[2.5/3.5] bg-gray-200 dark:bg-gray-700" />}
-              <div className="p-2">
-                <p className="text-xs font-medium truncate">{item.name}</p>
-                <p className="text-[10px] text-gray-400">{item.condition}{item.is_foil ? ' ✨' : ''} · {item.available} disp.</p>
-                <div className="flex items-center justify-between mt-1">
-                  <span className="text-sm font-bold">${item.price?.toFixed(2)}</span>
-                  <button onClick={() => addCard(item)} className="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded hover:bg-indigo-700">+ 🛒</button>
-                </div>
-              </div>
-            </div>
-          ))}
-          {cards.length === 0 && <p className="col-span-full text-center text-gray-400 py-12">{t('shop.no_items')}</p>}
-        </div>
-      )}
-
-      {/* Products grid */}
-      {tab === 'products' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {products.map(item => (
-            <div key={item.id} className="border rounded overflow-hidden bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition">
-              {item.image_url ? <img src={item.image_url} alt={item.name} className="w-full aspect-square object-cover" /> : <div className="aspect-square bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-4xl">📦</div>}
-              <div className="p-3">
-                <p className="text-sm font-medium">{item.name}</p>
-                <p className="text-xs text-gray-400">{item.product_type} · {item.available} disp.</p>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-lg font-bold">${item.price?.toFixed(2)}</span>
-                  <button onClick={() => addProduct(item)} className="bg-indigo-600 text-white text-xs px-3 py-1 rounded hover:bg-indigo-700">+ 🛒</button>
-                </div>
-              </div>
-            </div>
-          ))}
-          {products.length === 0 && <p className="col-span-full text-center text-gray-400 py-12">{t('shop.no_items')}</p>}
-        </div>
-      )}
     </div>
+  )
+}
+
+function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="font-s7-mono text-[10px] uppercase tracking-[0.25em] text-gray-500 mb-2">{title}</p>
+      <div className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 lg:mx-0 lg:px-0">{children}</div>
+    </div>
+  )
+}
+
+function Chip({ active, onClick, accent, children }: { active: boolean; onClick: () => void; accent?: string; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick}
+            className={`shrink-0 whitespace-nowrap text-left text-sm px-3 py-1.5 border transition-colors ${active ? 'bg-s7-violet border-s7-violet text-white' : 'border-s7-line text-gray-300 hover:border-s7-neon hover:text-white'}`}
+            style={!active && accent ? { borderLeftColor: accent, borderLeftWidth: 3 } : undefined}>
+      {children}
+    </button>
   )
 }
