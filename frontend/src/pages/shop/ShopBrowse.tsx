@@ -6,7 +6,7 @@ import { ProductCard } from '../../components/shop/ui'
 import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
 
-const TYPES = ['all', 'single', 'sealed', 'board_game', 'accessory'] as const
+const TYPES = ['all', 'single', 'sealed', 'board_game', 'accessory', 'hobby'] as const
 const SORTS: Record<string, string> = { name: 'Nombre', new: 'Recién llegado', price_asc: 'Precio: menor a mayor', price_desc: 'Precio: mayor a menor' }
 const PER_PAGE = 24
 

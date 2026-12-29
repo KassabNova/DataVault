@@ -108,7 +108,7 @@ export default function Events() {
         </div>
       )}
 
-      <section className={`${panel} mt-12 p-6 grid md:grid-cols-[1fr_auto] gap-6`}>
+      <section id="celebra" className={`${panel} mt-12 p-6 grid md:grid-cols-[1fr_auto] gap-6 scroll-mt-32`}>
         <div>
           <SectionHeading kicker="privado" title="CELEBRA AQUI" />
           <p className="text-gray-300 mb-3">Cumpleaños, grupos de amigos, equipos o empresas: reserva una zona de juego o la zona completa.</p>

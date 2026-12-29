@@ -154,8 +154,8 @@ export function SetPassword() {
 function Welcome({ account }: { account: Account }) {
   const first = account.name.split(' ')[0]
   const next = [
-    { to: '/shop/catalog?type=single', title: 'Busca tus cartas', text: 'Singles revisados una por una, con precio por condición.' },
-    { to: '/shop/catalog?type=sealed', title: 'Aparta sellado', text: 'Sobres, cajas y bundles; recoges en tienda.' },
+    { to: '/catalogo?type=single', title: 'Busca tus cartas', text: 'Singles revisados una por una, con precio por condición.' },
+    { to: '/catalogo?type=sealed', title: 'Aparta sellado', text: 'Sobres, cajas y bundles; recoges en tienda.' },
     { to: '/#torneos', title: 'Juega con nosotros', text: 'Torneos cada semana. Muy pronto te inscribes desde aquí.' },
   ]
   return (
@@ -167,8 +167,8 @@ function Welcome({ account }: { account: Account }) {
           <p className="text-gray-300 mt-3 max-w-md">Tu cuenta en Sector Seven está lista y ya iniciaste sesión.
             Te mandamos un correo de bienvenida a <span className="text-white">{account.email}</span>.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/shop/catalog" className="s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3">Ver catálogo</Link>
-            <Link to="/shop/orders" className="s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink font-semibold px-6 py-3">Mis pedidos</Link>
+            <Link to="/catalogo" className="s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3">Ver catálogo</Link>
+            <Link to="/mis-pedidos" className="s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink font-semibold px-6 py-3">Mis pedidos</Link>
           </div>
         </div>
         <Mascot pose="welcome" className="w-40 sm:w-52 justify-self-center" />

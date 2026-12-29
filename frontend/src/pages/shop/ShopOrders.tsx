@@ -40,7 +40,7 @@ export function OrderDetail() {
     api.get<Order>(`/public/orders/${id}`).then(r => setOrder(r.data)).catch(() => setError(true))
   }, [id])
 
-  if (error) return <p className="text-center text-gray-400 py-16">No encontramos ese pedido. <Link to="/shop/orders" className="text-s7-neon">Ver mis pedidos</Link></p>
+  if (error) return <p className="text-center text-gray-400 py-16">No encontramos ese pedido. <Link to="/mis-pedidos" className="text-s7-neon">Ver mis pedidos</Link></p>
   if (!order) return <p className="text-center text-gray-400 py-16">Cargando…</p>
 
   const step = FLOW.indexOf(order.status as (typeof FLOW)[number])
@@ -83,7 +83,7 @@ export function OrderDetail() {
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3 justify-between items-center">
-        <Link to="/shop/orders" className="text-sm text-s7-neon hover:text-white">← Mis pedidos</Link>
+        <Link to="/mis-pedidos" className="text-sm text-s7-neon hover:text-white">← Mis pedidos</Link>
         {store.whatsapp && (
           <a href={`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hola, tengo una pregunta sobre mi pedido #${order.id}`)}`}
              target="_blank" rel="noreferrer" className="s7-cut-sm border border-s7-cyan text-s7-cyan hover:bg-s7-cyan hover:text-s7-ink px-4 py-2 text-sm font-semibold">
@@ -110,19 +110,19 @@ export function MyOrders() {
       <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// tu cuenta</p>
       <h1 className="text-3xl font-bold text-white mb-6">Mis pedidos</h1>
       {!loggedIn ? (
-        <p className="text-gray-400"><Link to="/entrar?from=/shop/orders" className="text-s7-neon">Entra</Link> para ver tus pedidos.</p>
+        <p className="text-gray-400"><Link to="/entrar?from=/mis-pedidos" className="text-s7-neon">Entra</Link> para ver tus pedidos.</p>
       ) : orders === null ? (
         <p className="text-gray-400">Cargando…</p>
       ) : orders.length === 0 ? (
         <div className="s7-cut border border-dashed border-s7-line p-10 text-center">
           <img src="/brand/mascot-card.webp" alt="" className="w-32 mx-auto mb-4" />
           <p className="text-white font-semibold">Aún no tienes pedidos.</p>
-          <Link to="/shop/catalog" className="text-sm text-s7-neon hover:text-white">Ir al catálogo →</Link>
+          <Link to="/catalogo" className="text-sm text-s7-neon hover:text-white">Ir al catálogo →</Link>
         </div>
       ) : (
         <div className="space-y-2">
           {orders.map(o => (
-            <Link key={o.id} to={`/shop/orders/${o.id}`}
+            <Link key={o.id} to={`/mis-pedidos/${o.id}`}
                   className="flex items-center justify-between gap-4 s7-cut-sm bg-s7-panel/80 border border-s7-line hover:border-s7-violet p-4">
               <div>
                 <p className="text-white font-semibold">Pedido #{o.id}</p>

@@ -38,13 +38,14 @@ export const gameStyle = (id: string | null | undefined) =>
   GAME_STYLE[id ?? ''] ?? { short: (id ?? '?').slice(0, 4).toUpperCase(), accent: '#a27bff', blurb: '' }
 
 export const CATEGORY_LABEL: Record<string, string> = {
-  single: 'Singles', sealed: 'Sellado', board_game: 'Juegos de mesa', accessory: 'Accesorios',
+  single: 'Singles', sealed: 'Sellado', board_game: 'Juegos de mesa', accessory: 'Accesorios', hobby: 'Pintura y hobby',
 }
 export const CATEGORY_BLURB: Record<string, string> = {
   single: 'Cartas sueltas, revisadas una por una',
   sealed: 'Sobres, cajas, bundles y mazos',
   board_game: 'Para la mesa del viernes',
   accessory: 'Micas, tapetes, deck boxes y más',
+  hobby: 'Pinturas, pinceles y modelismo',
 }
 
 export const money = (n: number) =>

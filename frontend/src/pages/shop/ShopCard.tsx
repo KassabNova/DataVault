@@ -25,7 +25,7 @@ const CONDITION_HELP: Record<string, string> = {
   DMG: 'Dañada (doblez, rasgadura o agua).',
 }
 
-/** /shop/card?id=<card id>: one card, every copy we sell, by condition and finish. */
+/** /carta?id=<card id>: one card, every copy we sell, by condition and finish. */
 export default function ShopCard() {
   const [params] = useSearchParams()
   const id = params.get('id') ?? ''
@@ -48,7 +48,7 @@ export default function ShopCard() {
       <div className="text-center py-16">
         <img src="/brand/mascot-throw.webp" alt="" className="w-40 mx-auto mb-4 opacity-80" />
         <p className="text-white font-semibold">No encontramos esa carta.</p>
-        <Link to="/shop/catalog" className="text-s7-neon hover:text-white text-sm">Volver al catálogo →</Link>
+        <Link to="/catalogo" className="text-s7-neon hover:text-white text-sm">Volver al catálogo →</Link>
       </div>
     )
   }
@@ -64,8 +64,8 @@ export default function ShopCard() {
     <div>
       <nav className="font-s7-mono text-xs uppercase tracking-widest text-gray-500 mb-6 flex gap-2 flex-wrap">
         <Link to="/" className="hover:text-white">Inicio</Link><span>/</span>
-        <Link to={`/shop/catalog?game=${card.game_id}`} className="hover:text-white" style={{ color: g.accent }}>{g.short}</Link><span>/</span>
-        <Link to={`/shop/catalog?game=${card.game_id}&type=single`} className="hover:text-white">Singles</Link>
+        <Link to={`/catalogo?game=${card.game_id}`} className="hover:text-white" style={{ color: g.accent }}>{g.short}</Link><span>/</span>
+        <Link to={`/catalogo?game=${card.game_id}&type=single`} className="hover:text-white">Singles</Link>
       </nav>
 
       <div className="grid md:grid-cols-[minmax(0,380px)_1fr] gap-8 lg:gap-12">

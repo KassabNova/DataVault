@@ -28,7 +28,7 @@ export default function ShopHome() {
             </h1>
             <p className="mt-6 text-lg text-gray-300 max-w-md">{store.tagline}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/shop/catalog" className="s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3 transition-colors">
+              <Link to="/catalogo" className="s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3 transition-colors">
                 Ver catálogo
               </Link>
               <a href="#torneos" className="s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink font-semibold px-6 py-3 transition-colors">
@@ -43,13 +43,13 @@ export default function ShopHome() {
 
       {/* Games */}
       <section>
-        <SectionHeading kicker="elige tu juego" title="A QUE JUEGAS?" action={{ to: '/shop/catalog', label: 'Todo el catálogo' }} />
+        <SectionHeading kicker="elige tu juego" title="A QUE JUEGAS?" action={{ to: '/catalogo', label: 'Todo el catálogo' }} />
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {data.games.map((g, i) => {
             const s = gameStyle(g.id)
             const total = g.singles + g.products
             return (
-              <Link key={g.id} to={`/shop/catalog?game=${g.id}`}
+              <Link key={g.id} to={`/catalogo?game=${g.id}`}
                     className={`group relative s7-cut bg-s7-panel border border-s7-line hover:border-transparent p-5 min-h-36 flex flex-col justify-between overflow-hidden ${i === 0 ? 'sm:col-span-2 lg:row-span-2 lg:min-h-0' : ''}`}
                     style={{ boxShadow: `inset 0 -80px 80px -60px ${s.accent}33` }}>
                 <span aria-hidden className={`absolute -right-2 -bottom-4 font-s7-mono font-black leading-none opacity-10 group-hover:opacity-25 transition-opacity ${i === 0 ? 'text-[9rem]' : 'text-6xl'}`} style={{ color: s.accent }}>{s.short}</span>
@@ -68,7 +68,7 @@ export default function ShopHome() {
               </Link>
             )
           })}
-          <Link to="/shop/catalog" className="s7-cut border border-dashed border-s7-line hover:border-s7-neon p-5 min-h-36 flex flex-col justify-end text-gray-400 hover:text-white transition-colors">
+          <Link to="/catalogo" className="s7-cut border border-dashed border-s7-line hover:border-s7-neon p-5 min-h-36 flex flex-col justify-end text-gray-400 hover:text-white transition-colors">
             <span className="font-s7-mono text-xs tracking-widest text-s7-cyan">ALL</span>
             <span className="text-lg font-bold">Todo el catálogo →</span>
           </Link>
@@ -80,7 +80,7 @@ export default function ShopHome() {
         <SectionHeading kicker="por tipo" title="QUE BUSCAS?" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {data.categories.map(c => (
-            <Link key={c.id} to={`/shop/catalog?type=${c.id}`}
+            <Link key={c.id} to={`/catalogo?type=${c.id}`}
                   className="s7-cut-sm bg-s7-panel/70 border border-s7-line hover:border-s7-violet hover:bg-s7-wall/30 p-5 flex items-center gap-4 transition-colors">
               <CategoryIcon id={c.id} className="w-9 h-9 shrink-0 text-s7-neon" />
               <span>
@@ -94,7 +94,7 @@ export default function ShopHome() {
 
       {/* New arrivals */}
       <section>
-        <SectionHeading kicker="recien llegado" title="NOVEDADES" action={{ to: '/shop/catalog?sort=new', label: 'Ver todo' }} />
+        <SectionHeading kicker="recien llegado" title="NOVEDADES" action={{ to: '/catalogo?sort=new', label: 'Ver todo' }} />
         {data.new_arrivals.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {data.new_arrivals.map(item => <ProductCard key={item.id} item={item} onAdd={add} />)}

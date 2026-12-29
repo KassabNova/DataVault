@@ -53,7 +53,7 @@ export default function ShopCheckout() {
         pickup_date: pickupDate, pickup_time: pickupTime || null, notes: notes || null,
       })
       clear()
-      navigate(`/shop/orders/${data.id}`)
+      navigate(`/mis-pedidos/${data.id}`)
     } catch (e) {
       toast(errorText(e), 'error')
     } finally {
@@ -67,7 +67,7 @@ export default function ShopCheckout() {
         <img src="/brand/mascot-card.webp" alt="" className="w-44 mx-auto mb-6 s7-float" />
         <h1 className="text-2xl font-bold text-white">Tu carrito está vacío</h1>
         <p className="text-gray-400 mt-2">Aparta cartas, sobres o accesorios y recógelos en tienda.</p>
-        <Link to="/shop/catalog" className="inline-block mt-6 s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3">
+        <Link to="/catalogo" className="inline-block mt-6 s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3">
           Ir al catálogo
         </Link>
       </div>
@@ -88,7 +88,7 @@ export default function ShopCheckout() {
             <CartLine key={`${item.type}-${item.id}`} item={item}
                       onQty={q => updateQty(item.id, item.type, q)} onRemove={() => removeItem(item.id, item.type)} />
           ))}
-          <Link to="/shop/catalog" className="inline-block pt-2 text-sm text-s7-neon hover:text-white">← Seguir comprando</Link>
+          <Link to="/catalogo" className="inline-block pt-2 text-sm text-s7-neon hover:text-white">← Seguir comprando</Link>
         </section>
 
         <aside className="lg:sticky lg:top-36 s7-cut bg-s7-panel border border-s7-line p-5 space-y-5">

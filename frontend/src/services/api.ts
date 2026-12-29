@@ -7,7 +7,7 @@ export const api = axios.create({ baseURL: '/api/v1', withCredentials: true })
 api.interceptors.response.use(undefined, error => {
   const url: string = error.config?.url ?? ''
   const here = window.location.pathname
-  if (error.response?.status === 401 && !url.startsWith('/public/') && here !== '/' && here !== '/entrar' && !here.startsWith('/shop') && !here.startsWith('/contrasena') && !here.startsWith('/eventos') && !here.startsWith('/baja') && !here.startsWith('/verificar')) {
+  if (error.response?.status === 401 && !url.startsWith('/public/') && here !== '/' && here !== '/entrar' && !['/shop', '/catalogo', '/carta', '/producto', '/carrito', '/mis-pedidos', '/cuenta', '/visitanos', '/aviso-de-privacidad', '/terminos', '/apartados'].some(p => here.startsWith(p)) && !here.startsWith('/contrasena') && !here.startsWith('/eventos') && !here.startsWith('/baja') && !here.startsWith('/verificar')) {
     window.location.assign(`/entrar?from=${encodeURIComponent(here + window.location.search)}`)
   }
   return Promise.reject(error)

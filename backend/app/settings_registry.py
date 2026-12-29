@@ -101,10 +101,10 @@ for _key, _default, _max, _label in (("daily", 14, 60, "Respaldos diarios que se
     register(SettingDef(key=f"backup_keep_{_key}", kind="int", default=_default, min=1, max=_max, label=_label,
                         group="backup"))
 # ---- E2 loyalty (group "loyalty"); changes are audited by the settings API --------
-_RATE_DEFAULTS = {"single": 100, "sealed": 200, "board_game": 500, "accessory": 500, "drink": 500, "snack": 500,
+_RATE_DEFAULTS = {"single": 100, "sealed": 200, "board_game": 500, "accessory": 500, "hobby": 500, "drink": 500, "snack": 500,
                   "food": 500, "service": 0, "event": 0}
 _RATE_LABELS = {"single": "cartas sueltas", "sealed": "producto sellado", "board_game": "juegos de mesa",
-                "accessory": "accesorios", "drink": "bebidas", "snack": "snacks", "food": "comida",
+                "accessory": "accesorios", "hobby": "pintura y hobby", "drink": "bebidas", "snack": "snacks", "food": "comida",
                 "service": "servicios", "event": "eventos"}
 for _cat, _bp in _RATE_DEFAULTS.items():
     register(SettingDef(key=f"points_rate_bp.{_cat}", kind="int", default=_bp, min=0, max=5000, group="loyalty",
@@ -132,6 +132,11 @@ register(SettingDef(key="privacy_notice_text", kind="str", group="loyalty", labe
                     default="Sector Seven usa tu nombre, correo, teléfono y compras para administrar tu cuenta, tus pedidos, "
                             "tus puntos y tu crédito de tienda. Solo te mandamos noticias si lo aceptas, y puedes darte de baja en "
                             "cualquier correo. Puedes pedir en tienda ver, corregir o borrar tus datos. Texto provisional: revísalo con tu abogado."))
+register(SettingDef(key="pickup_policy_text", kind="str", group="store", label="Política de apartados (texto)",
+                    default="Apartas en línea sin pagar nada y eliges el día para recoger, a partir de mañana. Te avisamos por correo "
+                            "cuando tu pedido está listo. Pagas al recogerlo, en efectivo, tarjeta o transferencia, mencionando tu "
+                            "número de pedido. Si ya no puedes pasar, cancélalo desde Mis pedidos o avísanos por WhatsApp para "
+                            "liberar el producto. Texto provisional: ajústalo a las reglas de la tienda."))
 register(SettingDef(key="loyalty_terms_text", kind="str", group="loyalty", label="Términos del programa de puntos (texto)",
                     default="Ganas puntos en cada compra con tu cuenta (1 punto = $1 MXN al canjear). Lo que pagas con crédito de tienda "
                             "no genera puntos. Los puntos se canjean en caja como descuento, en múltiplos de 50 y hasta la mitad del ticket. "

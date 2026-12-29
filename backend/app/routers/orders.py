@@ -158,7 +158,7 @@ async def _notify(db: AsyncSession, order: Order, template: str) -> None:
     customer = await db.get(Customer, order.customer_id)
     if customer is None:
         return
-    url = f"{settings.public_base_url.rstrip('/')}/shop/orders/{order.id}"
+    url = f"{settings.public_base_url.rstrip('/')}/mis-pedidos/{order.id}"
     await email.send(db, customer.email, template, customer.locale or "es", name=customer.name, url=url,
                      order_id=order.id, pickup_date=order.pickup_date)
 

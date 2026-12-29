@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/v1/public/shop", tags=["shop"])
 # Game order on the shop: the store's main game first, then by name.
 GAME_ORDER = ["riftbound", "mtg", "pokemon", "onepiece", "lorcana", "yugioh", "swu", "fab"]
 # Categories customers can browse (drinks, food and services are POS-only).
-SHOP_CATEGORIES = ("sealed", "board_game", "accessory")
+SHOP_CATEGORIES = ("sealed", "board_game", "accessory", "hobby")
 SORTS = {"name", "new", "price_asc", "price_desc"}
 
 
@@ -101,6 +101,26 @@ async def browse_products(q: str | None = None, game: str | None = None, categor
                              .offset((page - 1) * per_page).limit(per_page))).scalars().all()
     images = await _images(db, skus)
     return {"items": [_product_item(s, images) for s in skus], "total": total, "page": page}
+
+
+@router.get("/products/{sku_id}")
+async def product_detail(sku_id: int, db: AsyncSession = Depends(get_db)):
+    """A sealed product, board game or accessory page (cards have /card). Out-of-stock items still show, as agotado."""
+    s = await db.get(Sku, sku_id)
+    enabled = await enabled_game_ids(db)
+    if (s is None or s.category_id not in SHOP_CATEGORIES or not s.active or not s.available_online
+            or s.shelf_price_cents is None or (s.game_id and s.game_id not in enabled)):
+        raise HTTPException(404, "producto no encontrado")
+    item = _product_item(s, await _images(db, [s]))
+    return item
+
+
+@router.get("/legal")
+async def legal_texts(db: AsyncSession = Depends(get_db)):
+    """Aviso de privacidad, términos del programa de puntos y política de apartados (owner-editable settings)."""
+    from app.settings_registry import get_setting
+    return {"privacy": await get_setting(db, "privacy_notice_text"), "terms": await get_setting(db, "loyalty_terms_text"),
+            "pickup": await get_setting(db, "pickup_policy_text"), "terms_version": await get_setting(db, "loyalty_terms_version")}
 
 
 @router.get("/home")

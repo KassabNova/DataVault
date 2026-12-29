@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from './ShopCart'
 import { ShopDataProvider } from '../../components/shop/ShopDataProvider'
-import { CATEGORY_LABEL, gameStyle, useShopData } from '../../components/shop/data'
+import { useShopData } from '../../components/shop/data'
+import { FolderAccordion, FolderNav } from '../../components/shop/FolderNav'
 import { CartIcon } from '../../components/shop/icons'
 import { useSession } from '../../app/session'
 
@@ -12,6 +13,7 @@ export default function ShopLayout() {
       {/* `dark` so the cart, checkout and order pages use their dark styles inside the shop. */}
       <div className="dark s7-backdrop min-h-screen text-gray-200 flex flex-col">
         <ShopHeader />
+        <ScrollOnNavigate />
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6">
           <Outlet />
         </main>
@@ -23,7 +25,6 @@ export default function ShopLayout() {
 
 function ShopHeader() {
   const { items } = useCart()
-  const { data } = useShopData()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [menu, setMenu] = useState(false)
@@ -32,7 +33,7 @@ function ShopHeader() {
 
   const search = (e: React.FormEvent) => {
     e.preventDefault()
-    navigate(`/shop/catalog${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
+    navigate(`/catalogo${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
     setMenu(false)
   }
 
@@ -52,43 +53,40 @@ function ShopHeader() {
           <button className="-ml-px px-4 bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-sm font-semibold s7-cut-sm">Buscar</button>
         </form>
         <nav className="ml-auto flex items-center gap-4 text-sm">
-          <Link to="/eventos" className="hover:text-white hidden md:block">Eventos</Link>
           {isStaff && <Link to="/sales" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
           {isStaff && <Link to="/tienda" className="hover:text-white hidden sm:block">Tienda</Link>}
-          {account?.type === 'customer' && <Link to="/shop/cuenta" className="hover:text-white hidden sm:block">Mi cuenta</Link>}
-          {account?.type === 'customer' && <Link to="/shop/orders" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
+          {account?.type === 'customer' && <Link to="/cuenta" className="hover:text-white hidden sm:block">Mi cuenta</Link>}
+          {account?.type === 'customer' && <Link to="/mis-pedidos" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
           {account
             ? <button onClick={signOut} className="hover:text-white hidden sm:block" title={account.email}>Salir</button>
             : <Link to="/entrar" className="hover:text-white">Entrar</Link>}
-          <Link to="/shop/cart" className="relative flex items-center gap-1 hover:text-white" aria-label={`Carrito, ${count} artículos`}>
+          <Link to="/carrito" className="relative flex items-center gap-1 hover:text-white" aria-label={`Carrito, ${count} artículos`}>
             <CartIcon />
             {count > 0 && <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 bg-s7-pink text-s7-ink text-[11px] font-bold rounded-full flex items-center justify-center">{count}</span>}
           </Link>
         </nav>
       </div>
 
-      {/* Games first: that's how players look for things. */}
-      <div className={`${menu ? 'block' : 'hidden'} md:block border-t border-s7-line`}>
-        <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row md:items-center gap-1 md:gap-5 py-2 text-sm overflow-x-auto">
-          <form onSubmit={search} className="sm:hidden flex mb-2">
+      {/* Sections as folders: TCG, juegos de mesa, hobby, eventos (E8 R2.1). */}
+      <div className="border-t border-s7-line">
+        <FolderNav />
+      </div>
+      {menu && (
+        <div className="md:hidden border-t border-s7-line max-w-7xl mx-auto px-4 py-2 text-sm">
+          <form onSubmit={search} className="sm:hidden flex my-2">
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar…"
                    className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white" />
           </form>
-          {data.games.map(g => (
-            <NavLink key={g.id} to={`/shop/catalog?game=${g.id}`} onClick={() => setMenu(false)}
-                     className="whitespace-nowrap py-1 hover:text-white flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rotate-45" style={{ background: gameStyle(g.id).accent }} />{g.name}
-            </NavLink>
-          ))}
-          <span className="hidden md:block w-px h-4 bg-s7-line" />
-          {['sealed', 'board_game', 'accessory'].map(c => (
-            <NavLink key={c} to={`/shop/catalog?type=${c}`} onClick={() => setMenu(false)} className="whitespace-nowrap py-1 hover:text-white">
-              {CATEGORY_LABEL[c]}
-            </NavLink>
-          ))}
-          <a href="/#torneos" onClick={() => setMenu(false)} className="whitespace-nowrap py-1 text-s7-cyan hover:text-white">Torneos</a>
+          <FolderAccordion onNavigate={() => setMenu(false)} />
+          {account?.type === 'customer' && (
+            <div className="flex gap-4 py-3 border-t border-s7-line">
+              <Link to="/cuenta" onClick={() => setMenu(false)}>Mi cuenta</Link>
+              <Link to="/mis-pedidos" onClick={() => setMenu(false)}>Mis pedidos</Link>
+              <button onClick={() => { setMenu(false); signOut() }} className="ml-auto text-gray-400">Salir</button>
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </header>
   )
 }
@@ -104,22 +102,42 @@ function ShopFooter() {
         </div>
         <div className="space-y-1">
           <p className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan mb-2">Tienda</p>
-          <Link to="/shop/catalog?type=single" className="block hover:text-white">Singles</Link>
+          <Link to="/catalogo?type=single" className="block hover:text-white">Singles</Link>
           <Link to="/eventos" className="block hover:text-white">Eventos y torneos</Link>
-          <Link to="/shop/catalog?type=sealed" className="block hover:text-white">Sellado</Link>
-          <Link to="/shop/catalog?type=accessory" className="block hover:text-white">Accesorios</Link>
-          <Link to="/shop/cuenta" className="block hover:text-white">Mi cuenta: puntos y crédito</Link>
-          <Link to="/shop/orders" className="block hover:text-white">Mis pedidos</Link>
+          <Link to="/catalogo?type=sealed" className="block hover:text-white">Sellado</Link>
+          <Link to="/catalogo?type=accessory" className="block hover:text-white">Accesorios</Link>
+          <Link to="/cuenta" className="block hover:text-white">Mi cuenta: puntos y crédito</Link>
+          <Link to="/mis-pedidos" className="block hover:text-white">Mis pedidos</Link>
         </div>
         <div className="space-y-1">
           <p className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan mb-2">Visítanos</p>
           {store.address && <p>{store.address}</p>}
           {store.whatsapp && <a href={`https://wa.me/${store.whatsapp}`} className="block hover:text-white">WhatsApp</a>}
           {store.instagram && <a href={`https://instagram.com/${store.instagram}`} className="block hover:text-white">@{store.instagram}</a>}
-          <a href="/#visitanos" className="block hover:text-white">Horario y ubicación</a>
+          <Link to="/visitanos" className="block hover:text-white">Horario y ubicación</Link>
         </div>
       </div>
+      <p className="text-center text-xs text-gray-500 pb-3 flex justify-center gap-4">
+        <Link to="/aviso-de-privacidad" className="hover:text-white">Aviso de privacidad</Link>
+        <Link to="/terminos" className="hover:text-white">Términos</Link>
+        <Link to="/apartados" className="hover:text-white">Apartados</Link>
+      </p>
       <p className="text-center font-s7-mono text-[10px] tracking-widest text-gray-600 pb-6">SECTORSEVEN.MX · PRECIOS EN MXN CON IVA INCLUIDO</p>
     </footer>
   )
+}
+
+/** New page: back to the top; a #hash link: scroll to that section once it has rendered. */
+function ScrollOnNavigate() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) { window.scrollTo(0, 0); return }
+    let tries = 0
+    const t = window.setInterval(() => {
+      const el = document.getElementById(hash.slice(1))
+      if (el || ++tries > 20) { window.clearInterval(t); el?.scrollIntoView({ behavior: 'smooth' }) }
+    }, 100)
+    return () => window.clearInterval(t)
+  }, [pathname, hash])
+  return null
 }

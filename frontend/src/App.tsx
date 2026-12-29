@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import StoreLogo from './components/StoreLogo'
@@ -39,6 +39,7 @@ import ShopHome from './pages/shop/ShopHome'
 import ShopCard from './pages/shop/ShopCard'
 import ShopCheckout from './pages/shop/ShopCheckout'
 import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
+import { LegalPage, NotFound, ProductPage, VisitPage } from './pages/shop/PublicPages'
 import Login, { SetPassword } from './pages/auth/Login'
 import StaffUsers from './pages/StaffUsers'
 import { useSession } from './app/session'
@@ -125,9 +126,24 @@ function Sidebar() {
   )
 }
 
+/** Keeps the query string and fills `:id` from the old path. */
+function LegacyRedirect({ to }: { to: string }) {
+  const { search } = useLocation()
+  const params = useParams()
+  return <Navigate to={to.replace(':id', params.id ?? '') + search} replace />
+}
+
+const STAFF_PATHS = ['/tienda', '/tienda/eventos', '/inventory', '/products', '/inventory/counts', '/inventory/import', '/catalog', '/sales',
+  '/orders', '/customers', '/sales/history', '/sales/shifts', '/buylist', '/scanner', '/scan-intake', '/tournaments', '/settings',
+  '/reports', '/system', '/activity', '/usuarios']
+
 function StaffLayout() {
   const { ready, isStaff } = useSession()
   const location = useLocation()
+  // Anything that isn't a staff page is a 404 for everyone (not a login prompt).
+  if (!STAFF_PATHS.includes(location.pathname.replace(/\/+$/, '') || '/')) {
+    return <Routes><Route element={<ShopLayout />}><Route path="*" element={<NotFound />} /></Route></Routes>
+  }
   if (!ready) return <div className="dark s7-backdrop min-h-screen" />
   if (!isStaff) return <Navigate to={`/entrar?from=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return (
@@ -184,21 +200,31 @@ export default function App() {
         </Route>
 
         {/* The public home page is the root for everyone (E8 R1). */}
+        {/* Spanish paths (E8 R1.3); the old /shop/* paths redirect so bookmarks and emails keep working. */}
         <Route path="/" element={<ShopLayout />}>
           <Route index element={<ShopHome />} />
           <Route path="eventos" element={<Events />} />
           <Route path="eventos/:id" element={<EventDetail />} />
+          <Route path="catalogo" element={<ShopBrowse />} />
+          <Route path="carta" element={<ShopCard />} />
+          <Route path="producto/:id" element={<ProductPage />} />
+          <Route path="carrito" element={<ShopCheckout />} />
+          <Route path="mis-pedidos" element={<MyOrders />} />
+          <Route path="mis-pedidos/:id" element={<OrderDetail />} />
+          <Route path="cuenta" element={<MyAccount />} />
+          <Route path="visitanos" element={<VisitPage />} />
+          <Route path="aviso-de-privacidad" element={<LegalPage doc="privacy" />} />
+          <Route path="terminos" element={<LegalPage doc="terms" />} />
+          <Route path="apartados" element={<LegalPage doc="pickup" />} />
         </Route>
 
-        <Route path="/shop" element={<ShopLayout />}>
-          <Route index element={<Navigate to="/" replace />} />
-          <Route path="catalog" element={<ShopBrowse />} />
-          <Route path="card" element={<ShopCard />} />
-          <Route path="cart" element={<ShopCheckout />} />
-          <Route path="orders" element={<MyOrders />} />
-          <Route path="cuenta" element={<MyAccount />} />
-          <Route path="orders/:id" element={<OrderDetail />} />
-        </Route>
+        <Route path="/shop" element={<Navigate to="/" replace />} />
+        <Route path="/shop/catalog" element={<LegacyRedirect to="/catalogo" />} />
+        <Route path="/shop/card" element={<LegacyRedirect to="/carta" />} />
+        <Route path="/shop/cart" element={<LegacyRedirect to="/carrito" />} />
+        <Route path="/shop/orders" element={<LegacyRedirect to="/mis-pedidos" />} />
+        <Route path="/shop/orders/:id" element={<LegacyRedirect to="/mis-pedidos/:id" />} />
+        <Route path="/shop/cuenta" element={<LegacyRedirect to="/cuenta" />} />
 
         {/* Store management (staff) */}
         <Route path="/*" element={<StaffLayout />} />

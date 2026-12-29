@@ -188,7 +188,7 @@ async def test_shop_home_and_filters(client, db):
     await client.patch("/api/v1/admin/settings/store_whatsapp", json={"value": "5215512345678"})
     home = (await client.get("/api/v1/public/shop/home")).json()
     assert home["store"]["whatsapp"] == "5215512345678" and home["store"]["display_name"] == "Sector Seven"
-    assert {c["id"]: c["count"] for c in home["categories"]} == {"single": 0, "sealed": 1, "board_game": 0, "accessory": 1}
+    assert {c["id"]: c["count"] for c in home["categories"]} == {"single": 0, "sealed": 1, "board_game": 0, "accessory": 1, "hobby": 0}
     rift = next(g for g in home["games"] if g["id"] == "riftbound")
     assert rift["products"] == 1 and home["games"][0]["id"] == "riftbound"
     assert {a["name"] for a in home["new_arrivals"]} == {"Origins Booster Box", "Playmat S7"}  # drinks never online
@@ -216,3 +216,16 @@ async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_pat
     assert by["NM"]["normal"]["price_cents"] == 4500 and by["NM"]["normal"]["languages"] == ["en", "es"]
     assert d["in_stock"] == 6 and d["card"]["name"] == "Blazing Scorcher"
     assert (await client.get("/api/v1/public/shop/card", params={"id": "nope"})).status_code == 404
+
+
+async def test_public_product_page_and_legal_texts(client, anon):
+    r = await client.post("/api/v1/skus", json={"category_id": "hobby", "name": "Set de pinturas", "shelf_price_cents": 45000,
+                                                "quantity": 3, "available_online": True, "online_quantity": 3})
+    sku = r.json()
+    await client.patch(f"/api/v1/skus/{sku['id']}", json={"online_quantity": 3})
+    d = (await anon.get(f"/api/v1/public/shop/products/{sku['id']}")).json()
+    assert d["name"] == "Set de pinturas" and d["product_type"] == "hobby" and d["available"] == 3
+    hidden = (await client.post("/api/v1/skus", json={"category_id": "drink", "name": "Coca", "shelf_price_cents": 2500})).json()
+    assert (await anon.get(f"/api/v1/public/shop/products/{hidden['id']}")).status_code == 404   # POS-only category
+    legal = (await anon.get("/api/v1/public/shop/legal")).json()
+    assert legal["pickup"] and legal["privacy"] and legal["terms"]

@@ -27,7 +27,7 @@ def test_seeded_categories(engine):
     with engine.connect() as c:
         cats = dict(c.execute(text("SELECT id, default_tax_category_id FROM sku_category")).all())
         modes = dict(c.execute(text("SELECT id, price_mode FROM tax_category")).all())
-    assert cats["single"] == "iva16" and cats["drink"] == "iva16_incl" and len(cats) == 9
+    assert cats["single"] == "iva16" and cats["drink"] == "iva16_incl" and len(cats) == 10 and cats["hobby"] == "iva16"
     assert modes == {"iva16": "add", "iva16_incl": "included", "tasa0": "add", "exento": "add"}
 
 

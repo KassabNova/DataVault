@@ -65,6 +65,15 @@
   .s7-m-bounce { animation: s7-pop .45s cubic-bezier(.34,1.56,.64,1) both, s7-bounce .9s ease-in-out .45s 2, s7-float 6s ease-in-out 2.3s infinite; }
   .s7-m-peek { animation: s7-peek .6s ease-out both, s7-float 7s ease-in-out .6s infinite; }
 }
+/* Header folders (components/shop/FolderNav.tsx): the panel unrolls from the tab, entries follow. */
+@media (prefers-reduced-motion: no-preference) {
+  .s7-folder-panel { animation: s7-folder-open .28s cubic-bezier(.2,.9,.25,1.15) both; transform-origin: top; }
+  .s7-folder-item { animation: s7-folder-item .3s ease-out both; }
+  .s7-folder-tab[aria-expanded="true"] { animation: s7-folder-lift .25s ease-out both; }
+}
+@keyframes s7-folder-open { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(-6px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes s7-folder-item { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes s7-folder-lift { 50% { transform: translateY(-3px); } }
 @keyframes s7-float { 50% { transform: translateY(-10px) rotate(-1deg); } }
 @keyframes s7-pop { from { opacity: 0; transform: scale(.6) translateY(20px); } to { opacity: 1; transform: none; } }
 @keyframes s7-wave { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }

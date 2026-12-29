@@ -26,10 +26,10 @@ export default function MyAccount() {
   const [me, setMe] = useState<Me | null>(null)
   const [terms, setTerms] = useState<Terms | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
-  const load = useCallback(() => api.get<Me>('/public/me/loyalty').then(r => setMe(r.data)).catch(() => navigate('/entrar?from=/shop/cuenta')), [navigate])
+  const load = useCallback(() => api.get<Me>('/public/me/loyalty').then(r => setMe(r.data)).catch(() => navigate('/entrar?from=/cuenta')), [navigate])
   useEffect(() => {
     if (!ready) return
-    if (account === null) { navigate('/entrar?from=/shop/cuenta'); return }
+    if (account === null) { navigate('/entrar?from=/cuenta'); return }
     load()
     api.get<Terms>('/public/loyalty/terms').then(r => setTerms(r.data)).catch(() => {})
   }, [account, ready, load, navigate])
@@ -105,7 +105,7 @@ export default function MyAccount() {
             {!me.birthday_month && <BirthdayForm onSave={(d, m) => save({ birthday_day: d, birthday_month: m }, '¡Anotado!')} />}
           </div>
           {saved && <p className="text-s7-cyan">{saved}</p>}
-          <p className="text-gray-400"><Link to="/shop/orders" className="text-s7-neon hover:underline">Mis pedidos →</Link></p>
+          <p className="text-gray-400"><Link to="/mis-pedidos" className="text-s7-neon hover:underline">Mis pedidos →</Link></p>
         </section>
       </div>
     </div>

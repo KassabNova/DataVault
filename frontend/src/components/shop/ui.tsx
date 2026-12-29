@@ -57,8 +57,8 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
         <h3 className="text-sm text-white leading-snug line-clamp-2">
           {/* Stretched link: the whole tile opens the card page; the button stays on top. */}
           {isCard && item.card_id
-            ? <Link to={`/shop/card?id=${encodeURIComponent(item.card_id)}`} className="after:absolute after:inset-0 hover:text-s7-neon">{item.name}</Link>
-            : item.name}
+            ? <Link to={`/carta?id=${encodeURIComponent(item.card_id)}`} className="after:absolute after:inset-0 hover:text-s7-neon">{item.name}</Link>
+            : <Link to={`/producto/${item.id}`} className="after:absolute after:inset-0 hover:text-s7-neon">{item.name}</Link>}
         </h3>
         <p className="font-s7-mono text-[10px] uppercase tracking-wider text-gray-400">
           {isCard
