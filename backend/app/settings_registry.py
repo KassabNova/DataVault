@@ -101,10 +101,10 @@ for _key, _default, _max, _label in (("daily", 14, 60, "Respaldos diarios que se
     register(SettingDef(key=f"backup_keep_{_key}", kind="int", default=_default, min=1, max=_max, label=_label,
                         group="backup"))
 # ---- E2 loyalty (group "loyalty"); changes are audited by the settings API --------
-_RATE_DEFAULTS = {"single": 100, "sealed": 200, "board_game": 500, "accessory": 500, "hobby": 500, "drink": 500, "snack": 500,
+_RATE_DEFAULTS = {"single": 100, "sealed": 200, "board_game": 500, "accessory": 500, "hobby": 500, "printed_3d": 500, "drink": 500, "snack": 500,
                   "food": 500, "service": 0, "event": 0}
 _RATE_LABELS = {"single": "cartas sueltas", "sealed": "producto sellado", "board_game": "juegos de mesa",
-                "accessory": "accesorios", "hobby": "pintura y hobby", "drink": "bebidas", "snack": "snacks", "food": "comida",
+                "accessory": "accesorios", "hobby": "pintura y hobby", "printed_3d": "taller 3D", "drink": "bebidas", "snack": "snacks", "food": "comida",
                 "service": "servicios", "event": "eventos"}
 for _cat, _bp in _RATE_DEFAULTS.items():
     register(SettingDef(key=f"points_rate_bp.{_cat}", kind="int", default=_bp, min=0, max=5000, group="loyalty",

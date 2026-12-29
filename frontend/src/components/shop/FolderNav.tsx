@@ -8,7 +8,7 @@ import { CATEGORY_BLURB, CATEGORY_LABEL, gameStyle, useShopData } from './data'
 import { CategoryIcon } from './icons'
 
 type FolderId = 'tcg' | 'mesa' | 'hobby' | 'eventos'
-const FOLDER_OF: Record<string, FolderId> = { single: 'tcg', sealed: 'tcg', board_game: 'mesa', accessory: 'hobby', hobby: 'hobby' }
+const FOLDER_OF: Record<string, FolderId> = { single: 'tcg', sealed: 'tcg', board_game: 'mesa', accessory: 'hobby', hobby: 'hobby', printed_3d: 'hobby' }
 interface Entry { to: string; label: string; hint?: string; dot?: string; icon?: string; chips?: { to: string; label: string }[] }
 interface Folder { id: FolderId; label: string; icon: string; blurb: string; entries: Entry[]; footer?: Entry }
 
@@ -16,7 +16,7 @@ function useFolders(): Folder[] {
   const { data } = useShopData()
   const cats = (data.categories.length ? data.categories : Object.keys(CATEGORY_LABEL).map(id => ({ id, name: CATEGORY_LABEL[id], count: 0 })))
   const inFolder = (f: FolderId) => cats.filter(c => (FOLDER_OF[c.id] ?? 'hobby') === f && c.id !== 'single' && c.id !== 'sealed')
-    .map(c => ({ to: `/catalogo?type=${c.id}`, label: CATEGORY_LABEL[c.id] ?? c.name, hint: CATEGORY_BLURB[c.id], icon: c.id }))
+    .map(c => ({ to: c.id === 'printed_3d' ? '/taller' : `/catalogo?type=${c.id}`, label: CATEGORY_LABEL[c.id] ?? c.name, hint: CATEGORY_BLURB[c.id], icon: c.id }))
   return [
     {
       id: 'tcg', label: 'TCG', icon: 'single', blurb: 'Singles revisados uno por uno y producto sellado de cada juego.',

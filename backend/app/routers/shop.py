@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/v1/public/shop", tags=["shop"])
 # Game order on the shop: the store's main game first, then by name.
 GAME_ORDER = ["riftbound", "mtg", "pokemon", "onepiece", "lorcana", "yugioh", "swu", "fab"]
 # Categories customers can browse (drinks, food and services are POS-only).
-SHOP_CATEGORIES = ("sealed", "board_game", "accessory", "hobby")
+SHOP_CATEGORIES = ("sealed", "board_game", "accessory", "hobby", "printed_3d")
 SORTS = {"name", "new", "price_asc", "price_desc"}
 
 
@@ -55,6 +55,7 @@ def _product_item(s: Sku, images: dict) -> dict:
         "image_url": s.image_url or images.get(s.catalog_product_id), "language": s.language,
         "price": float(from_cents(s.shelf_price_cents)), "price_cents": s.shelf_price_cents,
         "available": _available(s), "description": s.notes,
+        "made_to_order": s.made_to_order, "lead_time_days": s.lead_time_days,
     }
 
 

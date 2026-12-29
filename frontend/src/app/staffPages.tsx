@@ -22,6 +22,7 @@ import Tournaments from '../pages/Tournaments'
 import StaffCalendar from '../pages/events/StaffCalendar'
 import Settings from '../pages/Settings'
 import StaffUsers from '../pages/StaffUsers'
+import TallerInbox from '../pages/taller/TallerInbox'
 
 export type StaffGroup = 'inicio' | 'venta' | 'inventario' | 'juego' | 'admin'
 export interface StaffPage { path: string; old?: string; label: string; icon: string; group: StaffGroup; owner?: boolean; element: ReactElement }
@@ -39,6 +40,7 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/ventas', old: '/sales/history', label: 'Ventas', icon: '🧾', group: 'venta', element: <SalesHistory /> },
   { path: '/tienda/cortes', old: '/sales/shifts', label: 'Cortes', icon: '🗄️', group: 'venta', element: <Shifts /> },
   { path: '/tienda/pedidos', old: '/orders', label: 'Pedidos', icon: '📋', group: 'venta', element: <Orders /> },
+  { path: '/tienda/taller', label: 'Taller 3D', icon: '🖨️', group: 'venta', element: <TallerInbox /> },
   { path: '/tienda/clientes', old: '/customers', label: 'Clientes', icon: '🧑', group: 'venta', element: <Customers /> },
   { path: '/tienda/compras', old: '/buylist', label: 'Compras', icon: '💸', group: 'venta', element: <Buylist /> },
   { path: '/tienda/cartas', old: '/inventory', label: 'Cartas sueltas', icon: '🃏', group: 'inventario', element: <Inventory /> },

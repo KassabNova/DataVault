@@ -49,6 +49,9 @@ class Sku(Base):
     cost_cents: Mapped[int | None] = mapped_column(Integer)
     price_basis: Mapped[str | None] = mapped_column(String)   # market | cost (suggested price); NULL = market if any
     markup_bp: Mapped[int | None] = mapped_column(Integer)     # per-item markup; NULL = pricing rule / setting
+    made_to_order: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)   # Taller: printed when ordered
+    lead_time_days: Mapped[int | None] = mapped_column(Integer)
+    subtype: Mapped[str | None] = mapped_column(String)        # Taller: inserto | organizador | pieza
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     reserved_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tracked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -201,3 +204,24 @@ class PriceAlert(Base):
     diff_pct: Mapped[float | None] = mapped_column(Float)
     flag: Mapped[str] = mapped_column(String, nullable=False)
     checked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class TallerRequest(Base):
+    """A customer's request for a 3D-printed piece (E8 R7.3). Accepted quotes become an online order."""
+    __tablename__ = "taller_request"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"), nullable=False)
+    sku_id: Mapped[int | None] = mapped_column(ForeignKey("sku.id"))
+    game: Mapped[str | None] = mapped_column(String)
+    description: Mapped[str] = mapped_column(String, nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    notes: Mapped[str | None] = mapped_column(String)
+    photos: Mapped[str] = mapped_column(String, nullable=False, default="[]")
+    status: Mapped[str] = mapped_column(String, nullable=False, default="new")
+    quote_cents: Mapped[int | None] = mapped_column(Integer)
+    lead_time_days: Mapped[int | None] = mapped_column(Integer)
+    staff_reply: Mapped[str | None] = mapped_column(String)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("order.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

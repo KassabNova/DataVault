@@ -66,7 +66,8 @@ async def create_sku(db: AsyncSession, data: dict) -> Sku:
     source = data.get("source", "scratch")
     _check_pricing(data)
     fields: dict = {k: data.get(k) for k in ("tax_category_id", "low_stock_threshold", "image_url", "notes",
-                                            "quick_sort", "price_basis", "markup_bp")}
+                                            "quick_sort", "price_basis", "markup_bp", "lead_time_days", "subtype")}
+    fields["made_to_order"] = bool(data.get("made_to_order", False))
     fields["available_online"] = bool(data.get("available_online", False))
     fields["quick_button"] = bool(data.get("quick_button", False))
     barcodes = [b.strip() for b in data.get("barcodes") or [] if b and b.strip()]
@@ -144,11 +145,16 @@ async def add_barcode(db: AsyncSession, sku_id: int, barcode: str) -> None:
         db.add(SkuBarcode(barcode=barcode, sku_id=sku_id))
 
 
-EDITABLE = {"name", "tax_category_id", "price_basis", "markup_bp", "shelf_price_cents", "low_stock_threshold", "available_online",
+EDITABLE = {"name", "tax_category_id", "price_basis", "markup_bp", "made_to_order", "lead_time_days", "subtype", "shelf_price_cents", "low_stock_threshold", "available_online",
             "online_quantity", "image_url", "active", "quick_button", "quick_sort", "notes", "category_id"}
 
 
 def _check_pricing(data: dict) -> None:
+    if data.get("subtype") not in (None, "inserto", "organizador", "pieza"):
+        raise SkuError("subtype must be inserto, organizador or pieza")
+    lt = data.get("lead_time_days")
+    if lt is not None and (not isinstance(lt, int) or isinstance(lt, bool) or not 0 <= lt <= 120):
+        raise SkuError("lead_time_days must be 0 to 120")
     if data.get("price_basis") not in (None, "market", "cost"):
         raise SkuError("price_basis must be market or cost")
     m = data.get("markup_bp")
@@ -210,7 +216,8 @@ async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
             "tax": {"id": tax.id, "name": tax.name, "rate_bp": tax.rate_bp, "price_mode": tax.price_mode,
                     "overridden": s.tax_category_id is not None},
             "shelf_price_cents": s.shelf_price_cents, "net_price_cents": net, "tax_cents": tax_cents,
-            "cost_cents": s.cost_cents, "price_basis": s.price_basis, "markup_bp": s.markup_bp, "quantity": s.quantity, "reserved_quantity": s.reserved_quantity,
+            "cost_cents": s.cost_cents, "price_basis": s.price_basis, "markup_bp": s.markup_bp,
+            "made_to_order": s.made_to_order, "lead_time_days": s.lead_time_days, "subtype": s.subtype, "quantity": s.quantity, "reserved_quantity": s.reserved_quantity,
             "sellable": s.quantity - s.reserved_quantity if s.tracked else None, "tracked": s.tracked,
             "low_stock_threshold": s.low_stock_threshold,
             "low_stock": bool(s.tracked and s.low_stock_threshold is not None and s.quantity <= s.low_stock_threshold),

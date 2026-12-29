@@ -61,6 +61,11 @@ class SkuCreate(BaseModel):
     quick_button: bool = False
     quick_sort: int | None = None
     notes: str | None = None
+    price_basis: str | None = Field(None, pattern="^(market|cost)$")
+    markup_bp: int | None = Field(None, ge=-9000, le=100000)
+    made_to_order: bool = False
+    lead_time_days: int | None = Field(None, ge=0, le=120)
+    subtype: str | None = Field(None, pattern="^(inserto|organizador|pieza)$")
 
 
 SORTS = {"name": (Sku.name,), "recent": (Sku.id.desc(),), "quantity": (Sku.quantity.desc(), Sku.name),

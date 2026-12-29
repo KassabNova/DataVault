@@ -235,3 +235,9 @@ async def test_nightly_price_check_feeds_dashboard_and_clears_on_update(client, 
     await client.patch(f"/api/v1/skus/{low['id']}", json={"shelf_price_cents": 100000})
     assert (await client.get("/api/v1/dashboard")).json()["prices"]["count"] == 1
     assert (await client.delete(f"/api/v1/admin/skus/{low['id']}")).status_code == 200
+
+
+
+async def test_create_keeps_per_item_pricing(client):
+    s = (await post(client, category_id="accessory", name="Tapete", shelf_price_cents=50000, price_basis="cost", markup_bp=0)).json()
+    assert (s["price_basis"], s["markup_bp"]) == ("cost", 0)

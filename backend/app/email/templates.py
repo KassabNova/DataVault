@@ -111,6 +111,30 @@ TEMPLATES = {
          "Consulta la cartelera para ver los próximos eventos."],
         ("Ver la cartelera", url),
         "Recibes este correo porque estabas inscrito a este evento de Sector Seven."),
+    ("taller_received", "es"): lambda name, url, request_id=0, staff=False: (
+        f"Recibimos tu solicitud del Taller #{request_id} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Recibimos tu solicitud <b>#{request_id}</b> para una pieza impresa en 3D. La revisamos y te respondemos "
+         "por correo con el precio y el tiempo de entrega. No pagas nada hasta que aceptes."],
+        ("Ver mi solicitud", url),
+        "Recibes este correo porque pediste una pieza al Taller de Sector Seven."),
+    ("taller_quote", "es"): lambda name, url, request_id=0, price="", days=0, reply="", staff=False: (
+        f"Tu cotización del Taller #{request_id} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Ya revisamos tu solicitud <b>#{request_id}</b>: <b>{escape(str(price))}</b> (IVA incluido), "
+         f"lista en unos <b>{int(days)} días</b> después de que aceptes.",
+         *([escape(reply)] if reply else []),
+         "Si te late, acéptala desde tu cuenta y la ponemos en la impresora. Pagas al recogerla."],
+        ("Ver y aceptar", url),
+        "Recibes este correo porque pediste una pieza al Taller de Sector Seven."),
+    ("taller_rejected", "es"): lambda name, url, request_id=0, reply="", staff=False: (
+        f"Sobre tu solicitud del Taller #{request_id} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Revisamos tu solicitud <b>#{request_id}</b> y por ahora no podemos hacerla.",
+         *([escape(reply)] if reply else []),
+         "Si quieres, escríbenos y lo platicamos."],
+        ("Ver el Taller", url),
+        "Recibes este correo porque pediste una pieza al Taller de Sector Seven."),
     ("order_ready", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
         f"Tu pedido #{order_id} está listo · {_BRAND}",
         ["Hola " + escape(name) + ",",

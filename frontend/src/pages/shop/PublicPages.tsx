@@ -15,7 +15,7 @@ const btn = 's7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-whit
 /** /producto/:id — sealed, board game, accessory or hobby item. Cards have /carta. */
 export function ProductPage() {
   const { id } = useParams()
-  const [p, setP] = useState<(ShopItem & { description?: string | null }) | null | false>(null)
+  const [p, setP] = useState<(ShopItem & { description?: string | null; made_to_order?: boolean; lead_time_days?: number | null }) | null | false>(null)
   const { addItem } = useCart()
   const toast = useToast()
   useEffect(() => { api.get(`/public/shop/products/${id}`).then(r => setP(r.data)).catch(() => setP(false)) }, [id])
@@ -37,11 +37,15 @@ export function ProductPage() {
         <h1 className="text-3xl font-bold text-white mt-2">{p.name}</h1>
         <p className="text-3xl font-bold text-white mt-4">{money(p.price)}</p>
         <p className="text-xs text-gray-400">IVA incluido · apártalo en línea y págalo al recoger</p>
-        <div className="mt-2"><StockNote available={p.available} /></div>
+        <div className="mt-2">{p.made_to_order && p.available < 1
+          ? <span className="text-sm text-s7-lime">Sobre pedido{p.lead_time_days ? ` · unos ${p.lead_time_days} días` : ''}</span>
+          : <StockNote available={p.available} />}</div>
         {p.description && <p className="text-gray-300 mt-4 whitespace-pre-line">{p.description}</p>}
-        <button disabled={p.available < 1} onClick={() => { addItem(toCartItem(p)); toast('Agregado al carrito') }} className={`${btn} mt-6`}>
-          {p.available < 1 ? 'Agotado' : 'Agregar al carrito'}
-        </button>
+        {p.made_to_order && p.available < 1
+          ? <Link to="/taller#pedido" className={`${btn} mt-6 inline-block`}>Pedir en el Taller</Link>
+          : <button disabled={p.available < 1} onClick={() => { addItem(toCartItem(p)); toast('Agregado al carrito') }} className={`${btn} mt-6`}>
+              {p.available < 1 ? 'Agotado' : 'Agregar al carrito'}
+            </button>}
         <p className="text-sm text-gray-400 mt-6"><Link to="/apartados" className="text-s7-neon hover:underline">Cómo funcionan los apartados →</Link></p>
       </div>
     </div>

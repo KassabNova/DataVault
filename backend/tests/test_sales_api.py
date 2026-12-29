@@ -188,7 +188,7 @@ async def test_shop_home_and_filters(client, db):
     await client.patch("/api/v1/admin/settings/store_whatsapp", json={"value": "5215512345678"})
     home = (await client.get("/api/v1/public/shop/home")).json()
     assert home["store"]["whatsapp"] == "5215512345678" and home["store"]["display_name"] == "Sector Seven"
-    assert {c["id"]: c["count"] for c in home["categories"]} == {"single": 0, "sealed": 1, "board_game": 0, "accessory": 1, "hobby": 0}
+    assert {c["id"]: c["count"] for c in home["categories"]} == {"single": 0, "sealed": 1, "board_game": 0, "accessory": 1, "hobby": 0, "printed_3d": 0}
     rift = next(g for g in home["games"] if g["id"] == "riftbound")
     assert rift["products"] == 1 and home["games"][0]["id"] == "riftbound"
     assert {a["name"] for a in home["new_arrivals"]} == {"Origins Booster Box", "Playmat S7"}  # drinks never online

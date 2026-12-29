@@ -36,7 +36,8 @@ class NightlyBackup(JobHandler):
         ctx.state.update(target=target, day=day, started=datetime.utcnow())
         items = [ItemSpec("database", {"day": day.isoformat(), **keep}, "Base de datos"),
                  ItemSpec("tcgcsv_archive", {}, "Archivo TCGCSV"),
-                 ItemSpec("images", {}, "Imágenes originales")]
+                 ItemSpec("images", {}, "Imágenes originales"),
+                 ItemSpec("taller", {}, "Fotos de solicitudes del Taller")]
         if settings.rclone_remote:
             items.append(ItemSpec("rclone", {}, f"Copia externa ({settings.rclone_remote})"))
         return items
@@ -57,6 +58,8 @@ class NightlyBackup(JobHandler):
         if item.key == "images":
             return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "images" / "originals",
                                            target / "images" / "originals", manifest)
+        if item.key == "taller":
+            return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "taller", target / "taller", manifest)
         if item.key == "rclone":
             return await asyncio.to_thread(backup.rclone_copy, target, settings.rclone_remote)
         raise ValueError(f"unknown item {item.key}")

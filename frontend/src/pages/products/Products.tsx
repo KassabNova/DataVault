@@ -20,6 +20,7 @@ interface Sku {
   available_online: boolean; online_quantity: number; image_url: string | null; notes: string | null
   tax: { id: string; name: string; rate_bp: number; overridden?: boolean }
   price_basis: 'market' | 'cost' | null; markup_bp: number | null; catalog_product_id?: string | null
+  made_to_order?: boolean; lead_time_days?: number | null; subtype?: string | null
 }
 interface Movement { id: number; delta: number; quantity_after: number; reason: string; note: string | null; unit_cost_cents: number | null; created_at: string | null }
 interface Category { id: string; name: string }
@@ -282,6 +283,7 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
     low: sku.low_stock_threshold !== null ? String(sku.low_stock_threshold) : '', barcodes: sku.barcodes.join(', '),
     quick: sku.quick_button, quick_sort: sku.quick_sort !== null ? String(sku.quick_sort) : '', active: sku.active,
     online: sku.available_online, online_qty: String(sku.online_quantity), notes: sku.notes ?? '',
+    mto: !!sku.made_to_order, lead: sku.lead_time_days != null ? String(sku.lead_time_days) : '', subtype: sku.subtype ?? '',
   })
   const [movements, setMovements] = useState<Movement[]>([])
   const [recv, setRecv] = useState({ qty: '', cost: '', withTax: false })
@@ -303,6 +305,7 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
         low_stock_threshold: form.low === '' ? null : Number(form.low), barcodes: form.barcodes.split(/[,\s]+/).filter(Boolean),
         quick_button: form.quick, quick_sort: form.quick_sort === '' ? null : Number(form.quick_sort), active: form.active,
         available_online: form.online, online_quantity: Number(form.online_qty) || 0, notes: form.notes || null,
+        ...(form.category_id === 'printed_3d' ? { made_to_order: form.mto, lead_time_days: form.lead === '' ? null : Number(form.lead), subtype: form.subtype || null } : {}),
       })
       toast('Guardado'); onSaved(data)
     } catch (e) { toast(errorText(e), 'error') }
@@ -346,6 +349,15 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
           {form.online && <label className="flex items-center gap-2 text-xs text-gray-500">unidades en línea <input type="number" min={0} value={form.online_qty} onChange={set('online_qty')} className={`${fieldAuto} w-20`} /></label>}
           <label className="flex items-center gap-2"><input type="checkbox" checked={form.active} onChange={set('active')} /> Activo</label>
         </div>
+        {form.category_id === 'printed_3d' && (
+          <div className="sm:col-span-2 flex flex-wrap items-end gap-4 text-sm border dark:border-gray-700 rounded p-3">
+            <span className="text-xs text-gray-500 w-full">Taller 3D: se muestra en /taller</span>
+            <label className="text-xs text-gray-500">Tipo<select value={form.subtype} onChange={set('subtype')} className={`${fieldAuto} block mt-1`}>
+              <option value="">—</option><option value="inserto">Inserto</option><option value="organizador">Organizador</option><option value="pieza">Pieza / repuesto</option></select></label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={form.mto} onChange={set('mto')} /> Sobre pedido (se imprime al pedirlo)</label>
+            {form.mto && <label className="text-xs text-gray-500">Días de entrega<input type="number" min={0} max={120} value={form.lead} onChange={set('lead')} className={`${fieldAuto} block w-20 mt-1`} /></label>}
+          </div>
+        )}
         <div className="sm:col-span-2 flex gap-2">
           <button onClick={save} className={btn}>Guardar</button>
           <button onClick={() => onLabel(sku)} className="border dark:border-gray-700 rounded px-4 py-2 text-sm">Etiqueta</button>

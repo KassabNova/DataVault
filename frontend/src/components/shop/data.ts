@@ -38,7 +38,7 @@ export const gameStyle = (id: string | null | undefined) =>
   GAME_STYLE[id ?? ''] ?? { short: (id ?? '?').slice(0, 4).toUpperCase(), accent: '#a27bff', blurb: '' }
 
 export const CATEGORY_LABEL: Record<string, string> = {
-  single: 'Singles', sealed: 'Sellado', board_game: 'Juegos de mesa', accessory: 'Accesorios', hobby: 'Pintura y hobby',
+  single: 'Singles', sealed: 'Sellado', board_game: 'Juegos de mesa', accessory: 'Accesorios', hobby: 'Pintura y hobby', printed_3d: 'Taller 3D',
 }
 export const CATEGORY_BLURB: Record<string, string> = {
   single: 'Cartas sueltas, revisadas una por una',
@@ -46,6 +46,7 @@ export const CATEGORY_BLURB: Record<string, string> = {
   board_game: 'Para la mesa del viernes',
   accessory: 'Micas, tapetes, deck boxes y más',
   hobby: 'Pinturas, pinceles y modelismo',
+  printed_3d: 'Insertos, organizadores y piezas impresas en 3D',
 }
 
 export const money = (n: number) =>
