@@ -35,6 +35,9 @@ Decisions referenced: D4 (points and credit), D7 (accounts) in `../DECISIONS.md`
 
 ### R1. Event calendar
 
+> **Moved to E9 (2026-12-29):** the calendar, event pages, recurring series and sign-ups for non-tournament events are specified in `../e9-events/`. E3 keeps the tournament play attached to an event. The criteria below remain as the tournament-specific subset.
+
+
 1. Staff SHALL create events with: name, game, format, kind (`swiss`, `swiss_top_cut`, `single_elimination`, `casual`), start date and time, capacity, entry fee, description, rules notes, and public flag.
 2. Staff SHALL create recurring events (e.g. weekly Nexus Night on Fridays at 19:00); THE system SHALL create the instances 8 weeks ahead and keep them updated when the series changes.
 3. Public events SHALL appear on a calendar page in the shop (list and month views) with game, time, fee, seats left and a sign-up button.

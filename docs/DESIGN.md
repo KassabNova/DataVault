@@ -56,6 +56,7 @@ customer-first.
 | `s7-neon` | `#a27bff` | Hover for primary, secondary links, icons |
 | `s7-cyan` | `#22e6ff` | Kicker labels, "inscripciones", WhatsApp |
 | `s7-pink` | `#ff2bd6` | Low stock, cart badge, errors that aren't fatal |
+| `s7-lime` | `#ceff05` | Lime logo variant. Promotions, "nuevo", event highlights; never a primary button |
 | `font-s7-mono` | system mono | Kickers, codes, badges, tiny uppercase labels |
 
 Utilities defined there: `s7-cut` / `s7-cut-sm` (cut corners like the logo),
@@ -80,7 +81,10 @@ filter chips. Riftbound is the house game and is always first.
 | `wordmark-light.png` / `-dark.png` | "SECTOR SEVEN" stencil wordmark — footer, big panels |
 | `s77-mark.png`, `favicon.png` | The purple S77 alone — favicon, avatars |
 | `mascot-card.webp` | Panda showing a card — hero, empty cart, no orders |
-| `mascot-throw.webp` | Panda throwing cards — Riftbound tile, tournaments, order confirmed, no results |
+| `mascot-throw.webp` | Panda throwing cards — Riftbound tile, tournaments, order confirmed |
+| `mascot-pack.webp` | Panda tearing open a booster — new arrivals, sealed, pack-opening events |
+| `mascot-tableflip.webp` | Panda flipping the table — errors, 404, "no encontramos nada", cancelled |
+| `s77-lime-*.png`, `wordmark-lime-*.png` | Lime variant (`#ceff05`) — promotions, "nuevo", event highlights only |
 
 The originals (4500 px PNGs) are the owner's files; these are cropped and
 resized copies. Regenerate rather than hand-edit.

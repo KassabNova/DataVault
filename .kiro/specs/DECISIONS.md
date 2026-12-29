@@ -1,6 +1,6 @@
 # Design Decision Log
 
-Decisions agreed before writing the epic specs. Every spec under `.kiro/specs/` refers to these by ID (D1–D7). Change a decision here first, then update the specs that depend on it.
+Decisions agreed before writing the epic specs. Every spec under `.kiro/specs/` refers to these by ID (D1–D10). Change a decision here first, then update the specs that depend on it.
 
 Research behind some decisions:
 - `docs/research/loyalty-programs.md`
@@ -22,6 +22,9 @@ A simplified BinderPOS-style system for one physical TCG and board game store in
 | E5 | Card recognition, scanner intake, drawers and chaos stacks, binder tiers | E0, E7 (recognition); E1, E4 (intake, stacks, tiers) |
 | E6 | Orders page, buylist/trade-ins, CSV import, stock count, nightly backups, auto-start, system page | E0 (backups, auto-start), E1, E2 |
 | E7 | Image mirror | E0, E4 |
+| E8 | Site and navigation: one site at the root, role-aware header, one login page, public pages (Visítanos, legal, product page), brand variants | E0 (tasks 6–7) |
+| E9 | Eventos: public calendar for every kind of event, admin calendar, recurring series, private-event requests, import from Wizards and Play! Pokémon | E8, E3, E0 |
+| E10 | Ludoteca: library of board games to play in the store, access fee through the POS, loans per table, copy care | E8, E1 |
 
 ## D1. One SKU table
 
@@ -80,3 +83,24 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Email goes through an abstract sender; production uses Brevo's free tier via SMTP relay, swappable by configuration.
 - The in-store kiosk uses public routes (card search, price lookup) and needs no login.
 - Deployment for the MVP: local server with Cloudflare Tunnel on a public domain, plus a hosted static frontend. Only public routes (shop, customer login) are reachable from outside; staff routes are not. The POS must keep working when the internet is down.
+
+## D8. One site, role-aware navigation
+
+- The site is one app at the root: everybody lands on the Sector Seven home page. Staff tools live under `/tienda/`, owner tools under `/tienda/admin/`, customer pages under `/cuenta/`; paths are Spanish. No page depends on knowing its URL; old paths redirect.
+- The header shows only what the visitor may use (guest, customer, employee, owner); the API enforces it. One login page (`/entrar`) for staff and customers.
+- Staff pages use the same shell and theme as the public site (the sidebar goes away).
+- Brand: purple (`#5d00ff`) is the action colour; the lime logo variant (`#ceff05`) is a secondary accent for promotions, "nuevo" and event highlights. Mascot poses by mood (welcome, success, pack opening, table flip for errors).
+- Open: whether staff (or only the owner) can use the staff area from outside the store; proposed owner-only behind a setting, off by default (D7 stays the default).
+
+## D9. Events calendar
+
+- Every kind of event (tournaments, prereleases, casual nights, learn-to-play, ludoteca nights, private events) lives in one `event` table with an optional E3 tournament attached. E9 owns the calendar, series and pages; E3 owns play.
+- MTG events are imported read-only from the Wizards Store & Event Locator data and Play! Pokémon events from the Pokémon event locator, matched by external id, every 6 hours. Neither publishes a supported API: adapters validate the response shape and stop on changes instead of guessing; manual entry is always possible.
+- Public iCal feed of public events.
+
+## D10. Ludoteca
+
+- In-store board game library like El Duende's: an access fee per person (a `service` SKU sold at the POS), one game at a time per visit, copies tracked by code. Library copies are assets, never sale stock.
+- Board game metadata from BoardGameGeek when a token is configured, otherwise by hand.
+- Open: take-home rentals, the fee and its rules.
+

@@ -51,6 +51,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - _R1, R2, R3, R8.2_
 
 - [ ] 7. Route split and protection
+  - Note (2026-12-29): E8 replaces the separate staff and customer login pages with one `/entrar` page and one `POST /auth/login` that returns the role; staff pages move under `/tienda/` in the same app (D8). The API split below still applies.
   - Move public routes under `/api/v1/public/` (shop, catalog search and price lookup, games list, customer auth, customer orders). Customer order-by-id checks ownership.
   - Mount every other router with `require_staff`; owner-only on staff users, settings and card sync.
   - Scan-intake WebSocket ticket endpoint and check.

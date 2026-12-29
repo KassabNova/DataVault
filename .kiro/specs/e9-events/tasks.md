@@ -1,0 +1,47 @@
+# E9 Eventos — Tasks
+
+Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 need only E8 task 2 (shell); sign-ups with accounts need E0 task 6; fees need E1 (done) and E3 task 5.
+
+- [ ] 1. Schema (with E3 task 2)
+  - `event`, `event_series`, `event_signup`, `event_space`, `external_event`, `private_event_request`; E3 `tournament` gets `event_id`. Current tournaments get an event each.
+  - _R1, R2_
+
+- [ ] 2. Recurrence and series job
+  - `instances()` pure function with DST tests; `event_series_generate` daily job; "solo este" / "este y los siguientes".
+  - _R2_
+
+- [ ] 3. Events API
+  - Public list/detail/ics with visibility rules; staff CRUD for events, series and spaces; cancel/reschedule with notifications (file sender until E0 task 5).
+  - _R1, R3.5_
+
+- [ ] 4. Public calendar pages
+  - `/eventos` list + month view + filters, `/eventos/:id`, home "Próximos eventos" with dates, header link.
+  - _R3_
+
+- [ ] 5. Admin calendar
+  - `/tienda/eventos` week/month grid, create by click, drag to move, side editor, series dialog, conflict flags.
+  - _R4_
+
+- [ ] 6. Sign-ups for non-tournament events (needs E0 task 6)
+  - List sign-up, waitlist, cancel, attended; "Mis eventos" in `/cuenta`; reminder email the day before.
+  - _R1.2, R8.1_
+
+- [ ] 7. Wizards import
+  - Adapter + recorded fixtures + contract test; `events_import` job; settings; locked fields and "desvincular"; jobs panel status.
+  - _R5_
+
+- [ ] 8. Play! Pokémon import
+  - Confirm the locator data source; adapter or paste-URL fallback; same job and locking.
+  - _R6_
+
+- [ ] 9. Private events
+  - Spaces and "Celebra en Sector Seven" section; request form; staff inbox with accept/propose/decline and emails; private events in admin calendar only.
+  - _R7_
+
+- [ ] 10. Staff daily summary
+  - Dashboard card: today's events, sign-ups, pending private requests.
+  - _R8.2_
+
+## Order
+
+1 → 2 → 3 → 4 → 5 (calendar usable without accounts), then 7 → 8 (imports), 6 and 9 after E0 task 6, 10 any time after 3.
