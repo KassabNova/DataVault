@@ -59,6 +59,12 @@ register(SettingDef(
     group="pricing",
 ))
 register(SettingDef(
+    key="price_alert_pct", kind="int", default=10, min=1, max=100, group="pricing",
+    label="Avisar cuando el sugerido se aleja del precio (%)",
+    description="En Productos se marca cualquier producto cuyo precio sugerido esté más de este porcentaje "
+                "arriba o abajo de su precio actual.",
+))
+register(SettingDef(
     key="markup_cost_default_bp", kind="int", default=3000, min=0, max=100000, group="pricing",
     label="Margen sobre costo por omisión (puntos base, 3000 = 30 %)",
     description="Para productos que se precian por costo (sin precio de mercado, o elegidos así). "

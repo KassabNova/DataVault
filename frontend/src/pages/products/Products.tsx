@@ -45,6 +45,8 @@ export default function Products() {
   const [editing, setEditing] = useState<Sku | null>(null)
   const [creating, setCreating] = useState<'catalog' | 'scratch' | null>(null)
   const [labels, setLabels] = useState<Sku[] | null>(null)
+  const [check, setCheck] = useState<{ alert: number; byId: Map<number, PriceCheckRow> }>({ alert: 10, byId: new Map() })
+  const [onlyFlagged, setOnlyFlagged] = useState(false)
 
   useEffect(() => { api.get<Category[]>('/sku-categories').then(r => setCats(r.data.filter(c => c.id !== 'single'))).catch(() => {}) }, [])
   const load = useCallback(() => {
@@ -54,12 +56,24 @@ export default function Products() {
     if (filters.game) params.game = filters.game
     if (filters.low) params.low_stock = true
     if (!params.category) return
-    api.get('/skus', { params }).then(r => { setRows(r.data.items); setTotal(r.data.total) }).catch(e => toast(errorText(e), 'error'))
+    api.get('/skus', { params }).then(r => {
+      setRows(r.data.items); setTotal(r.data.total)
+      const ids = (r.data.items as Sku[]).map(s => s.id)
+      if (ids.length) api.post('/skus/price-check', { sku_ids: ids })
+        .then(c => setCheck({ alert: c.data.alert_pct, byId: new Map((c.data.rows as PriceCheckRow[]).map(x => [x.id, x])) })).catch(() => {})
+    }).catch(e => toast(errorText(e), 'error'))
   }, [filters, cats, toast])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
 
   const toggle = (id: number) => setSelected(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const catName = (id: string) => cats.find(c => c.id === id)?.name ?? id
+  const flagged = rows.filter(r => check.byId.get(r.id)?.flag)
+  const shown = onlyFlagged ? flagged : rows
+  const applySuggested = async (ids: number[]) => {
+    if (!confirm(`¿Cambiar el precio de ${ids.length} producto${ids.length > 1 ? 's' : ''} al sugerido? Revisa antes las etiquetas en el anaquel.`)) return
+    try { const { data } = await api.post('/skus/reprice', { sku_ids: ids }); toast(`Se actualizaron ${data.updated} precios`); setSelected(new Set()); load() }
+    catch (e) { toast(errorText(e), 'error') }
+  }
   /** Owner only: delete products created by mistake. Ones with sales, orders or other history are refused. */
   const removeSelected = async () => {
     const picked = rows.filter(r => selected.has(r.id))
@@ -79,6 +93,7 @@ export default function Products() {
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <h1 className="text-2xl font-bold mr-auto">Productos</h1>
         {selected.size > 0 && <button onClick={() => setLabels(rows.filter(r => selected.has(r.id)))} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">Imprimir {selected.size} etiqueta{selected.size > 1 ? 's' : ''}</button>}
+        {selected.size > 0 && <button onClick={() => applySuggested([...selected])} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">Usar sugerido en {selected.size}</button>}
         {isOwner && selected.size > 0 && <button onClick={removeSelected} className="border border-red-500/60 text-red-500 rounded px-3 py-2 text-sm hover:bg-red-500/10">Borrar {selected.size}</button>}
         <button onClick={() => setCreating('catalog')} className="border dark:border-gray-700 rounded px-3 py-2 text-sm">+ Desde catálogo sellado</button>
         <button onClick={() => setCreating('scratch')} className={btn}>+ Nuevo producto</button>
@@ -93,6 +108,9 @@ export default function Products() {
         </select>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={filters.low} onChange={e => setFilters(f => ({ ...f, low: e.target.checked }))} /> Stock bajo</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={filters.inactive} onChange={e => setFilters(f => ({ ...f, inactive: e.target.checked }))} /> Inactivos</label>
+        <label className={`flex items-center gap-2 text-sm ${flagged.length ? 'text-amber-500' : ''}`}><input type="checkbox" checked={onlyFlagged} onChange={e => setOnlyFlagged(e.target.checked)} />
+          Por revisar (±{check.alert} %){flagged.length ? ` · ${flagged.length}` : ''}</label>
+        {onlyFlagged && flagged.length > 0 && <button onClick={() => setSelected(new Set(flagged.map(r => r.id)))} className="text-xs text-indigo-500 hover:underline">seleccionar todos</button>}
         <span className="text-sm text-gray-500 self-center ml-auto">{total} productos</span>
       </div>
       <div className="bg-white dark:bg-gray-800 rounded overflow-x-auto">
@@ -101,21 +119,23 @@ export default function Products() {
             <th className="p-3 w-8"><input type="checkbox" checked={rows.length > 0 && rows.every(r => selected.has(r.id))}
               onChange={e => setSelected(e.target.checked ? new Set(rows.map(r => r.id)) : new Set())} /></th>
             <th className="p-3">Producto</th><th className="p-3">Categoría</th><th className="p-3 text-right">Precio</th>
+            <th className="p-3 text-right" title="Precio sugerido hoy con el mercado, el margen y el impuesto de cada producto">Sugerido</th>
             <th className="p-3 text-right">Costo</th><th className="p-3 text-right">Existencia</th><th className="p-3"></th>
           </tr></thead>
           <tbody>
-            {rows.map(r => (
+            {shown.map(r => (
               <tr key={r.id} className="border-t dark:border-gray-700 hover:bg-gray-50 cursor-pointer" onClick={() => setEditing(r)}>
                 <td className="p-3" onClick={e => e.stopPropagation()}><input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} /></td>
                 <td className="p-3"><p className="font-medium">{r.name}</p><p className="text-xs text-gray-500">{r.code}{r.barcodes.length ? ` · ${r.barcodes[0]}` : ''}{r.quick_button ? ' · botón rápido' : ''}</p></td>
                 <td className="p-3 text-gray-500">{catName(r.category_id)}</td>
                 <td className="p-3 text-right font-semibold">{formatMXN(r.shelf_price_cents)}</td>
+                <td className="p-3 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}><Suggested c={check.byId.get(r.id)} onUse={() => applySuggested([r.id])} /></td>
                 <td className="p-3 text-right text-gray-500">{formatMXN(r.cost_cents)}</td>
                 <td className={`p-3 text-right ${r.low_stock ? 'text-red-500 font-semibold' : ''}`}>{r.tracked ? r.quantity : '—'}{r.reserved_quantity ? <span className="text-xs text-gray-500"> ({r.reserved_quantity} apart.)</span> : null}</td>
                 <td className="p-3 text-xs text-gray-500">{!r.active ? 'inactivo' : r.available_online ? 'en línea' : ''}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-gray-500">Sin productos con estos filtros.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-gray-500">Sin productos con estos filtros.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -125,6 +145,23 @@ export default function Products() {
       {creating && <CreateDialog mode={creating} cats={cats} onClose={() => setCreating(null)} onCreated={s => { setCreating(null); load(); setEditing(s) }} />}
       {labels && <LabelsDialog skus={labels} onClose={() => setLabels(null)} />}
     </div>
+  )
+}
+
+interface PriceCheckRow { id: number; current_cents: number | null; suggested_cents: number | null; available: boolean; basis: string | null; diff_pct: number | null; flag: 'up' | 'down' | 'no_price' | null; stale: boolean }
+
+function Suggested({ c, onUse }: { c?: PriceCheckRow; onUse: () => void }) {
+  if (!c) return <span className="text-gray-400">…</span>
+  if (!c.available) return <span className="text-gray-400" title="Sin precio de mercado ni costo">—</span>
+  const badge = c.flag === 'up' ? 'bg-red-500/15 text-red-500' : c.flag === 'down' ? 'bg-amber-500/15 text-amber-500' : c.flag === 'no_price' ? 'bg-indigo-500/15 text-indigo-400' : 'text-gray-500'
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className={c.flag ? 'font-semibold' : 'text-gray-500'} title={c.basis === 'cost' ? 'Sobre costo' : 'Sobre mercado'}>{formatMXN(c.suggested_cents)}{c.stale ? ' *' : ''}</span>
+      {c.flag === 'no_price' ? <span className={`text-xs px-1.5 py-0.5 rounded ${badge}`}>sin precio</span>
+        : c.diff_pct !== null && <span className={`text-xs px-1.5 py-0.5 rounded ${badge}`} title={c.flag === 'up' ? 'El mercado subió: estás abajo' : c.flag === 'down' ? 'El mercado bajó: estás arriba' : ''}>
+          {c.flag === 'up' ? '▲' : c.flag === 'down' ? '▼' : ''}{c.diff_pct > 0 ? '+' : ''}{c.diff_pct.toLocaleString('es-MX')} %</span>}
+      {c.flag && <button onClick={onUse} className="text-xs text-indigo-500 hover:underline">usar</button>}
+    </span>
   )
 }
 

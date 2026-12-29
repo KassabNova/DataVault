@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
 from app.security.deps import Actor, actor, require_owner
+from app.settings_registry import get_setting
 from app.services.audit import log_action
 from app.database import get_db
 from app.models.sku import Sku, SkuBarcode, SkuCategory, StockMovement, TaxCategory
@@ -125,6 +126,35 @@ async def receive_single(body: SingleReceive, db: AsyncSession = Depends(get_db)
 
 class Reprice(BaseModel):
     sku_ids: list[int] | None = None  # default: every stocked single
+
+
+class PriceCheck(BaseModel):
+    sku_ids: list[int] = Field(..., max_length=500)
+
+
+@router.post("/skus/price-check")
+async def price_check(body: PriceCheck, db: AsyncSession = Depends(get_db)):
+    """Suggested vs current shelf price for a page of SKUs, flagged past `price_alert_pct` either way."""
+    alert = int(await get_setting(db, "price_alert_pct"))
+    skus = (await db.execute(select(Sku).where(Sku.id.in_(body.sku_ids)))).scalars().all()
+    rows = []
+    for s in skus:
+        try:
+            sug = await svc.price_suggestion(db, s)
+        except svc.SkuError:
+            sug = {"available": False}
+        row = {"id": s.id, "current_cents": s.shelf_price_cents, "available": sug.get("available", False),
+               "suggested_cents": sug.get("shelf_price_cents"), "basis": sug.get("basis"),
+               "market_usd_cents": (sug.get("market") or {}).get("usd_cents"),
+               "stale": bool((sug.get("market") or {}).get("stale")), "diff_pct": None, "flag": None}
+        if row["available"] and s.shelf_price_cents:
+            diff = (row["suggested_cents"] - s.shelf_price_cents) * 100 / s.shelf_price_cents
+            row["diff_pct"] = round(diff, 1)
+            row["flag"] = "up" if diff > alert else "down" if diff < -alert else None
+        elif row["available"]:
+            row["flag"] = "no_price"
+        rows.append(row)
+    return {"alert_pct": alert, "rows": rows}
 
 
 @router.post("/skus/reprice")

@@ -181,3 +181,29 @@ async def test_price_breakdown_per_item_markup_cost_basis_and_category_rule(clie
     # the card rule for singles isn't affected by the sealed rule
     pv = (await client.post("/api/v1/skus/price-preview", json={"category_id": "sealed", "catalog_product_id": "tcg:1", "markup_bp": 500})).json()
     assert pv["shelf_price_cents"] == 243600 and pv["markup_source"] == "item"
+
+
+async def test_price_check_flags_moves_past_threshold(client, db):
+    from app.models.catalog import CatalogProduct, CurrentPrice
+    from datetime import datetime
+    for i, usd in ((11, 10000), (12, 10000), (13, 10000)):
+        db.add(CatalogProduct(id=f"tcg:{i}", tcgplayer_id=i, game_id="mtg", name=f"P{i}", product_type="sealed"))
+        db.add(CurrentPrice(subject_type="product", subject_id=f"tcg:{i}", finish="none", source="tcgcsv", market_cents=usd,
+                            currency="USD", fetched_at=datetime.utcnow()))
+    await db.commit()
+    for k, v in (("usd_to_mxn", "20"), ("price_rounding", "none")):
+        await client.patch(f"/api/v1/admin/settings/{k}", json={"value": v})
+    # suggested = 100 × 20 × 1.10 × 1.16 = $2,552
+    ok = (await post(client, source="catalog_product", catalog_product_id="tcg:11", shelf_price_cents=250000)).json()   # +2 %
+    low = (await post(client, source="catalog_product", catalog_product_id="tcg:12", shelf_price_cents=200000)).json()  # market +27.6 %
+    high = (await post(client, source="catalog_product", catalog_product_id="tcg:13", shelf_price_cents=300000)).json()  # −14.9 %
+    plain = (await post(client, category_id="accessory", name="Dados", shelf_price_cents=5000)).json()
+    r = (await client.post("/api/v1/skus/price-check", json={"sku_ids": [ok["id"], low["id"], high["id"], plain["id"]]})).json()
+    by = {x["id"]: x for x in r["rows"]}
+    assert r["alert_pct"] == 10 and by[ok["id"]]["flag"] is None and by[ok["id"]]["suggested_cents"] == 255200
+    assert (by[low["id"]]["flag"], by[low["id"]]["diff_pct"]) == ("up", 27.6)
+    assert (by[high["id"]]["flag"], by[high["id"]]["diff_pct"]) == ("down", -14.9)
+    assert by[plain["id"]]["available"] is False and by[plain["id"]]["flag"] is None
+    await client.patch("/api/v1/admin/settings/price_alert_pct", json={"value": 30})
+    r = (await client.post("/api/v1/skus/price-check", json={"sku_ids": [low["id"]]})).json()
+    assert r["rows"][0]["flag"] is None
