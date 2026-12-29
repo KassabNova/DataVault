@@ -31,7 +31,7 @@ flowchart LR
     DB[(SQLite WAL)]
     FS[(data/: outbox, backups)]
   end
-  CF[Cloudflare Tunnel<br/>only /api/v1/public/* and shop pages]
+  CF[Cloudflare Tunnel<br/>whole app, same host]
   C --> SF
   C --> CF --> N
   S --> N --> API
@@ -40,9 +40,10 @@ flowchart LR
   API --> FS
 ```
 
-Two independent layers keep staff routes private:
-1. **In the app:** every staff router is mounted with a `require_staff` dependency. This is the real protection.
-2. **At the edge:** all public API routes move under one prefix, `/api/v1/public/`. The tunnel forwards only that prefix and the shop's static pages, so staff routes are not reachable from the internet even if a route is misconfigured.
+Access is gated by user, not by network (D8):
+1. **Every route has a role.** Public routers are under `/api/v1/public/`, staff routers are mounted with `require_staff`, owner routers live under `/api/v1/admin/` with `require_owner`. A test fails if a route isn't classified.
+2. **Stronger login for the owner:** TOTP two-step login, password re-check for sensitive actions, rate limiting, audit log with IP.
+3. **Room for an edge lock later:** because owner routes share the `/api/v1/admin/` prefix (and the pages `/tienda/admin/`), an edge login such as Cloudflare Access can be put in front of them with no code change. Not used for now.
 
 The app runs as **one uvicorn worker**. The scheduler, the login rate limiter and the WebSocket intake session state rely on a single process. This is documented in the README and enforced in `docker-compose.yml`.
 
@@ -233,7 +234,7 @@ Before any `alembic upgrade`, `alembic/env.py` copies the database with SQLite's
 | Shop and kiosk switched to `publicApi` paths | `src/pages/shop/*`, `src/pages/Kiosk.tsx` |
 | Scan intake uses the WebSocket ticket | `src/pages/ScanIntake.tsx` |
 
-Tokens stay in localStorage. HttpOnly cookies would protect better against XSS, but the hosted static frontend and the API would be on different origins, which needs cross-site cookie setup. Revisit when the hosted frontend's domain is fixed.
+Tokens stay in localStorage for now. Since the frontend and API are now served from the same host, moving staff tokens to an HttpOnly, SameSite=Strict cookie is straightforward and is preferred for staff now that staff pages are reachable from outside; do it in task 7.
 
 ## Pokémon import
 

@@ -82,7 +82,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - (E3) Tournaments use MTR tiebreakers for every game; guest players allowed (no points or credit); placings paid in store credit by default.
 - Email goes through an abstract sender; production uses Brevo's free tier via SMTP relay, swappable by configuration.
 - The in-store kiosk uses public routes (card search, price lookup) and needs no login.
-- Deployment for the MVP: local server with Cloudflare Tunnel on a public domain, plus a hosted static frontend. Only public routes (shop, customer login) are reachable from outside; staff routes are not. The POS must keep working when the internet is down.
+- Deployment for the MVP: local server with a Cloudflare Tunnel on `sectorseven.mx`; the tunnel forwards the whole app (frontend and API on the same host). Store devices use the server's local address so the POS works without internet. (Changed 2026-12-29, see D8: routes are gated by role, not by network.) The POS must keep working when the internet is down.
 
 ## D8. One site, role-aware navigation
 
@@ -90,7 +90,8 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - The header shows only what the visitor may use (guest, customer, employee, owner); the API enforces it. One login page (`/entrar`) for staff and customers.
 - Staff pages use the same shell and theme as the public site (the sidebar goes away).
 - Brand: purple (`#5d00ff`) is the action colour; the lime logo variant (`#ceff05`) is a secondary accent for promotions, "nuevo" and event highlights. Mascot poses by mood (welcome, success, pack opening, table flip for errors).
-- Open: whether staff (or only the owner) can use the staff area from outside the store; proposed owner-only behind a setting, off by default (D7 stays the default).
+- **Access is gated by user, not by network (2026-12-29).** Staff and owner pages work from anywhere with a staff login; every route has a role and the API enforces it. To make up for the exposure: owner accounts use two-step login (TOTP authenticator code), sensitive owner actions ask for the password again, staff sessions last 12 hours, login is rate-limited, and the audit log records the staff user and IP. Owner-only API routes live under `/api/v1/admin/` so an extra edge lock (e.g. Cloudflare Access) can be added later without code changes; not used for now.
+- A per-action "in-store only" flag stays possible for specific actions (e.g. cash drawer), off by default.
 
 ## D9. Events calendar
 

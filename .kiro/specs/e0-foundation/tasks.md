@@ -50,7 +50,12 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Tests: every R1–R3 criterion, including migrated customer password still works, token rejected after deactivation, expired/used/superseded links rejected, reset response identical for unknown email.
   - _R1, R2, R3, R8.2_
 
+- [ ] 6b. Owner two-step login
+  - TOTP setup (QR, recovery codes), login step, password re-check for sensitive owner actions, audit log with IP.
+  - _R3.5, R3.6, R4.7_
+
 - [ ] 7. Route split and protection
+  - Owner routes under `/api/v1/admin/`; staff token in an HttpOnly SameSite=Strict cookie.
   - Note (2026-12-29): E8 replaces the separate staff and customer login pages with one `/entrar` page and one `POST /auth/login` that returns the role; staff pages move under `/tienda/` in the same app (D8). The API split below still applies.
   - Move public routes under `/api/v1/public/` (shop, catalog search and price lookup, games list, customer auth, customer orders). Customer order-by-id checks ownership.
   - Mount every other router with `require_staff`; owner-only on staff users, settings and card sync.
@@ -79,7 +84,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - _R10_
 
 - [ ] 10. Deployment documentation
-  - README: single-worker requirement, required environment variables, first-owner CLI, Cloudflare Tunnel ingress that forwards only `/api/v1/public/*` and the shop's static pages, hosted static frontend and CORS.
+  - README: single-worker requirement, required environment variables, first-owner CLI, Cloudflare Tunnel forwarding the whole app on one host, store devices on the local address, (superseded: hosted static frontend and CORS.
   - `docker-compose.yml`: pass the new env vars; pin one uvicorn worker.
   - _R4.6_
 

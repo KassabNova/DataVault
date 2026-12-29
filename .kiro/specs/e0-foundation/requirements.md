@@ -49,17 +49,20 @@ Decisions referenced: D2, D5, D7 in `../DECISIONS.md`.
 2. THE token signing secret SHALL come from configuration (`TCG_SECRET_KEY`); IF it is unset or equals the old hardcoded default, THEN the app SHALL refuse to start outside development mode.
 3. Staff and customer tokens SHALL be distinguishable, and a customer token SHALL NOT authorize any staff route.
 4. Staff tokens SHALL expire after 12 hours; customer tokens after 30 days.
+5. Owner accounts SHALL use two-step login: after the password, a 6-digit TOTP code from an authenticator app; setup shows a QR code and 10 one-time recovery codes. Employees MAY turn it on for themselves.
+6. Sensitive owner actions (staff accounts, settings, refunds and voids above a setting, exchange rate) SHALL require the password again if the last check was more than 15 minutes ago.
 
 ### R4. Route protection for public exposure
 
 **User story:** As the owner, I want only the shop and customer pages reachable from the internet, so that exposing the domain doesn't expose inventory, sales or settings.
 
 1. THE system SHALL classify every API route as public or staff, and every staff route SHALL require a valid staff token.
-2. Public routes SHALL be limited to: health, shop browsing, customer register/login/reset/set-password, customer `me`, and the customer's own orders.
+2. Public routes SHALL be limited to: health, shop browsing, events, ludoteca, login/reset/set-password, customer `me`, and the customer's own orders. Owner-only routes SHALL live under `/api/v1/admin/`.
 3. A test SHALL fail if any registered route is not classified, so new routes can't be added unprotected by accident.
 4. WHEN more than 5 failed logins come from one IP or for one email within 15 minutes, THE system SHALL respond 429 for that IP or email until the window passes.
-5. CORS allowed origins SHALL come from configuration, so the hosted static frontend's domain can be added.
-6. THE deployment documentation SHALL describe exposing only public routes through Cloudflare Tunnel, with staff routes reachable only on the store network.
+5. CORS allowed origins SHALL come from configuration (the frontend and API are served from the same host by default).
+6. THE deployment documentation SHALL describe exposing the whole app through the Cloudflare Tunnel, store devices using the local address, and that protection comes from role checks, two-step login for the owner and rate limiting (D8).
+7. Every staff login, failed login and sensitive action SHALL be recorded in the audit log with the staff user and the client IP (from `CF-Connecting-IP` when tunnelled).
 
 ### R5. Money in integer cents
 

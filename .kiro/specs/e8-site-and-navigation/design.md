@@ -89,9 +89,9 @@ One endpoint for both kinds of account, so the page doesn't ask "who are you?":
 
 `remember` sets a 30-day token instead of 12 hours. Rate limiting and password rules are E0's. When E0 task 6 lands, this replaces the separate customer and staff login endpoints planned there (the E0 design is updated in the same commit as this spec).
 
-## Remote staff access (pending Q1)
+## Access from outside the store (resolved, D8)
 
-Proposed: the API keeps E0's public/staff classification. Requests that arrive through the Cloudflare Tunnel carry `CF-Connecting-IP`; staff routes reject tunnelled requests unless the setting `remote_staff_access` (owner only, default off) is on, and even then only for owner tokens. The frontend hides the staff menu when the API reports `remote: true` and access is off.
+Gated by user, not by network: the same pages and the same login work in the store and from home. The route table assigns each page a role and the API enforces the same role per endpoint. Owner pages (`/tienda/admin/*`) and owner endpoints (`/api/v1/admin/*`) share a prefix so an edge lock can be added later; none for now. Two-step login and re-checks are E0 (R3.5, R3.6).
 
 ## Brand variants
 

@@ -25,8 +25,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - Update E0 design to the unified endpoint.
   - _R3_
 
-- [ ] 6. Enforcement and remote access (needs E0 task 7 and Q1)
-  - Guards backed by the API's 401/403; tunnelled requests rejected on staff routes unless `remote_staff_access`; screenshots of the header for each role.
+- [ ] 6. Enforcement (needs E0 tasks 6b and 7)
+  - Guards backed by the API's 401/403; two-step login step on `/entrar` for owner accounts; password re-check dialog for sensitive owner actions; screenshots of the header for each role.
   - _R2.4, R2.5_
 
 ## Order
