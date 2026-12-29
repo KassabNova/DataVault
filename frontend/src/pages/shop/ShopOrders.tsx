@@ -1,84 +1,138 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../../services/api'
+import { money, useShopData } from '../../components/shop/data'
+
+interface OrderLine { sku_id: number; item_name: string; quantity: number; unit_price: number }
+interface Order {
+  id: number; status: string; total: number; pickup_date: string; pickup_time: string | null
+  notes: string | null; created_at: string | null; items?: OrderLine[]
+}
+
+const FLOW = ['pending', 'confirmed', 'ready', 'picked_up'] as const
+const STATUS: Record<string, { label: string; tone: string; help: string }> = {
+  pending: { label: 'Recibido', tone: 'bg-s7-neon text-s7-ink', help: 'Lo estamos revisando.' },
+  confirmed: { label: 'Confirmado', tone: 'bg-s7-cyan text-s7-ink', help: 'Estamos juntando tus artículos.' },
+  ready: { label: 'Listo para recoger', tone: 'bg-[#5dff9b] text-s7-ink', help: 'Pasa a la tienda cuando quieras.' },
+  picked_up: { label: 'Entregado', tone: 'bg-s7-line text-gray-300', help: '¡Gracias por tu compra!' },
+  cancelled: { label: 'Cancelado', tone: 'bg-s7-pink text-s7-ink', help: 'Este pedido se canceló.' },
+}
+const DATE = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+const pickupLabel = (o: Order) => {
+  const day = DATE.format(new Date(`${o.pickup_date}T12:00:00`))
+  return `${day[0].toUpperCase()}${day.slice(1)}${o.pickup_time ? ` · ${o.pickup_time}` : ''}`
+}
+const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('customer_token')}` } })
+
+function Badge({ status }: { status: string }) {
+  const s = STATUS[status] ?? { label: status, tone: 'bg-s7-line text-gray-300' }
+  return <span className={`font-s7-mono text-[10px] uppercase tracking-widest px-2 py-1 ${s.tone}`}>{s.label}</span>
+}
 
 export function OrderDetail() {
-  const { t } = useTranslation()
   const { id } = useParams()
-  const [order, setOrder] = useState<any>(null)
-  const token = localStorage.getItem('customer_token')
+  const { data: { store } } = useShopData()
+  const [order, setOrder] = useState<Order | null>(null)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
-    api.get(`/orders/${id}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => setOrder(r.data))
+    api.get<Order>(`/orders/${id}`, auth()).then(r => setOrder(r.data)).catch(() => setError(true))
   }, [id])
 
-  if (!order) return <p className="text-gray-400 py-8">{t('shop.loading')}</p>
+  if (error) return <p className="text-center text-gray-400 py-16">No encontramos ese pedido. <Link to="/shop/orders" className="text-s7-neon">Ver mis pedidos</Link></p>
+  if (!order) return <p className="text-center text-gray-400 py-16">Cargando…</p>
 
+  const step = FLOW.indexOf(order.status as (typeof FLOW)[number])
   return (
-    <div className="max-w-lg mx-auto">
-      <div className="text-center mb-6">
-        <div className="text-5xl mb-3">✅</div>
-        <h2 className="text-xl font-bold">{t('shop.order_confirmed')}</h2>
-        <p className="text-gray-500">#{order.id}</p>
-      </div>
+    <div className="max-w-3xl mx-auto">
+      <section className="relative s7-cut bg-gradient-to-br from-s7-wall/60 via-s7-night to-s7-ink border border-s7-line s7-crosshairs p-6 sm:p-10 grid sm:grid-cols-[1fr_auto] gap-6 items-center">
+        <div>
+          <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// pedido #{order.id}</p>
+          <h1 className="text-3xl font-bold text-white">{order.status === 'cancelled' ? 'Pedido cancelado' : '¡Pedido apartado!'}</h1>
+          <p className="text-gray-300 mt-2">{STATUS[order.status]?.help}</p>
+          <p className="mt-4 text-white">Recoges el <span className="font-semibold">{pickupLabel(order)}</span></p>
+          {store.address && <p className="text-sm text-gray-400">{store.address}</p>}
+        </div>
+        <img src="/brand/mascot-throw.webp" alt="" className="w-36 sm:w-44 justify-self-center s7-float" />
+      </section>
 
-      <div className="bg-white dark:bg-gray-800 rounded shadow p-4 space-y-3">
-        <div className="flex justify-between"><span className="text-gray-500">{t('shop.status')}</span><span className="font-medium capitalize">{order.status}</span></div>
-        <div className="flex justify-between"><span className="text-gray-500">{t('shop.pickup_date')}</span><span className="font-medium">{order.pickup_date} {order.pickup_time || ''}</span></div>
-        <div className="flex justify-between"><span className="text-gray-500">Total</span><span className="font-bold text-lg">${order.total.toFixed(2)} MXN</span></div>
-        {order.items && order.items.length > 0 && (
-          <div className="border-t pt-2">
-            {order.items.map((i: any) => (
-              <div key={i.id} className="flex justify-between text-sm py-1">
-                <span>{i.item_name} ×{i.quantity}</span>
-                <span>${(i.unit_price * i.quantity).toFixed(2)}</span>
-              </div>
-            ))}
-          </div>
+      {order.status !== 'cancelled' && (
+        <ol className="grid grid-cols-4 gap-1 mt-6">
+          {FLOW.map((s, i) => (
+            <li key={s} className={`border-t-2 pt-2 font-s7-mono text-[10px] uppercase tracking-widest ${i <= step ? 'border-s7-violet text-white' : 'border-s7-line text-gray-500'}`}>
+              {STATUS[s].label}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <section className="mt-6 s7-cut-sm bg-s7-panel border border-s7-line">
+        <div className="divide-y divide-s7-line">
+          {(order.items ?? []).map(i => (
+            <div key={i.sku_id} className="flex justify-between gap-4 px-5 py-3 text-sm">
+              <span className="text-white">{i.item_name} <span className="text-gray-500">×{i.quantity}</span></span>
+              <span className="text-gray-300">{money(i.unit_price * i.quantity)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-between items-end px-5 py-4 border-t border-s7-line">
+          <span className="text-gray-400 text-sm">Total a pagar al recoger · IVA incluido</span>
+          <span className="text-2xl font-bold text-white">{money(order.total)}</span>
+        </div>
+      </section>
+
+      <div className="mt-6 flex flex-wrap gap-3 justify-between items-center">
+        <Link to="/shop/orders" className="text-sm text-s7-neon hover:text-white">← Mis pedidos</Link>
+        {store.whatsapp && (
+          <a href={`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hola, tengo una pregunta sobre mi pedido #${order.id}`)}`}
+             target="_blank" rel="noreferrer" className="s7-cut-sm border border-s7-cyan text-s7-cyan hover:bg-s7-cyan hover:text-s7-ink px-4 py-2 text-sm font-semibold">
+            Preguntar por WhatsApp
+          </a>
         )}
       </div>
-
-      <Link to="/shop/orders" className="block text-center text-violet-600 text-sm mt-4 hover:underline">{t('shop.view_all_orders')}</Link>
     </div>
   )
 }
 
 export function MyOrders() {
-  const { t } = useTranslation()
-  const [orders, setOrders] = useState<any[]>([])
-  const token = localStorage.getItem('customer_token')
+  const [orders, setOrders] = useState<Order[] | null>(null)
+  const loggedIn = Boolean(localStorage.getItem('customer_token'))
 
   useEffect(() => {
-    if (token) api.get('/orders/my', { headers: { Authorization: `Bearer ${token}` } }).then(r => setOrders(r.data))
-  }, [])
-
-  const statusColors: Record<string, string> = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    confirmed: 'bg-blue-100 text-blue-800',
-    ready: 'bg-green-100 text-green-800',
-    picked_up: 'bg-gray-100 text-gray-600',
-    cancelled: 'bg-red-100 text-red-800',
-  }
+    if (loggedIn) api.get<Order[]>('/orders/my', auth()).then(r => setOrders(r.data)).catch(() => setOrders([]))
+  }, [loggedIn])
 
   return (
-    <div>
-      <h2 className="text-xl font-bold mb-4">{t('shop.my_orders')}</h2>
-      {orders.length === 0 && <p className="text-gray-400 py-8 text-center">{t('shop.no_orders')}</p>}
-      <div className="space-y-2">
-        {orders.map(o => (
-          <Link key={o.id} to={`/shop/orders/${o.id}`} className="flex items-center justify-between bg-white dark:bg-gray-800 rounded shadow-sm p-3 hover:shadow-md transition">
-            <div>
-              <span className="font-medium">#{o.id}</span>
-              <span className={`ml-2 text-xs px-2 py-0.5 rounded ${statusColors[o.status] || ''}`}>{o.status}</span>
-            </div>
-            <div className="text-right">
-              <p className="font-medium">${o.total.toFixed(2)}</p>
-              <p className="text-xs text-gray-400">{t('shop.pickup')}: {o.pickup_date}</p>
-            </div>
-          </Link>
-        ))}
-      </div>
+    <div className="max-w-3xl mx-auto">
+      <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// tu cuenta</p>
+      <h1 className="text-3xl font-bold text-white mb-6">Mis pedidos</h1>
+      {!loggedIn ? (
+        <p className="text-gray-400">Entra desde el <Link to="/shop/cart" className="text-s7-neon">carrito</Link> para ver tus pedidos.</p>
+      ) : orders === null ? (
+        <p className="text-gray-400">Cargando…</p>
+      ) : orders.length === 0 ? (
+        <div className="s7-cut border border-dashed border-s7-line p-10 text-center">
+          <img src="/brand/mascot-card.webp" alt="" className="w-32 mx-auto mb-4" />
+          <p className="text-white font-semibold">Aún no tienes pedidos.</p>
+          <Link to="/shop/catalog" className="text-sm text-s7-neon hover:text-white">Ir al catálogo →</Link>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {orders.map(o => (
+            <Link key={o.id} to={`/shop/orders/${o.id}`}
+                  className="flex items-center justify-between gap-4 s7-cut-sm bg-s7-panel/80 border border-s7-line hover:border-s7-violet p-4">
+              <div>
+                <p className="text-white font-semibold">Pedido #{o.id}</p>
+                <p className="text-xs text-gray-400">Recoger: {pickupLabel(o)}</p>
+              </div>
+              <div className="text-right space-y-1">
+                <Badge status={o.status} />
+                <p className="text-white font-semibold">{money(o.total)}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

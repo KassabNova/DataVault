@@ -188,3 +188,23 @@ async def test_shop_home_and_filters(client, db):
     assert [i["name"] for i in acc] == ["Playmat S7"]
     cheap_first = (await client.get("/api/v1/shop/products", params={"sort": "price_asc"})).json()["items"]
     assert [i["name"] for i in cheap_first] == ["Playmat S7", "Origins Booster Box"]
+
+
+async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_path, client):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+    cid = "riftbound:ogn:001/298"
+    ids = []
+    for cond, lang, fin, price in (("NM", "en", "normal", 5000), ("NM", "es", "normal", 4500),
+                                   ("LP", "en", "foil", 9000), ("HP", "en", "normal", 1500)):
+        s = await sku(client, source="card", card_id=cid, condition=cond, language=lang, finish=fin,
+                      shelf_price_cents=price, quantity=2)
+        ids.append(s["id"])
+    for i in ids[:3]:  # the HP copy isn't online
+        await client.patch(f"/api/v1/skus/{i}", json={"available_online": True, "online_quantity": 2})
+    d = (await client.get("/api/v1/shop/card", params={"id": cid})).json()
+    by = {c["condition"]: c["offers"] for c in d["conditions"]}
+    assert set(d["finishes"]) >= {"normal", "foil"} and d["market"]
+    assert by["LP"]["foil"]["price_cents"] == 9000 and by["HP"] == {} and by["MP"] == {}
+    assert by["NM"]["normal"]["price_cents"] == 4500 and by["NM"]["normal"]["languages"] == ["en", "es"]
+    assert d["in_stock"] == 6 and d["card"]["name"] == "Blazing Scorcher"
+    assert (await client.get("/api/v1/shop/card", params={"id": "nope"})).status_code == 404

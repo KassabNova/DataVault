@@ -10,7 +10,7 @@ export interface ShopEvent { id: number; name: string; game_id: string; format: 
 export interface StoreInfo { display_name: string; tagline: string; address: string; hours: string; phone: string; whatsapp: string; instagram: string; maps_url: string }
 export interface ShopItem {
   id: number; kind: 'card' | 'product'; name: string; image_url: string | null; price: number; price_cents: number
-  available: number; game_id: string | null; condition?: string; language?: string; is_foil?: boolean
+  available: number; game_id: string | null; card_id?: string; condition?: string; language?: string; is_foil?: boolean
   rarity?: string | null; product_type?: string
 }
 export interface ShopHome { games: ShopGame[]; categories: ShopCategory[]; new_arrivals: ShopItem[]; events: ShopEvent[]; store: StoreInfo }

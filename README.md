@@ -1,6 +1,10 @@
-# TCG Store Management System
+# Sector Seven · TCG Store Management System
 
 Multi-TCG store inventory, pricing, POS, and card scanning system. Supports Magic: The Gathering, Pokémon, Lorcana, Flesh and Blood, and Riftbound.
+
+## Design
+
+The online shop and staff app follow the Sector Seven look (dark, purple, cyberpunk). Read [docs/DESIGN.md](docs/DESIGN.md) before changing the UI.
 
 ## Prerequisites
 

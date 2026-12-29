@@ -1,6 +1,6 @@
 """Online shop (public). Lists SKUs flagged for online sale; `id` is the SKU
 id, prices are MXN amounts (shelf price, IVA included)."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,10 +8,12 @@ from app.catalog.games import enabled_game_ids
 from app.database import get_db
 from app.models.card import Card
 from app.models.catalog import CatalogProduct
-from app.models.game import Game
+from app.models.catalog import CurrentPrice
+from app.models.game import CardSet, Game
 from app.models.sku import Sku, SkuCategory
 from app.models.tournament import Tournament
-from app.money import from_cents
+from app.money import apply_rate, from_cents
+from app.pricing.effective import pick
 from app.settings_registry import get_setting
 
 router = APIRouter(prefix="/api/v1/shop", tags=["shop"])
@@ -146,4 +148,52 @@ async def home(db: AsyncSession = Depends(get_db)):
         "events": [{"id": t.id, "name": t.name, "game_id": t.game_id, "format": t.format, "status": t.status,
                     "max_players": t.max_players, "entry_fee_cents": t.entry_fee_cents} for t in events],
         "store": store,
+    }
+
+
+CONDITIONS = ("NM", "LP", "MP", "HP", "DMG")
+CONDITION_LABEL = {"NM": "Near Mint", "LP": "Lightly Played", "MP": "Moderately Played",
+                   "HP": "Heavily Played", "DMG": "Damaged"}
+
+
+@router.get("/card")
+async def card_detail(id: str, db: AsyncSession = Depends(get_db)):
+    """One card for the shop's detail page: every copy we sell online, grouped
+    by condition and finish, plus the market reference price per finish."""
+    card = await db.get(Card, id)
+    enabled = await enabled_game_ids(db)
+    if card is None or card.game_id not in enabled:
+        raise HTTPException(404, "card not found")
+    card_set = await db.get(CardSet, card.set_id)
+    skus = (await db.execute(select(Sku).where(Sku.card_id == id, *_online(enabled))
+                             .order_by(Sku.shelf_price_cents.desc()))).scalars().all()
+    finishes = sorted({s.finish for s in skus} | {"normal"}, key=lambda f: (f != "normal", f))
+    rows = (await db.execute(select(CurrentPrice).where(CurrentPrice.subject_type == "card",
+                                                         CurrentPrice.subject_id == id))).scalars().all()
+    rate = await get_setting(db, "usd_to_mxn")
+    market = {}
+    for eff in pick(rows, card.game_id == "mtg"):
+        market[eff.finish] = {"mxn": float(from_cents(apply_rate(eff.usd_cents, rate))), "basis": eff.basis,
+                              "source": eff.source, "stale": eff.stale}
+    finishes = sorted(set(finishes) | set(market), key=lambda f: (f != "normal", f))
+    conditions = []
+    for cond in CONDITIONS:
+        offers = {}
+        for f in finishes:
+            copies = [s for s in skus if s.condition == cond and s.finish == f]
+            if copies:
+                best = min(copies, key=lambda s: s.shelf_price_cents)
+                offers[f] = {**_card_item(best, card), "languages": sorted({s.language for s in copies}),
+                             "available": sum(_available(s) for s in copies)}
+        conditions.append({"condition": cond, "label": CONDITION_LABEL[cond], "offers": offers})
+    return {
+        "card": {"id": card.id, "name": card.name_en, "game_id": card.game_id, "rarity": card.rarity,
+                 "card_type": card.card_type, "collector_number": card.collector_number,
+                 "set": {"id": card.set_id, "name": card_set.name if card_set else card.set_id,
+                         "code": card_set.code if card_set else None},
+                 "image_url": card.image_url_large or card.image_url_normal or card.image_url_small},
+        "finishes": finishes,
+        "market": market,
+        "conditions": conditions,
+        "in_stock": sum(_available(s) for s in skus),
     }

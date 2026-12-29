@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
+  const [dark, setDark] = useState(() => localStorage.getItem('theme') !== 'light')  // dark unless chosen otherwise
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)

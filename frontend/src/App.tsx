@@ -20,6 +20,7 @@ import ShopLayout from './pages/shop/ShopLayout'
 import { CartProvider } from './pages/shop/ShopCart'
 import ShopBrowse from './pages/shop/ShopBrowse'
 import ShopHome from './pages/shop/ShopHome'
+import ShopCard from './pages/shop/ShopCard'
 import ShopCheckout from './pages/shop/ShopCheckout'
 import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
 
@@ -58,18 +59,19 @@ function Sidebar() {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="md:hidden fixed top-3 left-3 z-50 bg-gray-900 text-white p-2 rounded">☰</button>
+      <button onClick={() => setOpen(true)} className="md:hidden fixed top-3 left-3 z-50 bg-s7-violet text-white p-2 s7-cut-sm">☰</button>
       {open && <div className="fixed inset-0 bg-black/40 z-40 md:hidden" onClick={() => setOpen(false)} />}
 
-      <nav className={`fixed md:static z-50 w-56 bg-gray-900 dark:bg-gray-950 text-white min-h-screen p-4 flex flex-col transition-transform md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
-        <h1 className="mb-6 mt-2 px-3 text-white"><StoreLogo className="w-full" /></h1>
+      <nav className={`fixed md:static z-50 w-56 bg-s7-ink border-r border-s7-line text-white min-h-screen p-4 flex flex-col transition-transform md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+        <h1 className="mb-2 mt-2 px-3 text-white"><StoreLogo className="w-full" /></h1>
+        <p className="px-3 mb-5 font-s7-mono text-[9px] tracking-[0.3em] text-s7-cyan uppercase">// staff</p>
 
         <div className="flex flex-col gap-0.5 flex-1">
           {navSections.map((section, si) => (
-            <div key={si} className={si > 0 ? 'mt-3 pt-3 border-t border-gray-800' : ''}>
+            <div key={si} className={si > 0 ? 'mt-3 pt-3 border-t border-s7-line' : ''}>
               {section.items.map(({ to, label }) => (
                 <NavLink key={to} to={to} onClick={() => setOpen(false)}
-                  className={({ isActive }) => `px-3 py-1.5 rounded text-sm block ${isActive ? 'bg-indigo-600' : 'hover:bg-gray-800'}`}
+                  className={({ isActive }) => `px-3 py-1.5 text-sm block s7-cut-sm transition-colors ${isActive ? 'bg-s7-violet text-white' : 'text-gray-300 hover:bg-s7-panel hover:text-white'}`}
                 >{label}</NavLink>
               ))}
             </div>
@@ -82,7 +84,7 @@ function Sidebar() {
           <a href="/kiosk" className="block hover:text-gray-300">→ Modo kiosko</a>
         </div>
 
-        <div className="pt-3 border-t border-gray-700 flex items-center justify-between">
+        <div className="pt-3 border-t border-s7-line flex items-center justify-between">
           <LangSwitcher />
           <ThemeToggle />
         </div>
@@ -93,7 +95,7 @@ function Sidebar() {
 
 function StaffLayout() {
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900 dark:text-gray-100">
+    <div className="s7-staff flex min-h-screen bg-gray-50 dark:s7-backdrop dark:text-gray-100">
       <Sidebar />
       <main className="flex-1 md:ml-0">
         <Routes>
@@ -142,6 +144,7 @@ export default function App() {
         <Route path="/shop" element={<ShopLayout />}>
           <Route index element={<ShopHome />} />
           <Route path="catalog" element={<ShopBrowse />} />
+          <Route path="card" element={<ShopCard />} />
           <Route path="cart" element={<ShopCheckout />} />
           <Route path="orders" element={<MyOrders />} />
           <Route path="orders/:id" element={<OrderDetail />} />

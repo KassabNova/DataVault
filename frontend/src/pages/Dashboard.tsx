@@ -49,7 +49,7 @@ export default function Dashboard() {
             {Object.entries(data.catalog.by_game).sort((a, b) => b[1] - a[1]).map(([game, count]) => (
               <div key={game} className="flex items-center gap-3">
                 <span className="text-sm w-40 truncate">{GAME_NAMES[game] || game}</span>
-                <div className="flex-1 bg-gray-100 rounded h-5 relative overflow-hidden">
+                <div className="flex-1 bg-gray-100 dark:bg-gray-700 rounded h-5 relative overflow-hidden">
                   <div className="bg-indigo-500 h-full rounded" style={{ width: `${(count / data.catalog.total_cards) * 100}%` }} />
                 </div>
                 <span className="text-xs text-gray-500 w-16 text-right">{count.toLocaleString()}</span>
@@ -70,11 +70,11 @@ export default function Dashboard() {
               <div className="text-2xl font-bold text-green-700">${data.sales.today_revenue.toFixed(2)}</div>
               <div className="text-xs text-gray-500">{t('dashboard.revenue_today')}</div>
             </div>
-            <div className="text-center p-3 bg-gray-50 rounded">
+            <div className="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded">
               <div className="text-2xl font-bold">{data.sales.all_time_count}</div>
               <div className="text-xs text-gray-500">{t('dashboard.total_sales')}</div>
             </div>
-            <div className="text-center p-3 bg-gray-50 rounded">
+            <div className="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded">
               <div className="text-2xl font-bold">${data.sales.all_time_revenue.toFixed(2)}</div>
               <div className="text-xs text-gray-500">{t('dashboard.total_revenue')}</div>
             </div>

@@ -60,3 +60,38 @@
   .s7-float { animation: s7-float 6s ease-in-out infinite; }
 }
 @keyframes s7-float { 50% { transform: translateY(-10px) rotate(-1deg); } }
+
+/* ---- Staff app theme ------------------------------------------------------
+   The staff pages were written with stock Tailwind colours (indigo accents,
+   gray surfaces). Instead of editing every page, `.s7-staff` re-points those
+   palettes at the brand: indigo/violet become the logo purple everywhere, and
+   in dark mode (the default) the grays become the shop's purple-black. New
+   staff code may use the s7-* tokens directly. */
+.s7-staff {
+  --color-indigo-50: #f3edff; --color-indigo-100: #e6dbff; --color-indigo-200: #cdb8ff;
+  --color-indigo-300: #a27bff; --color-indigo-400: #8a55ff; --color-indigo-500: #7326ff;
+  --color-indigo-600: #5d00ff; --color-indigo-700: #4c00d1; --color-indigo-800: #3d00a8;
+  --color-indigo-900: #2a0075; --color-indigo-950: #1a004a;
+  --color-violet-500: #7326ff; --color-violet-600: #5d00ff; --color-violet-700: #4c00d1;
+}
+.dark .s7-staff {
+  --color-gray-950: #07050d; --color-gray-900: #0e0919; --color-gray-800: #160e29;
+  --color-gray-700: #2c1b52; --color-gray-600: #4a3a6e; --color-gray-500: #8a7fa8;
+  --color-gray-400: #a9a0c4; --color-gray-300: #cfc8e6; --color-gray-200: #e4def5;
+}
+
+/* Dark staff pages: light status tints become dark tints with neon text. */
+.dark .s7-staff {
+  --color-green-50: #0d2a1f; --color-green-100: #12392a; --color-green-200: #1d5a3f; --color-green-700: #5dff9b; --color-green-800: #5dff9b;
+  --color-emerald-50: #0d2a1f; --color-emerald-100: #12392a; --color-emerald-200: #1d5a3f; --color-emerald-700: #5dff9b; --color-emerald-800: #5dff9b;
+  --color-blue-50: #0c1d33; --color-blue-100: #11294a; --color-blue-200: #1e4378; --color-blue-700: #7ab8ff; --color-blue-800: #7ab8ff;
+  --color-yellow-50: #2a230b; --color-yellow-100: #3a3010; --color-yellow-200: #5c4c19; --color-yellow-700: #ffd23d; --color-yellow-800: #ffd23d;
+  --color-amber-50: #2a1f0b; --color-amber-100: #3a2b10; --color-amber-200: #5c4519; --color-amber-700: #ffb02e; --color-amber-800: #ffb02e;
+  --color-red-50: #2e0f17; --color-red-100: #40141f; --color-red-200: #6b2233; --color-red-700: #ff6b8a; --color-red-800: #ff6b8a;
+  --color-orange-50: #2e1a0b; --color-orange-100: #402410; --color-orange-200: #6b3a19; --color-orange-700: #ff8a3d; --color-orange-800: #ff8a3d;
+  --color-purple-50: #1d0f40; --color-purple-100: #28155a; --color-purple-200: #3d1f8a; --color-purple-700: #c4a6ff; --color-purple-800: #c4a6ff;
+  --color-indigo-50: #1d0f40; --color-indigo-100: #28155a;
+}
+/* Hover/status chips written as bg-gray-50/100 without a dark: variant. */
+.dark .s7-staff :where(.bg-gray-50, .bg-gray-100) { background-color: rgb(44 27 82 / 0.5); }
+.dark .s7-staff :where(.hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover) { background-color: rgb(44 27 82 / 0.6); }

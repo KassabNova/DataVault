@@ -54,7 +54,12 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
         </div>
       </div>
       <div className="flex flex-col flex-1 p-3 gap-1">
-        <h3 className="text-sm text-white leading-snug line-clamp-2">{item.name}</h3>
+        <h3 className="text-sm text-white leading-snug line-clamp-2">
+          {/* Stretched link: the whole tile opens the card page; the button stays on top. */}
+          {isCard && item.card_id
+            ? <Link to={`/shop/card?id=${encodeURIComponent(item.card_id)}`} className="after:absolute after:inset-0 hover:text-s7-neon">{item.name}</Link>
+            : item.name}
+        </h3>
         <p className="font-s7-mono text-[10px] uppercase tracking-wider text-gray-400">
           {isCard
             ? [item.condition, item.language && (LANG[item.language] ?? item.language.toUpperCase()), item.rarity].filter(Boolean).join(' · ')
@@ -66,7 +71,7 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
             <StockNote available={item.available} />
           </div>
           <button onClick={() => onAdd(item)} aria-label={`Agregar ${item.name} al carrito`}
-                  className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-xs font-semibold px-3 py-2 transition-colors">
+                  className="relative z-10 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-xs font-semibold px-3 py-2 transition-colors">
             Agregar
           </button>
         </div>
