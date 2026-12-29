@@ -1,11 +1,12 @@
 """Owner manages staff accounts; staff create customer accounts (E0 R1, R2.2)."""
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.account import LoginMethod, StaffUser
+from app.models.customer import Customer
 from app.security.deps import Actor, actor, require_owner, require_staff
 from app.services import accounts
 from app.services.audit import log_action
@@ -82,3 +83,54 @@ async def resend_link(staff_id: int, db: AsyncSession = Depends(get_db),
     await db.commit()
     return {"message": f"enviamos un enlace a {staff.email}"}
 
+
+
+# ---- registered customers (owner) -------------------------------------------------------------
+# A customer is "registered" when they have at least one way to log in (password today, Google later).
+# Customers the till creates without an online account stay on the Clientes page only.
+
+class CustomerAccountUpdate(BaseModel):
+    is_active: bool
+
+
+def _iso(d):
+    return d.isoformat() if d else None
+
+
+@router.get("/api/v1/admin/customer-accounts")
+async def list_customer_accounts(q: str | None = None, db: AsyncSession = Depends(get_db),
+                                 _: StaffUser = Depends(require_owner)):
+    last_login = func.max(LoginMethod.last_used_at).label("last_login")
+    providers = func.group_concat(LoginMethod.provider).label("providers")
+    stmt = (select(Customer, last_login, providers)
+            .join(LoginMethod, LoginMethod.customer_id == Customer.id)
+            .where(Customer.anonymized_at.is_(None))
+            .group_by(Customer.id)
+            .order_by(Customer.created_at.desc(), Customer.id.desc()))
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(or_(Customer.name.ilike(like), Customer.email.ilike(like), Customer.code.ilike(like)))
+    rows = (await db.execute(stmt.limit(500))).all()
+    out = [{"id": c.id, "name": c.name, "email": c.email, "code": c.code, "is_active": c.is_active,
+            "email_verified": c.email_verified_at is not None, "marketing_opt_in": c.marketing_opt_in,
+            "points": int(c.points_balance_cents / 100), "credit_cents": c.credit_balance_cents,
+            "providers": sorted(set((p or "").split(","))) if p else [],
+            "created_at": _iso(c.created_at), "last_login_at": _iso(ll)}
+           for c, ll, p in rows]
+    return {"total": len(out), "verified": sum(r["email_verified"] for r in out),
+            "marketing": sum(r["marketing_opt_in"] for r in out), "rows": out}
+
+
+@router.patch("/api/v1/admin/customer-accounts/{customer_id}")
+async def update_customer_account(customer_id: int, body: CustomerAccountUpdate, db: AsyncSession = Depends(get_db),
+                                  _: StaffUser = Depends(require_owner), who: Actor = Depends(actor)):
+    c = await db.get(Customer, customer_id)
+    if c is None or c.anonymized_at is not None:
+        raise HTTPException(404, "no existe ese cliente")
+    if c.is_active != body.is_active:
+        c.is_active = body.is_active
+        if not body.is_active:
+            c.token_version = (c.token_version or 0) + 1   # signs them out everywhere
+        await log_action(db, "customer", c.id, "activate" if body.is_active else "deactivate", actor=who)
+        await db.commit()
+    return {"id": c.id, "is_active": c.is_active}
