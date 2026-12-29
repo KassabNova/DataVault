@@ -2,7 +2,7 @@
 import csv
 import io
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, text
@@ -447,3 +447,32 @@ async def delete_sku(sku_id: int, db: AsyncSession = Depends(get_db), who: Actor
     await log_action(db, "sku", sku_id, "delete", snapshot, actor=who)
     await db.commit()
     return {"deleted": sku_id, "code": snapshot["code"]}
+
+
+# ---- product photos (shop, Taller) --------------------------------------------------------------
+# Stored under data/product_images/ and served publicly (product pages are public); the SKU's
+# image_url points at the public route. Upload is staff-only.
+PRODUCT_IMAGE_MAX = 8 * 1024 * 1024
+
+
+@router.post("/skus/{sku_id}/image")
+async def upload_sku_image(sku_id: int, image: UploadFile = File(...), db: AsyncSession = Depends(get_db),
+                           who: Actor = Depends(actor)):
+    from app.config import settings
+    from app.uploads import image_kind, new_name
+    sku = await _get(db, sku_id)
+    data = await image.read(PRODUCT_IMAGE_MAX + 1)
+    if len(data) > PRODUCT_IMAGE_MAX:
+        raise HTTPException(413, "la foto puede pesar hasta 8 MB")
+    ext = image_kind(data[:16])
+    if ext is None:
+        raise HTTPException(415, "la foto debe ser JPG, PNG o WebP")
+    folder = settings.data_dir / "product_images"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = new_name(ext)
+    (folder / name).write_bytes(data)
+    old = sku.image_url
+    sku.image_url = f"/api/v1/public/shop/images/{name}"
+    await log_action(db, "sku", sku.id, "image", {"old": old, "new": sku.image_url}, actor=who)
+    await db.commit()
+    return (await svc.describe(db, [sku]))[0]

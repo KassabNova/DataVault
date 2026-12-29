@@ -12,6 +12,7 @@ import { Modal } from '../pos/ShiftBar'
 import { errorText } from '../pos/util'
 import { Label } from './Label'
 import { PriceBox, type PriceChoice } from './PriceBox'
+import { shrinkImage } from '../../services/images'
 
 interface Sku {
   id: number; code: string; name: string; category_id: string; game_id: string | null; shelf_price_cents: number | null
@@ -310,6 +311,15 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
       toast('Guardado'); onSaved(data)
     } catch (e) { toast(errorText(e), 'error') }
   }
+  const [uploading, setUploading] = useState(false)
+  const uploadPhoto = async (file: File | undefined) => {
+    if (!file) return
+    setUploading(true)
+    try {
+      const body = new FormData(); body.append('image', await shrinkImage(file, 2000), 'foto.jpg')
+      const { data } = await api.post(`/skus/${sku.id}/image`, body); toast('Foto guardada'); onSaved(data)
+    } catch (e) { toast(errorText(e), 'error') } finally { setUploading(false) }
+  }
   const remove = async () => {
     if (!confirm(`¿Borrar ${sku.code} ${sku.name}? Se borran también su existencia (${sku.quantity}) y sus movimientos. No se puede deshacer.`)) return
     try { await api.delete(`/admin/skus/${sku.id}`); toast(`Se borró ${sku.code}`); onDeleted() } catch (e) { toast(errorText(e), 'error') }
@@ -330,6 +340,16 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
   return (
     <Modal title={`${sku.code} · ${sku.name}`} onClose={onClose} wide>
       <div className="grid sm:grid-cols-2 gap-3">
+        <div className="sm:col-span-2 flex items-center gap-4">
+          <div className="w-24 h-24 shrink-0 rounded border dark:border-gray-700 bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden">
+            {sku.image_url ? <img src={sku.image_url} alt="" className="max-w-full max-h-full object-contain" /> : <span className="text-xs text-gray-500">Sin foto</span>}
+          </div>
+          <label className="text-sm border dark:border-gray-700 rounded px-3 py-2 cursor-pointer hover:border-indigo-500">
+            {uploading ? 'Subiendo…' : sku.image_url ? 'Cambiar foto' : 'Subir foto'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading} onChange={e => { uploadPhoto(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          <span className="text-xs text-gray-500">Se ve en la tienda en línea y en el Taller. Se reduce a 2000 px antes de subirla.</span>
+        </div>
         <label className="text-xs text-gray-500 sm:col-span-2">Nombre<input value={form.name} onChange={set('name')} className={field} /></label>
         <label className="text-xs text-gray-500">Precio al público (impuesto incluido)
           <input inputMode="decimal" value={form.price} onChange={set('price')} className={field} />

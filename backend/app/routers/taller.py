@@ -34,8 +34,7 @@ router = APIRouter(prefix="/api/v1/taller", tags=["taller"])
 
 SUBTYPES = ("inserto", "organizador", "pieza")
 MAX_PHOTOS, MAX_BYTES = 4, 6 * 1024 * 1024
-_MAGIC = ((b"\xff\xd8\xff", "jpg"), (b"\x89PNG\r\n\x1a\n", "png"))
-_NAME = re.compile(r"^[0-9a-f]{32}\.(jpg|png|webp)$")
+from app.uploads import NAME as _NAME, image_kind as _kind_of
 OPEN = ("new", "quoted")
 
 
@@ -44,12 +43,7 @@ def _photo_dir(rid: int):
 
 
 def _kind(head: bytes) -> str | None:
-    for magic, ext in _MAGIC:
-        if head.startswith(magic):
-            return ext
-    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
-        return "webp"
-    return None
+    return _kind_of(head)
 
 
 def _item(s: Sku, image: str | None = None) -> dict:

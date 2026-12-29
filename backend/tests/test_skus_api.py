@@ -241,3 +241,29 @@ async def test_nightly_price_check_feeds_dashboard_and_clears_on_update(client, 
 async def test_create_keeps_per_item_pricing(client):
     s = (await post(client, category_id="accessory", name="Tapete", shelf_price_cents=50000, price_basis="cost", markup_bp=0)).json()
     assert (s["price_basis"], s["markup_bp"]) == ("cost", 0)
+
+
+async def test_dashboard_inventory_breakdown(client):
+    await post(client, category_id="sealed", name="Caja", shelf_price_cents=200000, quantity=2, cost_cents=150000)
+    await post(client, category_id="accessory", name="Micas", shelf_price_cents=10000, quantity=5)
+    inv = (await client.get("/api/v1/dashboard")).json()["inventory"]
+    b = inv["breakdown"]
+    assert b["sealed"] == {"skus": 1, "units": 2, "value_cents": 400000, "cost_cents": 300000}
+    assert b["other"]["units"] == 5 and b["singles"]["units"] == 0
+    assert inv["estimated_value_cents"] == 450000
+
+
+async def test_product_photo_upload_is_public_and_validated(client, anon, tmp_path, monkeypatch):
+    import io
+    from app.config import settings
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    s = (await post(client, category_id="printed_3d", name="Inserto", shelf_price_cents=30000)).json()
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    assert (await anon.post(f"/api/v1/skus/{s['id']}/image", files={"image": ("a.png", io.BytesIO(png), "image/png")})).status_code == 401
+    bad = await client.post(f"/api/v1/skus/{s['id']}/image", files={"image": ("a.png", io.BytesIO(b"<html>"), "image/png")})
+    assert bad.status_code == 415
+    r = (await client.post(f"/api/v1/skus/{s['id']}/image", files={"image": ("a.png", io.BytesIO(png), "image/png")})).json()
+    assert r["image_url"].startswith("/api/v1/public/shop/images/")
+    got = await anon.get(r["image_url"])
+    assert got.status_code == 200 and got.content == png and got.headers["content-type"] == "image/png"
+    assert (await anon.get("/api/v1/public/shop/images/..%2Fstore.db")).status_code == 404

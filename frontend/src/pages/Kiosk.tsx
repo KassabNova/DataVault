@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { api } from '../services/api'
 import { formatMXN } from '../services/money'
 
@@ -26,13 +26,28 @@ export default function Kiosk() {
   }
 
   const reset = () => { setSelected(null); setPrice(null); setQuery(''); setResults([]) }
+  const back = () => { setSelected(null); setPrice(null) }   // keep the search and its results
+
+  // Unattended kiosk: after 90 s without a touch, go back to the start for the next customer.
+  const idle = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    if (!selected && !query) return
+    const arm = () => { window.clearTimeout(idle.current); idle.current = window.setTimeout(reset, 90_000) }
+    arm()
+    window.addEventListener('pointerdown', arm); window.addEventListener('keydown', arm)
+    return () => { window.clearTimeout(idle.current); window.removeEventListener('pointerdown', arm); window.removeEventListener('keydown', arm) }
+  }, [selected, query])
 
   // Fullscreen on click
   const goFullscreen = () => document.documentElement.requestFullscreen?.()
 
   if (selected) {
     return (
-      <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-8" onClick={reset}>
+      <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-8">
+        <div className="w-full max-w-3xl flex gap-3 mb-8">
+          {results.length > 1 && <button onClick={back} className="bg-gray-800 hover:bg-gray-700 rounded-lg px-5 py-3 text-lg">← Ver las {results.length} versiones</button>}
+          <button onClick={reset} className="ml-auto border border-gray-700 hover:border-indigo-500 rounded-lg px-5 py-3 text-lg">Nueva búsqueda</button>
+        </div>
         <div className="flex gap-8 items-center max-w-3xl">
           {selected.image_url && <img src={selected.image_url} className="w-64 rounded-lg shadow-2xl" />}
           <div>
@@ -57,7 +72,20 @@ export default function Kiosk() {
             {price?.store?.buy_price && <div className="text-xl text-blue-400 mt-4">${price.store.buy_price} MXN <span className="text-sm text-gray-500">te la compramos (aprox.)</span></div>}
           </div>
         </div>
-        <p className="text-gray-600 text-sm mt-12">Toca para buscar otra carta</p>
+        {results.length > 1 && (
+          <div className="w-full max-w-3xl mt-10">
+            <p className="text-gray-500 text-sm mb-2">¿No es esta? Otras versiones:</p>
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {results.map(card => (
+                <button key={card.id} onClick={() => selectCard(card)} aria-current={card.id === selected.id}
+                  className={`shrink-0 w-24 rounded-lg overflow-hidden border-2 transition ${card.id === selected.id ? 'border-indigo-500' : 'border-gray-800 hover:border-gray-600'}`}>
+                  {card.image_url ? <img src={card.image_url} className="w-full" loading="lazy" /> : <div className="aspect-[2.5/3.5] bg-gray-800 text-[10px] text-gray-400 p-1">{card.name}</div>}
+                  <div className="text-[10px] text-gray-400 py-1 truncate px-1">{card.set_id} #{card.collector_number}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -86,6 +114,7 @@ export default function Kiosk() {
               ) : (
                 <div className="aspect-[2.5/3.5] bg-gray-800 flex items-center justify-center text-xs text-gray-500">{card.name}</div>
               )}
+              <div className="text-xs text-gray-400 py-1 truncate px-1">{card.set_id} #{card.collector_number}</div>
             </button>
           ))}
         </div>

@@ -116,6 +116,19 @@ async def product_detail(sku_id: int, db: AsyncSession = Depends(get_db)):
     return item
 
 
+@router.get("/images/{name}")
+async def product_image(name: str):
+    """Product photos uploaded by staff (public, like the product pages they belong to)."""
+    from fastapi.responses import FileResponse
+    from app.config import settings
+    from app.uploads import MEDIA, NAME
+    path = settings.data_dir / "product_images" / name
+    if not NAME.match(name) or not path.is_file():
+        raise HTTPException(404, "imagen no encontrada")
+    return FileResponse(path, media_type=MEDIA[name.rsplit(".", 1)[1]],
+                        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
+
+
 @router.get("/legal")
 async def legal_texts(db: AsyncSession = Depends(get_db)):
     """Aviso de privacidad, términos del programa de puntos y política de apartados (owner-editable settings)."""

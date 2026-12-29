@@ -11,6 +11,7 @@ import { Mascot } from '../../components/Mascot'
 import { useToast } from '../../components/Toast'
 import { useSession } from '../../app/session'
 import { useCart } from './ShopCart'
+import { shrinkImage } from '../../services/images'
 
 interface TallerItem { id: number; name: string; game_id: string | null; subtype: string | null; price: number; price_cents: number; image_url: string | null; description: string | null; made_to_order: boolean; lead_time_days: number | null; available: number }
 interface TallerRequest { id: number; status: string; game: string | null; description: string; quantity: number; notes: string | null; photos: string[]; quote_cents: number | null; lead_time_days: number | null; staff_reply: string | null; order_id: number | null; sku: { id: number; name: string } | null; created_at: string | null }
@@ -26,17 +27,6 @@ const btn = 's7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-whit
 const field = 'w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2 text-sm text-white mt-1'
 const errorText = (e: unknown) => (axios.isAxiosError(e) && typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'No se pudo. Intenta de nuevo.')
 const chip = (on: boolean) => `px-3 py-1.5 text-sm border transition-colors ${on ? 'bg-s7-violet border-s7-violet text-white' : 'border-s7-line text-gray-300 hover:border-s7-neon'}`
-
-/** Phone photos are big and carry GPS data: re-encode as JPEG, longest side 1600 px. */
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file).catch(() => null)
-  if (!bmp) return file
-  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale)
-  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height)
-  return new Promise(res => canvas.toBlob(b => res(b ?? file), 'image/jpeg', 0.85))
-}
 
 export default function Taller() {
   const { data } = useShopData()
@@ -137,7 +127,7 @@ function RequestForm({ item, clearItem, onSent }: { item: TallerItem | null; cle
   useEffect(() => { if (item) setF(x => ({ ...x, description: x.description || `Quiero: ${item.name}` })) }, [item]) // eslint-disable-line react-hooks/set-state-in-effect
   const add = async (files: FileList | null) => {
     const list = Array.from(files ?? []).slice(0, 4 - photos.length)
-    const out = await Promise.all(list.map(async file => { const blob = await shrink(file); return { blob, url: URL.createObjectURL(blob) } }))
+    const out = await Promise.all(list.map(async file => { const blob = await shrinkImage(file); return { blob, url: URL.createObjectURL(blob) } }))
     setPhotos(p => [...p, ...out])
   }
   const send = async (e: React.FormEvent) => {

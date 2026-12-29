@@ -17,6 +17,15 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
     inv = (await db.execute(select(func.count(Sku.id), func.coalesce(func.sum(Sku.quantity), 0),
                                    func.coalesce(func.sum(Sku.shelf_price_cents * Sku.quantity), 0))
                             .where(*tracked, Sku.quantity > 0))).one()
+    groups = {"single": "singles", "sealed": "sealed"}
+    by_cat = (await db.execute(select(Sku.category_id, func.count(Sku.id), func.coalesce(func.sum(Sku.quantity), 0),
+                                      func.coalesce(func.sum(Sku.shelf_price_cents * Sku.quantity), 0),
+                                      func.coalesce(func.sum(func.coalesce(Sku.cost_cents, 0) * Sku.quantity), 0))
+                               .where(*tracked, Sku.quantity > 0).group_by(Sku.category_id))).all()
+    breakdown = {k: {"skus": 0, "units": 0, "value_cents": 0, "cost_cents": 0} for k in ("singles", "sealed", "other")}
+    for cat, n, units, value, cost in by_cat:
+        b = breakdown[groups.get(cat, "other")]
+        b["skus"] += n; b["units"] += units; b["value_cents"] += value; b["cost_cents"] += cost
     low_stock = (await db.execute(select(func.count(Sku.id)).where(
         *tracked, Sku.low_stock_threshold.is_not(None), Sku.quantity <= Sku.low_stock_threshold))).scalar()
     low_rows = (await db.execute(select(Sku).where(
@@ -35,7 +44,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
     return {
         "prices": await price_check.summary(db),
         "inventory": {"total_items": inv[0], "total_cards": inv[1], "estimated_value": inv[2] / 100,
-                      "estimated_value_cents": inv[2], "low_stock_count": low_stock,
+                      "estimated_value_cents": inv[2], "low_stock_count": low_stock, "breakdown": breakdown,
                       "low_stock": [{"id": k.id, "code": k.code, "name": k.name, "quantity": k.quantity,
                                      "threshold": k.low_stock_threshold} for k in low_rows]},
         "catalog": {"total_cards": catalog_count, "by_game": {g: n for g, n in by_game}},

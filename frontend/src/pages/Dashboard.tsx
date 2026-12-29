@@ -12,7 +12,7 @@ const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 
 
 interface DashboardData {
   prices?: PriceSummary
-  inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[] }
+  inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[]; breakdown?: Record<'singles' | 'sealed' | 'other', { skus: number; units: number; value_cents: number; cost_cents: number }> }
   catalog: { total_cards: number; by_game: Record<string, number> }
   sales: { today_count: number; today_revenue: number; all_time_count: number; all_time_revenue: number }
 }
@@ -43,7 +43,7 @@ export default function Dashboard() {
       {/* Top stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard label={t('dashboard.today_revenue')} value={`$${data.sales.today_revenue.toFixed(2)}`} sub={`${data.sales.today_count} ${t('dashboard.sales')}`} color="green" />
-        <StatCard label={t('dashboard.inventory_value')} value={`$${data.inventory.estimated_value.toFixed(2)}`} sub={`${data.inventory.total_cards} ${t('dashboard.cards_in_stock')}`} color="indigo" />
+        <InventoryCard inv={data.inventory} />
         <StatCard label={t('dashboard.catalog_size')} value={data.catalog.total_cards.toLocaleString()} sub={t('dashboard.cards_indexed')} color="blue" />
         <StatCard label={t('dashboard.low_stock')} value={String(data.inventory.low_stock_count)} sub={t('dashboard.items_low')} color="amber" />
       </div>
@@ -149,6 +149,28 @@ function PricesCard({ p }: { p: PriceSummary }) {
         </table>
       )}
       {p.count > p.top.length && <p className="text-xs text-gray-500 mt-2">y {p.count - p.top.length} más.</p>}
+    </div>
+  )
+}
+
+const GROUP_LABEL = { singles: ['Cartas sueltas', 'cartas'], sealed: ['Sellado', 'piezas'], other: ['Otros productos', 'piezas'] } as const
+
+function InventoryCard({ inv }: { inv: DashboardData['inventory'] }) {
+  const b = inv.breakdown
+  return (
+    <div className="rounded border p-4 bg-indigo-50 border-indigo-200">
+      <div className="text-xs text-gray-500 mb-1">Valor del inventario · a precio de venta</div>
+      <p className="text-2xl font-bold">{formatMXN(Math.round(inv.estimated_value * 100))}</p>
+      {b ? (
+        <ul className="mt-2 text-xs space-y-0.5">
+          {(Object.keys(GROUP_LABEL) as (keyof typeof GROUP_LABEL)[]).map(k => (
+            <li key={k} className="flex justify-between gap-2">
+              <span className="text-gray-500">{GROUP_LABEL[k][0]} · {b[k].units.toLocaleString('es-MX')} {GROUP_LABEL[k][1]}</span>
+              <span className="font-semibold" title={b[k].cost_cents ? `Costo ${formatMXN(b[k].cost_cents)}` : 'Sin costo registrado'}>{formatMXN(b[k].value_cents)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-xs text-gray-500">{inv.total_items} productos en existencia</p>}
     </div>
   )
 }

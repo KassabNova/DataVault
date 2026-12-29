@@ -37,7 +37,8 @@ class NightlyBackup(JobHandler):
         items = [ItemSpec("database", {"day": day.isoformat(), **keep}, "Base de datos"),
                  ItemSpec("tcgcsv_archive", {}, "Archivo TCGCSV"),
                  ItemSpec("images", {}, "Imágenes originales"),
-                 ItemSpec("taller", {}, "Fotos de solicitudes del Taller")]
+                 ItemSpec("taller", {}, "Fotos de solicitudes del Taller"),
+                 ItemSpec("product_images", {}, "Fotos de productos")]
         if settings.rclone_remote:
             items.append(ItemSpec("rclone", {}, f"Copia externa ({settings.rclone_remote})"))
         return items
@@ -60,6 +61,9 @@ class NightlyBackup(JobHandler):
                                            target / "images" / "originals", manifest)
         if item.key == "taller":
             return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "taller", target / "taller", manifest)
+        if item.key == "product_images":
+            return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "product_images",
+                                           target / "product_images", manifest)
         if item.key == "rclone":
             return await asyncio.to_thread(backup.rclone_copy, target, settings.rclone_remote)
         raise ValueError(f"unknown item {item.key}")
