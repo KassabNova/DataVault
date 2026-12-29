@@ -128,7 +128,7 @@ function ShiftDetail({ id, cats, onClose }: { id: number; cats: Record<string, s
         </section>
       </div>
       <div className="flex gap-3 mt-5">
-        <Link to={`/sales/history?turno=${r.id}`} className="text-sm text-indigo-400 hover:underline">Ver las ventas del turno</Link>
+        <Link to={`/tienda/ventas?turno=${r.id}`} className="text-sm text-indigo-400 hover:underline">Ver las ventas del turno</Link>
       </div>
     </Modal>
   )

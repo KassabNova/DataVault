@@ -50,7 +50,7 @@ export default function Dashboard() {
 
       {(data.inventory.low_stock?.length ?? 0) > 0 && (
         <div className="bg-white dark:bg-gray-800 rounded shadow p-4 mb-6">
-          <div className="flex justify-between mb-2"><h2 className="font-bold">Por reabastecer</h2><a href="/products" className="text-sm text-indigo-600">Ver productos →</a></div>
+          <div className="flex justify-between mb-2"><h2 className="font-bold">Por reabastecer</h2><a href="/tienda/productos" className="text-sm text-indigo-600">Ver productos →</a></div>
           <ul className="text-sm divide-y dark:divide-gray-700">
             {data.inventory.low_stock!.map(i => (
               <li key={i.id} className="flex justify-between py-1.5"><span>{i.name} <span className="text-xs text-gray-500">{i.code}</span></span>
@@ -130,7 +130,7 @@ function PricesCard({ p }: { p: PriceSummary }) {
         <h2 className="font-bold">Precios por revisar</h2>
         {p.count > 0 && <span className="text-sm text-gray-500">{p.up > 0 && <span className="text-red-500">▲ {p.up} abajo del mercado</span>}{p.up > 0 && p.down > 0 && ' · '}{p.down > 0 && <span className="text-amber-500">▼ {p.down} arriba del mercado</span>}{p.no_price > 0 && ` · ${p.no_price} sin precio`}</span>}
         <span className="text-xs text-gray-500 ml-auto">{p.checked_at ? `Revisión: ${WHEN.format(new Date(`${p.checked_at}Z`))} · ±${p.alert_pct} %` : 'Se revisa cada noche (20:00) después de bajar los precios'}</span>
-        <a href="/products?revisar=1" className="text-sm text-indigo-600">Ver en productos →</a>
+        <a href="/tienda/productos?revisar=1" className="text-sm text-indigo-600">Ver en productos →</a>
       </div>
       {p.count === 0 ? <p className="text-sm text-gray-500">{p.checked_at ? 'Todo en rango: ningún precio se aleja más del ' + p.alert_pct + ' % del sugerido.' : 'Aún no hay revisión.'}</p> : (
         <table className="w-full text-sm">

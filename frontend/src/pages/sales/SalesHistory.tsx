@@ -155,7 +155,7 @@ function SaleDialog({ id, onClose, onChanged }: { id: number; onClose: () => voi
     <Modal title={`Venta ${sale.number}`} onClose={onClose} wide>
       <p className="text-sm text-gray-500 mb-3">
         {sale.created_at && WHEN.format(utc(sale.created_at))} · {sale.staff_name ?? '—'}
-        {sale.shift_id && <> · <Link to={`/sales/history?turno=${sale.shift_id}`} onClick={onClose} className="text-indigo-400 hover:underline">turno #{sale.shift_id}</Link></>}
+        {sale.shift_id && <> · <Link to={`/tienda/ventas?turno=${sale.shift_id}`} onClick={onClose} className="text-indigo-400 hover:underline">turno #{sale.shift_id}</Link></>}
         {sale.order_id && <> · pedido #{sale.order_id}</>}
       </p>
       {voided && <p className="text-sm text-red-400 mb-3">Anulada{sale.void_reason ? `: ${sale.void_reason}` : ''}</p>}

@@ -85,12 +85,12 @@ export function PriceBox({ source, choice, onChoice, onUse, categoryTaxName }: {
           <tbody className="[&_td]:py-0.5">
             {b.basis === 'market' && b.market ? (
               <tr><td className="text-gray-500">Precio {BASIS[b.market.basis] ?? b.market.basis} en {b.market.source === 'tcgcsv' ? 'TCGplayer' : b.market.source}{b.market.stale ? ' (desactualizado)' : ''}</td>
-                <td className="text-right">{usd(b.market.usd_cents)} × {b.usd_to_mxn} <Link to="/settings" className="text-indigo-500" title="Tipo de cambio en Configuración → Precios">MXN/USD</Link></td>
+                <td className="text-right">{usd(b.market.usd_cents)} × {b.usd_to_mxn} <Link to="/tienda/configuracion" className="text-indigo-500" title="Tipo de cambio en Configuración → Precios">MXN/USD</Link></td>
                 <td className="text-right w-28">{formatMXN(b.base_mxn_cents ?? 0)}</td></tr>
             ) : (
               <tr><td className="text-gray-500">Costo sin IVA</td><td /><td className="text-right w-28">{formatMXN(b.base_mxn_cents ?? 0)}</td></tr>
             )}
-            <tr><td className="text-gray-500">Margen {b.markup_source === 'item' ? 'de este producto' : <>· {b.rule} <Link to="/settings" className="text-indigo-500">editar</Link></>}</td>
+            <tr><td className="text-gray-500">Margen {b.markup_source === 'item' ? 'de este producto' : <>· {b.rule} <Link to="/tienda/configuracion" className="text-indigo-500">editar</Link></>}</td>
               <td className="text-right">{pct(b.markup_bp ?? 0)}</td><td className="text-right">{formatMXN(b.net_before_rounding_cents ?? 0)}</td></tr>
             <tr><td className="text-gray-500">{b.tax.name}</td><td className="text-right">{pct(b.tax.rate_bp)}</td><td className="text-right">{formatMXN(b.with_tax_cents ?? 0)}</td></tr>
             <tr><td className="text-gray-500">Redondeo {ROUNDING[b.rounding] ?? b.rounding}{(b.shelf_price_cents ?? 0) === b.floor_cents ? ' · precio mínimo' : ''}</td><td />

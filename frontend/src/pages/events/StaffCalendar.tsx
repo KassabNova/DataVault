@@ -183,7 +183,7 @@ export default function StaffCalendar() {
         <button onClick={() => setDraft(blank(view === 'week' && anchor < range.start ? range.start : anchor, '18:00'))} className={`${btn} ${on}`}>+ Nuevo evento</button>
       </div>
       {meta && !meta.open_hours && (
-        <p className="text-xs text-gray-500 mb-3">Sin horario de la tienda: no se marcan eventos fuera de horario. Configúralo en <Link to="/settings" className="text-indigo-400 hover:underline">Configuración → Tienda → Horario para el calendario de eventos</Link>.</p>
+        <p className="text-xs text-gray-500 mb-3">Sin horario de la tienda: no se marcan eventos fuera de horario. Configúralo en <Link to="/tienda/configuracion" className="text-indigo-400 hover:underline">Configuración → Tienda → Horario para el calendario de eventos</Link>.</p>
       )}
 
       <div className="flex gap-4 items-start">
@@ -367,8 +367,8 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
           <p className="text-gray-400">Inscritos: <span className="text-white">{original.signed_up ?? 0}{original.capacity ? ` / ${original.capacity}` : ''}</span>
             {original.signup_mode === 'none' && ' (sin inscripción)'}</p>
           {original.tournament_id
-            ? <Link to="/tournaments" className="text-indigo-400 hover:underline">Abrir torneo →</Link>
-            : original.signup_mode === 'tournament' && <Link to="/tournaments" className="text-indigo-400 hover:underline">Ir a torneos →</Link>}
+            ? <Link to="/tienda/torneos" className="text-indigo-400 hover:underline">Abrir torneo →</Link>
+            : original.signup_mode === 'tournament' && <Link to="/tienda/torneos" className="text-indigo-400 hover:underline">Ir a torneos →</Link>}
         </div>
       )}
       {original && original.signup_mode === 'list' && <SignupList ev={original} onChanged={onChanged} />}

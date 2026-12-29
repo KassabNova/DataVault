@@ -63,7 +63,7 @@ export default function SystemPage() {
         <div className="text-right text-xs text-gray-500">
           <div>Versión <span className="font-mono text-gray-300">{s.version}</span>{s.env !== 'production' && ` · ${s.env}`}</div>
           <div>Actualizado {WHEN.format(utc(s.now))}</div>
-          {isOwner && <Link to="/activity" className="text-indigo-400 hover:underline">Ver actividad →</Link>}
+          {isOwner && <Link to="/tienda/actividad" className="text-indigo-400 hover:underline">Ver actividad →</Link>}
         </div>
       </div>
 
@@ -112,7 +112,7 @@ export default function SystemPage() {
             </tbody>
           </table>
           {s.failed_items > 0 && <p className="text-xs text-amber-400 mt-2">{s.failed_items} archivos o pasos fallidos sin revisar: ver el aviso en el Dashboard.</p>}
-          <Link to="/settings" className="text-xs text-indigo-400 hover:underline">Configurar o ejecutar en Configuración →</Link>
+          <Link to="/tienda/configuracion" className="text-xs text-indigo-400 hover:underline">Configurar o ejecutar en Configuración →</Link>
         </Card>
 
         <Card title="Datos de precios" level={stale.length ? 'warn' : 'ok'}>

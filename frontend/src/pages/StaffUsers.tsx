@@ -62,7 +62,7 @@ function CustomerAccountsTab() {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por nombre, correo o código" className={`${input} w-80`} />
         {data && <p className="text-xs text-gray-500">{data.total} cuentas · {data.verified} con correo verificado · {data.marketing} aceptan promociones</p>}
       </div>
-      <p className="text-xs text-gray-500 mb-4">Clientes que crearon su cuenta en la tienda en línea (o que activaron la que les abrimos en caja). Los clientes sin cuenta en línea están en <Link to="/customers" className="text-indigo-500 hover:underline">Clientes</Link>.</p>
+      <p className="text-xs text-gray-500 mb-4">Clientes que crearon su cuenta en la tienda en línea (o que activaron la que les abrimos en caja). Los clientes sin cuenta en línea están en <Link to="/tienda/clientes" className="text-indigo-500 hover:underline">Clientes</Link>.</p>
       <div className="bg-white dark:bg-gray-800 rounded overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="text-left text-xs text-gray-500 uppercase">
@@ -82,7 +82,7 @@ function CustomerAccountsTab() {
                 <td className="p-3">{r.is_active ? <span className="text-xs text-green-600">Activa</span> : <span className="text-xs text-gray-500">Desactivada</span>}</td>
                 <td className="p-3 text-right whitespace-nowrap space-x-3">
                   {r.is_active && !r.email_verified && <button onClick={() => sendVerification(r)} className="text-xs text-amber-500 hover:underline">Enviar verificación</button>}
-                  <Link to={`/customers?id=${r.id}`} className="text-xs text-indigo-500 hover:underline">Ver ficha</Link>
+                  <Link to={`/tienda/clientes?id=${r.id}`} className="text-xs text-indigo-500 hover:underline">Ver ficha</Link>
                   <button onClick={() => toggle(r)} className="text-xs text-gray-500 hover:underline">{r.is_active ? 'Desactivar' : 'Reactivar'}</button>
                 </td>
               </tr>
