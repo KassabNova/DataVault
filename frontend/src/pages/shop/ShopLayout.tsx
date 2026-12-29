@@ -52,6 +52,7 @@ function ShopHeader() {
           <button className="-ml-px px-4 bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-sm font-semibold s7-cut-sm">Buscar</button>
         </form>
         <nav className="ml-auto flex items-center gap-4 text-sm">
+          <Link to="/eventos" className="hover:text-white hidden md:block">Eventos</Link>
           {isStaff && <Link to="/sales" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
           {isStaff && <Link to="/tienda" className="hover:text-white hidden sm:block">Tienda</Link>}
           {account?.type === 'customer' && <Link to="/shop/cuenta" className="hover:text-white hidden sm:block">Mi cuenta</Link>}
@@ -104,6 +105,7 @@ function ShopFooter() {
         <div className="space-y-1">
           <p className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan mb-2">Tienda</p>
           <Link to="/shop/catalog?type=single" className="block hover:text-white">Singles</Link>
+          <Link to="/eventos" className="block hover:text-white">Eventos y torneos</Link>
           <Link to="/shop/catalog?type=sealed" className="block hover:text-white">Sellado</Link>
           <Link to="/shop/catalog?type=accessory" className="block hover:text-white">Accesorios</Link>
           <Link to="/shop/cuenta" className="block hover:text-white">Mi cuenta: puntos y crédito</Link>

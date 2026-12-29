@@ -14,6 +14,7 @@ import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
 import Unsubscribe from './pages/shop/Unsubscribe'
 import MyAccount from './pages/shop/MyAccount'
+import Events, { EventDetail } from './pages/shop/Events'
 import Customers from './pages/customers/Customers'
 import StockCounts from './pages/inventory/StockCounts'
 import ImportCsv from './pages/inventory/ImportCsv'
@@ -180,6 +181,8 @@ export default function App() {
         {/* The public home page is the root for everyone (E8 R1). */}
         <Route path="/" element={<ShopLayout />}>
           <Route index element={<ShopHome />} />
+          <Route path="eventos" element={<Events />} />
+          <Route path="eventos/:id" element={<EventDetail />} />
         </Route>
 
         <Route path="/shop" element={<ShopLayout />}>

@@ -10,14 +10,17 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
 - [ ] 2. Recurrence and series job
   - `instances()` pure function with DST tests; `event_series_generate` daily job; "solo este" / "este y los siguientes".
   - _R2_
+  - Notes (2026-12-29, partial): `services/events.py` `instances()` (weekly, every_n_weeks, monthly_nth_weekday; store-local wall time) and `generate()`, run on series create/edit and by the daily `event_series_generate` job (09:00 UTC). Editing an instance sets `edited_by_hand` and protects it. Still open: "este y los siguientes" edits.
 
-- [ ] 3. Events API
+- [x] 3. Events API
   - Public list/detail/ics with visibility rules; staff CRUD for events, series and spaces; cancel/reschedule with notifications (file sender until E0 task 5).
   - _R1, R3.5_
+  - Notes (2026-12-29): `routers/events.py`. Public: `/public/events` (public, not cancelled, ≤120 days), `/public/events/{id}` (public or unlisted), `/public/events/calendar.ics`, `/public/events/spaces`. Staff: `/events` CRUD (cancel = status), `/event-series` create/edit (deactivating cancels future untouched events), `/event-spaces`. Signed-up counts include tournament players. Not done: cancel/reschedule notifications (no sign-ups exist until task 6).
 
-- [ ] 4. Public calendar pages
+- [x] 4. Public calendar pages
   - `/eventos` list + month view + filters, `/eventos/:id`, home "Próximos eventos" with dates, header link.
   - _R3_
+  - Notes (2026-12-29): `pages/shop/Events.tsx`: `/eventos` list by day with date tiles, month grid, game/type filters, "Celebra aquí" with the bookable spaces, iCal link; `/eventos/:id` detail. Home section "Próximos eventos" with dates links to them; header and footer links.
 
 - [ ] 5. Admin calendar
   - `/tienda/eventos` week/month grid, create by click, drag to move, side editor, series dialog, conflict flags.

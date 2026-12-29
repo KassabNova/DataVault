@@ -6,7 +6,7 @@ export const S7_COLORS = ['#5d00ff', '#a27bff', '#22e6ff', '#ff2bd6', '#c4b5fd',
 
 export interface ShopGame { id: string; name: string; singles: number; products: number }
 export interface ShopCategory { id: string; name: string; count: number }
-export interface ShopEvent { id: number; name: string; game_id: string; format: string | null; status: string; max_players: number | null; entry_fee_cents: number }
+export interface ShopEvent { id: number; name: string; game_id: string | null; format: string | null; status: string; kind?: string; max_players: number | null; entry_fee_cents: number; starts_at?: string }
 export interface StoreInfo { display_name: string; tagline: string; address: string; hours: string; phone: string; whatsapp: string; instagram: string; maps_url: string }
 export interface ShopItem {
   id: number; kind: 'card' | 'product'; name: string; image_url: string | null; price: number; price_cents: number

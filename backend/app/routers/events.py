@@ -1,0 +1,224 @@
+"""Events calendar API (E9 task 3). Public: upcoming public events, detail
+(public or unlisted), iCal. Staff: CRUD for events, series and spaces."""
+from datetime import date, datetime, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.database import get_db
+from app.models.event import Event, EventSeries, EventSignup, EventSpace
+from app.models.tournament import Tournament, TournamentPlayer
+from app.security.deps import Actor, actor
+from app.services import events as svc
+from app.services.audit import log_action
+from app.store_time import day_bounds_utc, today
+
+public_router = APIRouter(prefix="/api/v1/public/events", tags=["events"])
+router = APIRouter(prefix="/api/v1", tags=["events"])
+KINDS = "^(tournament|casual|release|league|ludoteca|private|other)$"
+
+
+async def _spaces(db) -> dict[int, str]:
+    return dict((await db.execute(select(EventSpace.id, EventSpace.name))).all())
+
+
+async def _signed(db, ids: list[int]) -> dict[int, int]:
+    if not ids:
+        return {}
+    a = dict((await db.execute(select(EventSignup.event_id, func.count()).where(
+        EventSignup.event_id.in_(ids), EventSignup.status.in_(("signed_up", "attended"))).group_by(EventSignup.event_id))).all())
+    b = dict((await db.execute(select(Tournament.event_id, func.count()).join(TournamentPlayer, TournamentPlayer.tournament_id == Tournament.id)
+                               .where(Tournament.event_id.in_(ids), TournamentPlayer.status.not_in(("cancelled", "waitlist")))
+                               .group_by(Tournament.event_id))).all())
+    return {i: a.get(i, 0) + b.get(i, 0) for i in ids}
+
+
+async def _list(db, start: date, end: date, game: str | None, kind: str | None, public: bool) -> list[dict]:
+    lo, _ = day_bounds_utc(start)
+    _, hi = day_bounds_utc(end)
+    q = select(Event).where(Event.starts_at >= lo, Event.starts_at < hi)
+    if public:
+        q = q.where(Event.visibility == "public", Event.status != "cancelled")
+    if game:
+        q = q.where(Event.game_id == game)
+    if kind:
+        q = q.where(Event.kind == kind)
+    rows = (await db.execute(q.order_by(Event.starts_at))).scalars().all()
+    spaces, signed = await _spaces(db), await _signed(db, [e.id for e in rows])
+    return [svc.event_dict(e, spaces.get(e.space_id), signed.get(e.id)) for e in rows]
+
+
+@public_router.get("")
+async def public_list(start: date | None = None, end: date | None = None, game: str | None = None, kind: str | None = None,
+                      db: AsyncSession = Depends(get_db)):
+    start = start or today()
+    end = end or start + timedelta(days=42)
+    if (end - start).days > 120:
+        raise HTTPException(422, "máximo 120 días")
+    return await _list(db, start, end, game, kind, public=True)
+
+
+def _ics_text(rows: list[Event]) -> str:
+    stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    esc = lambda s: (s or "").replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")  # noqa: E731
+    base = settings.public_base_url.rstrip("/")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sector Seven//Eventos//ES", "X-WR-CALNAME:Sector Seven"]
+    for e in rows:
+        lines += ["BEGIN:VEVENT", f"UID:event-{e.id}@sectorseven.mx", f"DTSTAMP:{stamp}",
+                  f"DTSTART:{e.starts_at:%Y%m%dT%H%M%S}Z", f"DTEND:{e.ends_at:%Y%m%dT%H%M%S}Z",
+                  f"SUMMARY:{esc(e.title)}", f"DESCRIPTION:{esc(e.summary)}", f"URL:{base}/eventos/{e.id}",
+                  "STATUS:CANCELLED" if e.status == "cancelled" else "STATUS:CONFIRMED", "END:VEVENT"]
+    return "\r\n".join(lines + ["END:VCALENDAR"]) + "\r\n"
+
+
+@public_router.get("/calendar.ics")
+async def ics(db: AsyncSession = Depends(get_db)):
+    lo, _ = day_bounds_utc(today() - timedelta(days=7))
+    rows = (await db.execute(select(Event).where(Event.visibility == "public", Event.starts_at >= lo)
+                             .order_by(Event.starts_at).limit(500))).scalars().all()
+    return Response(_ics_text(rows), media_type="text/calendar; charset=utf-8")
+
+
+@public_router.get("/spaces")
+async def public_spaces(db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(select(EventSpace).where(EventSpace.active.is_(True), EventSpace.private_bookable.is_(True))
+                             .order_by(EventSpace.sort))).scalars().all()
+    return [{"id": x.id, "name": x.name, "capacity": x.capacity, "description": x.description} for x in rows]
+
+
+@public_router.get("/{eid}")
+async def public_detail(eid: int, db: AsyncSession = Depends(get_db)):
+    e = await db.get(Event, eid)
+    if e is None or e.visibility == "private":
+        raise HTTPException(404, "evento no encontrado")
+    out = svc.event_dict(e, (await _spaces(db)).get(e.space_id), (await _signed(db, [e.id])).get(e.id))
+    t = (await db.execute(select(Tournament).where(Tournament.event_id == e.id))).scalar_one_or_none()
+    out["tournament"] = {"id": t.id, "status": t.status, "public_code": t.public_code} if t else None
+    return out
+
+
+# ---- staff -------------------------------------------------------------------
+
+class EventIn(BaseModel):
+    title: str | None = Field(None, min_length=1)
+    kind: str | None = Field(None, pattern=KINDS)
+    game_id: str | None = None
+    format: str | None = None
+    starts_at: datetime | None = None   # UTC
+    ends_at: datetime | None = None
+    capacity: int | None = Field(None, ge=1)
+    entry_fee_cents: int | None = Field(None, ge=0)
+    space_id: int | None = None
+    summary: str | None = None
+    description_md: str | None = None
+    prizes_text: str | None = None
+    signup_mode: str | None = Field(None, pattern="^(none|list|tournament)$")
+    visibility: str | None = Field(None, pattern="^(public|unlisted|private)$")
+    status: str | None = Field(None, pattern="^(scheduled|cancelled|completed)$")
+
+
+@router.get("/events")
+async def staff_list(start: date | None = None, end: date | None = None, db: AsyncSession = Depends(get_db)):
+    start = start or today() - timedelta(days=7)
+    return await _list(db, start, end or start + timedelta(days=60), None, None, public=False)
+
+
+@router.post("/events", status_code=201)
+async def create_event(body: EventIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    if not body.title or not body.starts_at:
+        raise HTTPException(422, "falta el título o la fecha")
+    data = body.model_dump(exclude_none=True)
+    data["starts_at"] = body.starts_at.replace(tzinfo=None)
+    data["ends_at"] = (body.ends_at or body.starts_at + timedelta(hours=4)).replace(tzinfo=None)
+    if data["ends_at"] <= data["starts_at"]:
+        raise HTTPException(422, "el evento termina antes de empezar")
+    e = Event(**data, edited_by_hand=True, created_by=who.staff.id if who.staff else None)
+    db.add(e)
+    await db.flush()
+    await log_action(db, "event", e.id, "create", {"title": e.title}, actor=who)
+    await db.commit()
+    return svc.event_dict(e)
+
+
+@router.patch("/events/{eid}")
+async def edit_event(eid: int, body: EventIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    e = await db.get(Event, eid)
+    if e is None:
+        raise HTTPException(404, "evento no encontrado")
+    data = body.model_dump(exclude_unset=True)
+    for k in ("starts_at", "ends_at"):
+        if data.get(k):
+            data[k] = data[k].replace(tzinfo=None)
+    for k, v in data.items():
+        setattr(e, k, v)
+    if e.ends_at <= e.starts_at:
+        raise HTTPException(422, "el evento termina antes de empezar")
+    e.edited_by_hand = True  # series regeneration leaves it alone
+    await log_action(db, "event", e.id, "cancel" if data.get("status") == "cancelled" else "update", data, actor=who)
+    await db.commit()
+    return svc.event_dict(e)
+
+
+class SeriesIn(BaseModel):
+    title: str = Field(..., min_length=1)
+    weekday: int = Field(..., ge=0, le=6)
+    start_time: str = Field(..., pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    rule: str = Field("weekly", pattern="^(weekly|every_n_weeks|monthly_nth_weekday)$")
+    interval: int = Field(1, ge=1, le=8)
+    nth: int | None = Field(None, ge=1, le=5)
+    duration_minutes: int = Field(240, ge=15, le=1440)
+    kind: str = Field("tournament", pattern=KINDS)
+    game_id: str | None = None
+    format: str | None = None
+    capacity: int | None = Field(None, ge=1)
+    entry_fee_cents: int = Field(0, ge=0)
+    space_id: int | None = None
+    summary: str | None = None
+    signup_mode: str = Field("tournament", pattern="^(none|list|tournament)$")
+    active: bool = True
+
+
+@router.get("/event-series")
+async def list_series(db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(select(EventSeries).order_by(EventSeries.weekday, EventSeries.start_time))).scalars().all()
+    return [{"id": s.id, "active": s.active, "weekday": s.weekday, "start_time": s.start_time, "rule": s.rule,
+             **{f: getattr(s, f) for f in svc.TEMPLATE}} for s in rows]
+
+
+@router.post("/event-series", status_code=201)
+async def create_series(body: SeriesIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    s = EventSeries(**body.model_dump())
+    db.add(s)
+    await db.flush()
+    n = await svc.generate(db, s)
+    await log_action(db, "event_series", s.id, "create", {"title": s.title}, actor=who)
+    await db.commit()
+    return {"id": s.id, "created_events": n}
+
+
+@router.patch("/event-series/{sid}")
+async def edit_series(sid: int, body: SeriesIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    s = await db.get(EventSeries, sid)
+    if s is None:
+        raise HTTPException(404, "serie no encontrada")
+    for k, v in body.model_dump().items():
+        setattr(s, k, v)
+    if not s.active:  # turning a series off cancels its future untouched events
+        for e in (await db.execute(select(Event).where(Event.series_id == sid, Event.starts_at >= datetime.utcnow(),
+                                                       Event.edited_by_hand.is_(False)))).scalars():
+            e.status = "cancelled"
+    n = await svc.generate(db, s)
+    await log_action(db, "event_series", s.id, "update", body.model_dump(), actor=who)
+    await db.commit()
+    return {"id": s.id, "created_events": n}
+
+
+@router.get("/event-spaces")
+async def list_spaces(db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(select(EventSpace).order_by(EventSpace.sort))).scalars().all()
+    return [{"id": s.id, "name": s.name, "capacity": s.capacity, "parent_id": s.parent_id, "private_bookable": s.private_bookable,
+             "description": s.description, "active": s.active} for s in rows]

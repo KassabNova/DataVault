@@ -5,6 +5,7 @@ import { ProductCard, SectionHeading } from '../../components/shop/ui'
 import { CategoryIcon } from '../../components/shop/icons'
 import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
+import { DateTile } from './Events'
 
 
 export default function ShopHome() {
@@ -107,11 +108,13 @@ export default function ShopHome() {
       <section id="torneos" className="scroll-mt-32 relative s7-cut bg-s7-panel border border-s7-line overflow-hidden">
         <div className="grid md:grid-cols-[1fr_auto] gap-6 p-6 sm:p-10">
           <div>
-            <SectionHeading kicker="comunidad" title="TORNEOS" />
+            <SectionHeading kicker="comunidad" title="PROXIMOS EVENTOS" />
             {data.events.length > 0 ? (
               <ul className="divide-y divide-s7-line">
                 {data.events.map(e => (
-                  <li key={e.id} className="py-3 flex items-center gap-4">
+                  <li key={e.id} className="py-3">
+                   <Link to={`/eventos/${e.id}`} className="flex items-center gap-4 hover:bg-s7-night/60">
+                    {e.starts_at && <DateTile iso={e.starts_at} />}
                     <span className="font-s7-mono text-xs w-12" style={{ color: gameStyle(e.game_id).accent }}>{gameStyle(e.game_id).short}</span>
                     <span className="flex-1">
                       <span className="block text-white">{e.name}</span>
@@ -119,15 +122,15 @@ export default function ShopHome() {
                         {[e.format, e.max_players ? `cupo ${e.max_players}` : null, e.entry_fee_cents ? `entrada ${money(e.entry_fee_cents / 100)}` : 'entrada libre'].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <span className={`font-s7-mono text-[10px] uppercase tracking-widest px-2 py-1 ${e.status === 'registration' ? 'bg-s7-cyan text-s7-ink' : 'bg-s7-pink text-s7-ink'}`}>
-                      {e.status === 'registration' ? 'Inscripciones' : 'En juego'}
-                    </span>
+                    {e.starts_at && <span className="font-s7-mono text-sm text-s7-cyan">{new Date(e.starts_at + 'Z').toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</span>}
+                   </Link>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="text-gray-400 max-w-md">Jugamos cada semana. Pregunta por el calendario en tienda o por WhatsApp; aquí verás los próximos torneos.</p>
             )}
+            <Link to="/eventos" className="inline-block mt-4 text-s7-neon hover:text-white font-semibold">Ver toda la cartelera →</Link>
           </div>
           <img src="/brand/mascot-throw.webp" alt="" className="hidden md:block w-64 self-center" />
         </div>
