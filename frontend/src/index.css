@@ -59,8 +59,17 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .s7-float { animation: s7-float 6s ease-in-out infinite; }
+  /* Mascot motions (components/Mascot.tsx). Each plays once on mount, then bobs. */
+  .s7-m-pop { animation: s7-pop .5s cubic-bezier(.34,1.56,.64,1) both, s7-float 6s ease-in-out .5s infinite; }
+  .s7-m-wave { transform-origin: 50% 90%; animation: s7-pop .45s cubic-bezier(.34,1.56,.64,1) both, s7-wave 1.6s ease-in-out .45s 2, s7-float 6s ease-in-out 3.7s infinite; }
+  .s7-m-bounce { animation: s7-pop .45s cubic-bezier(.34,1.56,.64,1) both, s7-bounce .9s ease-in-out .45s 2, s7-float 6s ease-in-out 2.3s infinite; }
+  .s7-m-peek { animation: s7-peek .6s ease-out both, s7-float 7s ease-in-out .6s infinite; }
 }
 @keyframes s7-float { 50% { transform: translateY(-10px) rotate(-1deg); } }
+@keyframes s7-pop { from { opacity: 0; transform: scale(.6) translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes s7-wave { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }
+@keyframes s7-bounce { 30% { transform: translateY(-18px) scale(1.04); } 55% { transform: translateY(0) scale(.98, 1.02); } }
+@keyframes s7-peek { from { opacity: 0; transform: translateX(30px) rotate(6deg); } to { opacity: 1; transform: none; } }
 
 /* ---- Staff app theme ------------------------------------------------------
    The staff pages were written with stock Tailwind colours (indigo accents,

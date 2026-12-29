@@ -20,13 +20,15 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R2.1, R2.4_
   - Notes (2026-12-29): `pages/buylist/` at /buylist: search + Enter adds (same card merges), per-line condition/finish/language/qty/offer with "sugerida" reset, market column, flags, $0 exclusions, totals cash vs credit, seller name/notes, pay dialog (cash/transfer, editable total, flag check), printable seller receipt with signature line, history. Draft survives a reload. No exclusions UI yet (API only). Seller is a name field until E2 customers.
 
-- [ ] 5. CSV import
+- [x] 5. CSV import
   - Format detection (ManaBox, TCGplayer, Moxfield, Delver Lens, store template), normalization, matching, preview batch, resolve, confirm, skipped-rows CSV; sealed by barcode. Sample files of each format as fixtures.
   - _R3_
+  - Notes (2026-12-29): `app/imports/csv_inventory.py` (header detection, condition/finish/language normalization; match by TCGplayer id, then set code/name + number (also `001/298` style), then name in set, then name; ambiguous rows carry candidates). `import_batch` (migration e5a2c3d4f800). API `/imports` upload → preview → PATCH row (pick card, skip, qty) → confirm in one transaction (reason `import`, weighted cost) → `skipped.csv`; templates for cards and for sealed by barcode. USD purchase prices from apps are ignored; only the store template's MXN price/cost is used; new SKUs get the suggested price. Fixtures for all six formats. Page /inventory/import.
 
-- [ ] 6. Stock count
+- [x] 6. Stock count
   - Count model, scopes, scan/enter counts, differences net of sales, close with adjustments, continue across reloads and staff.
   - _R4_
+  - Notes (2026-12-29): `stock_count`/`stock_count_line`; scope by category, game, card set (E5 locations later). Expected qty captured when a line is counted, so sales during the count aren't false losses; a typed count re-captures it, scans add 1. Close adjusts with `adjust_count` ("Conteo #id"), optional zero for uncounted; count survives reloads and other staff. Page /inventory/counts.
 
 - [x] 7. Nightly backup and restore
   - `nightly_backup` job (database with integrity check and retention, images and archives append-only, optional rclone), `LAST_BACKUP.json`, alerts, same-device warning; `scripts/restore_db.py`; CI restore test; README restore steps.

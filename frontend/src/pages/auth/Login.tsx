@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { api } from '../../services/api'
 import { homeFor, useSession, type Account } from '../../app/session'
+import { Mascot } from '../../components/Mascot'
 
 const field = 'w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2.5 text-sm text-white placeholder:text-gray-500'
 const primary = 'w-full s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold py-3 disabled:opacity-50'
@@ -24,7 +25,7 @@ function Frame({ kicker, title, children, aside }: { kicker: string; title: stri
         <h1 className="text-3xl font-bold text-white mb-6">{title}</h1>
         {children}
       </section>
-      {aside ?? <img src="/brand/mascot-card.webp" alt="" className="hidden md:block w-full max-w-xs justify-self-center s7-float" />}
+      {aside ?? <Mascot pose="welcome" className="hidden md:block w-full max-w-xs justify-self-center" />}
     </div>
   )
 }
@@ -167,7 +168,7 @@ function Welcome({ account }: { account: Account }) {
             <Link to="/shop/orders" className="s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink font-semibold px-6 py-3">Mis pedidos</Link>
           </div>
         </div>
-        <img src="/brand/mascot-pack.webp" alt="" className="w-40 sm:w-52 justify-self-center s7-float" />
+        <Mascot pose="welcome" className="w-40 sm:w-52 justify-self-center" />
       </section>
       <div className="grid sm:grid-cols-3 gap-3 mt-6">
         {next.map(n => (

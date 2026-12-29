@@ -8,6 +8,7 @@ import { AddCardModal } from '../components/AddCardModal'
 import { useConfirm } from '../components/ConfirmDialog'
 import { useToast } from '../components/Toast'
 import { errorText } from './pos/util'
+import { MascotEmpty } from '../components/Mascot'
 
 interface Single {
   id: number; code: string; name: string; card_id: string; game_id: string | null; condition: string; language: string
@@ -154,7 +155,7 @@ export default function Inventory() {
                 </tr>
               )
             })}
-            {rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-gray-500">Sin cartas. Agrega una o usa el escáner.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8}><MascotEmpty pose="wink" title="Sin cartas aquí" hint="Agrega una, usa el escáner o importa un CSV." /></td></tr>}
           </tbody>
         </table>
       </div>

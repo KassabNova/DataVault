@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { money, useShopData } from '../../components/shop/data'
 import { useSession } from '../../app/session'
+import { Mascot } from '../../components/Mascot'
 
 interface OrderLine { sku_id: number; item_name: string; quantity: number; unit_price: number }
 interface Order {
@@ -53,7 +54,7 @@ export function OrderDetail() {
           <p className="mt-4 text-white">Recoges el <span className="font-semibold">{pickupLabel(order)}</span></p>
           {store.address && <p className="text-sm text-gray-400">{store.address}</p>}
         </div>
-        <img src="/brand/mascot-throw.webp" alt="" className="w-36 sm:w-44 justify-self-center s7-float" />
+        <Mascot pose={order.status === 'cancelled' ? 'tableflip' : 'thumbsup'} className="w-36 sm:w-44 justify-self-center" />
       </section>
 
       {order.status !== 'cancelled' && (

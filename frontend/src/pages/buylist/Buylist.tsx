@@ -9,7 +9,9 @@ import { useToast } from '../../components/Toast'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { Modal, type ShiftReport } from '../pos/ShiftBar'
 import { errorText, methodLabel, printReceipt, utc, type PaperSize } from '../pos/util'
+import ExclusionsPanel from '../../components/ExclusionsPanel'
 import { TradeReceipt, type Trade, type TradeReceiptData } from './TradeReceipt'
+import { Mascot, MascotEmpty } from '../../components/Mascot'
 
 interface Hit { id: string; name: string; game_id: string; set_id: string; collector_number: string; rarity: string | null; image_url: string | null
   prices: { finish: string; mxn_cents: number }[] }
@@ -37,6 +39,7 @@ export default function Buylist() {
   const [paying, setPaying] = useState(false)
   const [receipt, setReceipt] = useState<TradeReceiptData | null>(null)
   const [history, setHistory] = useState(false)
+  const [notBuying, setNotBuying] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const saving = useRef(Promise.resolve())
   const tradeId = useRef<number | null>(null)  // the chained saves need the id the previous save created
@@ -100,6 +103,7 @@ export default function Buylist() {
     <div className="p-4 lg:p-6">
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <h1 className="text-2xl font-bold mr-auto">Compras{trade && <span className="text-gray-500 font-normal text-lg"> · #{trade.id}</span>}</h1>
+        <button onClick={() => setNotBuying(true)} className="text-sm text-indigo-400 hover:underline">No compramos</button>
         <button onClick={() => setHistory(true)} className="text-sm text-indigo-400 hover:underline">Compras anteriores</button>
         {trade && <button onClick={discard} className="text-sm text-red-400 hover:underline">Cancelar compra</button>}
       </div>
@@ -159,7 +163,7 @@ export default function Buylist() {
                     <td className="p-2"><button onClick={() => setLines(lines.filter((_, j) => j !== i))} className="text-gray-400 hover:text-red-400" aria-label="Quitar">✕</button></td>
                   </tr>
                 ))}
-                {!trade?.lines.length && <tr><td colSpan={9} className="p-6 text-center text-gray-500">Busca y agrega las cartas que trae el cliente.</td></tr>}
+                {!trade?.lines.length && <tr><td colSpan={9}><MascotEmpty pose="wink" title="¿Qué cartas traen hoy?" hint="Busca cada carta y presiona Enter. La compra se guarda sola mientras trabajas." /></td></tr>}
               </tbody>
             </table>
           </div>
@@ -181,6 +185,7 @@ export default function Buylist() {
       {paying && trade && <PayDialog trade={trade} shiftOpen={Boolean(shift)} onClose={() => setPaying(false)}
         onDone={async t => { reset(); api.get('/shifts/current').then(r => setShift(r.data.shift)).catch(() => {}); await openReceipt(t.id) }} />}
       {receipt && <ReceiptDialog data={receipt} onClose={() => setReceipt(null)} />}
+      {notBuying && <Modal title="No compramos" onClose={() => { setNotBuying(false); if (trade) save({ lines })}} wide><ExclusionsPanel /></Modal>}
       {history && <HistoryDialog onClose={() => setHistory(false)} onOpen={id => { setHistory(false); openReceipt(id) }} />}
     </div>
   )
@@ -259,6 +264,10 @@ function ReceiptDialog({ data, onClose }: { data: TradeReceiptData; onClose: () 
   const [paper, setPaper] = useState<PaperSize>(() => (localStorage.getItem(PAPER_KEY) as PaperSize) || '80mm')
   return (
     <Modal title={`Compra #${data.trade.id}`} onClose={onClose}>
+      <div className="flex items-center gap-3 mb-3">
+        <Mascot pose="thumbsup" className="w-20" />
+        <p className="text-sm">Listo: {data.trade.units} cartas al inventario y {formatMXN(data.trade.total_payout_cents)} pagados. Imprime el comprobante para que lo firme el vendedor.</p>
+      </div>
       <div className="border rounded max-h-80 overflow-y-auto bg-white"><TradeReceipt data={data} paper={paper} /></div>
       <div className="flex items-center gap-2 mt-4">
         <select value={paper} onChange={e => { setPaper(e.target.value as PaperSize); localStorage.setItem(PAPER_KEY, e.target.value) }} className={field}>

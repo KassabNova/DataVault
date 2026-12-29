@@ -4,6 +4,7 @@ import { useToast } from '../components/Toast'
 import JobsPanel from '../components/JobsPanel'
 import GamesPanel from '../components/GamesPanel'
 import TaxPanel from '../components/TaxPanel'
+import ExclusionsPanel from '../components/ExclusionsPanel'
 
 interface SettingRow {
   key: string; kind: string; group: string; label: string; description: string
@@ -90,6 +91,7 @@ export default function Settings() {
           <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">{GROUP_TITLES[g] ?? g}</h2>
           <div className="space-y-2">
             {rows.filter(r => r.group === g).map(s => <SettingEditor key={s.key} s={s} onSaved={replace} />)}
+            {g === 'buylist' && <ExclusionsPanel />}
           </div>
         </section>
       ))}

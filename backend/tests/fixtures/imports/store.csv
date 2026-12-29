@@ -1,0 +1,5 @@
+game,set,number,name,condition,language,finish,quantity,price,cost
+mtg,tst,1,,NM,en,normal,2,25,10
+mtg,,,Shock,NM,en,normal,1,,
+mtg,tst,,Counterspell,HP,en,normal,1,,
+mtg,tst,3,,XX,en,normal,1,,

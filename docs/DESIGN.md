@@ -84,6 +84,12 @@ filter chips. Riftbound is the house game and is always first.
 | `mascot-throw.webp` | Panda throwing cards — Riftbound tile, tournaments, order confirmed |
 | `mascot-pack.webp` | Panda tearing open a booster — new arrivals, sealed, pack-opening events |
 | `mascot-tableflip.webp` | Panda flipping the table — errors, 404, "no encontramos nada", cancelled |
+| `mascot-welcome.webp` | Waving hello — login, welcome after sign-up |
+| `mascot-thumbsup.webp` | Thumbs up — something finished: order placed, purchase paid, count closed, import done, "todo entregado" |
+| `mascot-tablet.webp` | Checking a tablet — working through lists: counts, imports, empty staff tables |
+| `mascot-wink.webp` | Winking with a card — buylist, singles, "¿qué cartas traen hoy?" |
+
+Use `components/Mascot.tsx` (`<Mascot pose="thumbsup" />`, `<MascotEmpty … />`) instead of a bare `<img>`: each pose has its motion (wave, bounce, peek, pop, then a gentle float), and all motion stops under `prefers-reduced-motion`.
 | `s77-lime-*.png`, `wordmark-lime-*.png` | Lime variant (`#ceff05`) — promotions, "nuevo", event highlights only |
 
 The originals (4500 px PNGs) are the owner's files; these are cropped and

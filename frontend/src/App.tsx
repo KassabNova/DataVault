@@ -12,6 +12,8 @@ import Inventory from './pages/Inventory'
 import Pos from './pages/pos/Pos'
 import Products from './pages/products/Products'
 import Orders from './pages/orders/Orders'
+import StockCounts from './pages/inventory/StockCounts'
+import ImportCsv from './pages/inventory/ImportCsv'
 import Buylist from './pages/buylist/Buylist'
 import Reports from './pages/reports/Reports'
 import SalesHistory from './pages/sales/SalesHistory'
@@ -46,6 +48,8 @@ function Sidebar() {
     { items: [
       { to: '/inventory', label: '🗂️ Cartas sueltas' },
       { to: '/products', label: '🎁 Productos' },
+      { to: '/inventory/counts', label: '🔢 Conteos' },
+      { to: '/inventory/import', label: '📥 Importar' },
       { to: '/catalog', label: `🃏 ${t('nav.catalog')}` },
     ]},
     { items: [
@@ -122,6 +126,8 @@ function StaffLayout() {
           <Route path="/tienda" element={<Dashboard />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/inventory/counts" element={<StockCounts />} />
+          <Route path="/inventory/import" element={<ImportCsv />} />
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/sales" element={<Pos />} />
           <Route path="/orders" element={<Orders />} />

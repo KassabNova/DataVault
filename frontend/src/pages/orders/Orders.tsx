@@ -11,6 +11,7 @@ import type { ReceiptData } from '../pos/Receipt'
 import { ReceiptModal } from '../pos/ReceiptModal'
 import { Modal, type ShiftReport } from '../pos/ShiftBar'
 import { errorText, utc } from '../pos/util'
+import { MascotEmpty } from '../../components/Mascot'
 
 interface Customer { id: number; name: string; email: string; phone: string | null }
 interface Item { sku_id: number; code: string | null; item_name: string; quantity: number; unit_price_cents: number; picked: boolean }
@@ -91,7 +92,7 @@ export default function Orders() {
                 <td className="p-3"><StatusChip status={o.status} /></td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">{tab === 'open' ? 'No hay pedidos por entregar.' : 'Sin pedidos.'}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6}>{tab === 'open' ? <MascotEmpty pose="thumbsup" title="Todo entregado" hint="No hay pedidos en línea pendientes." /> : <MascotEmpty title="Sin pedidos" />}</td></tr>}
           </tbody>
         </table>
       </div>
