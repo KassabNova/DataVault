@@ -16,8 +16,38 @@ class Settings(BaseSettings):
     # Contact address sent in the User-Agent of TCGCSV and image downloads.
     contact_email: str = "ckassabandre@gmail.com"
 
+    # Environment: development | test | production. Production refuses to
+    # start without a real TCG_SECRET_KEY.
+    env: str = "development"
+    secret_key: str = ""
+    # Base URL for links in emails (set-password, order status).
+    public_base_url: str = "http://localhost"
+    # Email: "file" writes .eml files to data/outbox; "smtp" sends (Brevo in production).
+    email_backend: str = "file"
+    email_from: str = "Sector Seven <hola@sectorseven.mx>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    # Addresses allowed to set CF-Connecting-IP (the cloudflared container / localhost).
+    trusted_proxies: str = "127.0.0.1,::1"
+
     class Config:
         env_prefix = "TCG_"
 
 
 settings = Settings()
+
+OLD_DEFAULT_SECRET = "tcg-store-secret-change-in-production"
+_DEV_SECRET = "dev-only-secret-not-for-production-use-0123456789"
+
+
+def secret_key() -> str:
+    """The token signing key. Outside development and test it must be set and
+    must not be the old hardcoded default (E0 R3.2)."""
+    key = settings.secret_key
+    if key and key != OLD_DEFAULT_SECRET:
+        return key
+    if settings.env in ("development", "test"):
+        return _DEV_SECRET
+    raise RuntimeError("TCG_SECRET_KEY must be set (and not the old default) when TCG_ENV=" + settings.env)

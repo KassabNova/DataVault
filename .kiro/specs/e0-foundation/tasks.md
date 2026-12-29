@@ -35,12 +35,12 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Notes (2026-12-29): revision `a1c4e7f2b388` converts `tournament.entry_fee` → `entry_fee_cents` and `pricing_rule.sell_multiplier`/`buy_multiplier` → `*_bp` (half-up). Uses plain `ALTER TABLE ADD/DROP COLUMN`: the real DB's hand-made tournament table has `DEFAULT "registration"`, which a batch rebuild rejects ("default value is not constant"). Real DB: rule 1 went 1.15/0.55 → 11500/5500; 0 tournaments. APIs and the Tournaments page now use `entry_fee_cents` and `*_multiplier_bp`. A test fails if any money-named REAL column remains outside `price_record` (dropped by E4 task 11). Other items in this task were covered by E0 task 3 (`app/money.py`) and the E1 switch-over (SKU, sale, order, trade-in tables in cents).
   - _R5_
 
-- [ ] 5. Email sending
+- [x] 5. Email sending
   - `app/email/` with `FileSender`, `SmtpSender`, locale templates (ES/EN) for `set_password` and `reset_password`; `email_outbox` table.
   - Tests: file backend writes the message; failure recorded in the outbox.
   - _R8_
 
-- [ ] 6. Accounts, login methods and set-password links
+- [x] 6. Accounts, login methods and set-password links
   - Migration: `staff_user`, `login_method`, `password_token`; customer columns (`locale`, `marketing_opt_in`, `token_version`, `email_verified_at`); move each existing `customer.hashed_password` into a `login_method` row, then drop the column.
   - `app/security/` modules: passwords, tokens (`typ`, `role`, `ver`), set-password tokens, deps.
   - `TCG_SECRET_KEY` required outside development.
@@ -50,9 +50,14 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Tests: every R1–R3 criterion, including migrated customer password still works, token rejected after deactivation, expired/used/superseded links rejected, reset response identical for unknown email.
   - _R1, R2, R3, R8.2_
 
-- [ ] 6b. Owner two-step login
-  - TOTP setup (QR, recovery codes), login step, password re-check for sensitive owner actions, audit log with IP.
-  - _R3.5, R3.6, R4.7_
+- [x] 6b. Login page and staff users page
+  - Unified `POST /auth/login` (staff first, then customer) returning the role; `/entrar` and set-password pages; session token attached by the API client; owner "Usuarios" page (create, deactivate, resend link); audit log with staff user and IP.
+  - _R1, R3.6, R4.7_
+  - Notes (2026-12-29, tasks 5–6b): `app/email` (FileSender to `data/outbox`, SmtpSender, es/en templates, `email_outbox`); revision `b2d5f8a1c499` (`staff_user`, `login_method`, `password_token`, `email_outbox`, customer columns, password moved to `login_method`, `audit_log.staff_user_id`/`ip`); `app/security` (bcrypt, JWT with typ/role/ver, links stored as SHA-256, deps, CF-Connecting-IP only from trusted proxies); `app/services/accounts.py`; one `POST /auth/login` (staff first, staff 12 h or 7 days with "mantener", customers 30 days), register, request-reset (same response), set-password (ends other sessions), `/me`; owner `/api/v1/admin/staff-users` (create, role, deactivate revokes tokens, last owner protected, resend link); staff `POST /api/v1/customers`; `python -m app.cli create-owner|reset-staff-password`; settings record their author. Frontend: session (`s7_token`, migrates `customer_token`), `/entrar`, `/contrasena/:token`, owner Usuarios page, role-aware shop header (Caja, Tienda, Salir) and sidebar. Staff routes are still open until task 7. 16 new tests (219 total). Real DB and Docker migrated.
+
+- [ ] 6c. Google sign-in (later)
+  - `google` login method via Google Identity Services (ID token verified server-side against Google's keys and the client id), link to an existing account by verified email, "Entrar con Google" button on `/entrar`; owner setting to allow Google for staff.
+  - _R2.7, R3.7_
 
 - [ ] 7. Route split and protection
   - Owner routes under `/api/v1/admin/`; staff token in an HttpOnly SameSite=Strict cookie.

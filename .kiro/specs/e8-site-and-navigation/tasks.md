@@ -26,7 +26,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - _R3_
 
 - [ ] 6. Enforcement (needs E0 tasks 6b and 7)
-  - Guards backed by the API's 401/403; two-step login step on `/entrar` for owner accounts; password re-check dialog for sensitive owner actions; screenshots of the header for each role.
+  - Guards backed by the API's 401/403; screenshots of the header for each role.
   - _R2.4, R2.5_
 
 ## Order

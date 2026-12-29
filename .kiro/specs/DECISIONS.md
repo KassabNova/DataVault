@@ -76,7 +76,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 
 ## D7. Accounts and deployment
 
-- Every account has a password. Customers register themselves, or staff create the account and the customer receives a one-time set-password link by email. Google sign-in is added later through a separate login-method table.
+- Every account has a password. Customers register themselves, or staff create the account and the customer receives a one-time set-password link by email. Google sign-in is added later through a separate login-method table (E0 task 6c). Two-step login is not used for now (owner decision 2026-12-29).
 - Staff accounts have roles: owner, employee.
 - (E6) Trade-in credit bonus defaults to 130 % of the cash offer (setting). Backups go to a dedicated SATA HDD in the store server; local only, no off-site copy.
 - (E3) Tournaments use MTR tiebreakers for every game; guest players allowed (no points or credit); placings paid in store credit by default.
@@ -90,7 +90,7 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - The header shows only what the visitor may use (guest, customer, employee, owner); the API enforces it. One login page (`/entrar`) for staff and customers.
 - Staff pages use the same shell and theme as the public site (the sidebar goes away).
 - Brand: purple (`#5d00ff`) is the action colour; the lime logo variant (`#ceff05`) is a secondary accent for promotions, "nuevo" and event highlights. Mascot poses by mood (welcome, success, pack opening, table flip for errors).
-- **Access is gated by user, not by network (2026-12-29).** Staff and owner pages work from anywhere with a staff login; every route has a role and the API enforces it. To make up for the exposure: owner accounts use two-step login (TOTP authenticator code), sensitive owner actions ask for the password again, staff sessions last 12 hours, login is rate-limited, and the audit log records the staff user and IP. Owner-only API routes live under `/api/v1/admin/` so an extra edge lock (e.g. Cloudflare Access) can be added later without code changes; not used for now.
+- **Access is gated by user, not by network (2026-12-29).** Staff and owner pages work from anywhere with a staff login; every route has a role and the API enforces it. To make up for the exposure: staff sessions last 12 hours, login is rate-limited, and the audit log records the staff user and IP. Owner-only API routes live under `/api/v1/admin/` so an extra edge lock (e.g. Cloudflare Access) can be added later without code changes; not used for now.
 - A per-action "in-store only" flag stays possible for specific actions (e.g. cash drawer), off by default.
 
 ## D9. Events calendar

@@ -73,3 +73,41 @@ async def client():
     """HTTP client against the app. Lifespan (background workers) does not run."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def outbox(tmp_path):
+    """Every test sends email to a temp folder; returns a helper to read them."""
+    from email import message_from_bytes, policy
+
+    from app import email as mail
+
+    folder = tmp_path / "outbox"
+    mail.use_sender(mail.FileSender(folder))
+
+    class Outbox:
+        def messages(self):
+            return [message_from_bytes(p.read_bytes(), policy=policy.default) for p in sorted(folder.glob("*.eml"))] if folder.exists() else []
+
+        def last_link(self, to: str | None = None) -> str:
+            import re
+            for msg in reversed(self.messages()):
+                if to and msg["To"] != to:
+                    continue
+                body = msg.get_body(("plain",)).get_content()
+                return re.search(r"/contrasena/([A-Za-z0-9_\-]+)", body).group(1)
+            raise AssertionError("no email with a link")
+
+    yield Outbox()
+    mail.use_sender(None)
+
+
+@pytest.fixture
+async def owner_token(db):
+    """An owner account with a password, logged in."""
+    from app.services import accounts
+    await accounts.create_staff(db, "Dueña", "owner@s7.mx", "owner", password="contraseña-larga")
+    await db.commit()
+    s = await accounts.login(db, "owner@s7.mx", "contraseña-larga")
+    await db.commit()
+    return s.token

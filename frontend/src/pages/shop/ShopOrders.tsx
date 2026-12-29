@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { money, useShopData } from '../../components/shop/data'
+import { useSession } from '../../app/session'
 
 interface OrderLine { sku_id: number; item_name: string; quantity: number; unit_price: number }
 interface Order {
@@ -22,7 +23,6 @@ const pickupLabel = (o: Order) => {
   const day = DATE.format(new Date(`${o.pickup_date}T12:00:00`))
   return `${day[0].toUpperCase()}${day.slice(1)}${o.pickup_time ? ` · ${o.pickup_time}` : ''}`
 }
-const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('customer_token')}` } })
 
 function Badge({ status }: { status: string }) {
   const s = STATUS[status] ?? { label: status, tone: 'bg-s7-line text-gray-300' }
@@ -36,7 +36,7 @@ export function OrderDetail() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    api.get<Order>(`/orders/${id}`, auth()).then(r => setOrder(r.data)).catch(() => setError(true))
+    api.get<Order>(`/orders/${id}`).then(r => setOrder(r.data)).catch(() => setError(true))
   }, [id])
 
   if (error) return <p className="text-center text-gray-400 py-16">No encontramos ese pedido. <Link to="/shop/orders" className="text-s7-neon">Ver mis pedidos</Link></p>
@@ -96,18 +96,20 @@ export function OrderDetail() {
 
 export function MyOrders() {
   const [orders, setOrders] = useState<Order[] | null>(null)
-  const loggedIn = Boolean(localStorage.getItem('customer_token'))
+  const { account, ready } = useSession()
+  const loggedIn = Boolean(account)
 
   useEffect(() => {
-    if (loggedIn) api.get<Order[]>('/orders/my', auth()).then(r => setOrders(r.data)).catch(() => setOrders([]))
-  }, [loggedIn])
+    if (!ready) return
+    if (loggedIn) api.get<Order[]>('/orders/my').then(r => setOrders(r.data)).catch(() => setOrders([]))
+  }, [loggedIn, ready])
 
   return (
     <div className="max-w-3xl mx-auto">
       <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// tu cuenta</p>
       <h1 className="text-3xl font-bold text-white mb-6">Mis pedidos</h1>
       {!loggedIn ? (
-        <p className="text-gray-400">Entra desde el <Link to="/shop/cart" className="text-s7-neon">carrito</Link> para ver tus pedidos.</p>
+        <p className="text-gray-400"><Link to="/entrar?from=/shop/orders" className="text-s7-neon">Entra</Link> para ver tus pedidos.</p>
       ) : orders === null ? (
         <p className="text-gray-400">Cargando…</p>
       ) : orders.length === 0 ? (

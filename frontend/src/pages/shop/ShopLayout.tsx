@@ -4,6 +4,7 @@ import { useCart } from './ShopCart'
 import { ShopDataProvider } from '../../components/shop/ShopDataProvider'
 import { CATEGORY_LABEL, gameStyle, useShopData } from '../../components/shop/data'
 import { CartIcon } from '../../components/shop/icons'
+import { useSession } from '../../app/session'
 
 export default function ShopLayout() {
   return (
@@ -26,7 +27,7 @@ function ShopHeader() {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [menu, setMenu] = useState(false)
-  const token = localStorage.getItem('customer_token')
+  const { account, isStaff, signOut } = useSession()
   const count = items.reduce((n, i) => n + i.quantity, 0)
 
   const search = (e: React.FormEvent) => {
@@ -51,9 +52,12 @@ function ShopHeader() {
           <button className="-ml-px px-4 bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-sm font-semibold s7-cut-sm">Buscar</button>
         </form>
         <nav className="ml-auto flex items-center gap-4 text-sm">
-          <Link to={token ? '/shop/orders' : '/shop/login'} className="hover:text-white hidden sm:block">
-            {token ? 'Mis pedidos' : 'Entrar'}
-          </Link>
+          {isStaff && <Link to="/sales" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
+          {isStaff && <Link to="/" className="hover:text-white hidden sm:block">Tienda</Link>}
+          {account?.type === 'customer' && <Link to="/shop/orders" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
+          {account
+            ? <button onClick={signOut} className="hover:text-white hidden sm:block" title={account.email}>Salir</button>
+            : <Link to="/entrar" className="hover:text-white">Entrar</Link>}
           <Link to="/shop/cart" className="relative flex items-center gap-1 hover:text-white" aria-label={`Carrito, ${count} artículos`}>
             <CartIcon />
             {count > 0 && <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 bg-s7-pink text-s7-ink text-[11px] font-bold rounded-full flex items-center justify-center">{count}</span>}

@@ -1,0 +1,81 @@
+"""Server-side account commands (work without the API):
+
+    python -m app.cli create-owner --name "Andre" --email you@example.com
+    python -m app.cli reset-staff-password --email you@example.com
+
+Both print a one-time set-password link (valid 48 h) and also email it when
+email is configured. `--password` sets it directly instead (asked twice when
+the flag is given without a value).
+"""
+import argparse
+import asyncio
+import getpass
+import sys
+
+from sqlalchemy import select
+
+from app.database import async_session
+from app.models.account import StaffUser
+from app.security.passwords import WeakPassword
+from app.services import accounts
+
+
+def _ask_password() -> str:
+    first = getpass.getpass("Contraseña (mín. 10): ")
+    if first != getpass.getpass("Repite la contraseña: "):
+        sys.exit("las contraseñas no coinciden")
+    return first
+
+
+async def create_owner(name: str, email: str, password: str | None) -> None:
+    async with async_session() as db:
+        try:
+            staff, token = await accounts.create_staff(db, name, email, "owner", password=password)
+        except (accounts.AccountError, WeakPassword) as exc:
+            sys.exit(f"error: {exc}")
+        await db.commit()
+        print(f"Dueño creado: {staff.name} <{staff.email}> (id {staff.id})")
+        if token:
+            print(f"Enlace para crear la contraseña (48 h): {accounts.link_url(token)}")
+
+
+async def reset_staff_password(email: str, password: str | None) -> None:
+    async with async_session() as db:
+        staff = (await db.execute(select(StaffUser).where(StaffUser.email == email.strip().lower()))).scalar_one_or_none()
+        if staff is None:
+            sys.exit("no hay staff con ese correo")
+        staff.is_active = True
+        if password:
+            try:
+                await accounts._set_password(db, password, staff_id=staff.id)
+            except WeakPassword as exc:
+                sys.exit(f"error: {exc}")
+            staff.token_version += 1
+            await db.commit()
+            print(f"Contraseña cambiada para {staff.email}")
+        else:
+            token = await accounts.resend_staff_link(db, staff, None)
+            await db.commit()
+            print(f"Enlace para crear la contraseña (48 h): {accounts.link_url(token)}")
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m app.cli")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("create-owner")
+    c.add_argument("--name", required=True)
+    c.add_argument("--email", required=True)
+    c.add_argument("--password", nargs="?", const="__ask__")
+    r = sub.add_parser("reset-staff-password")
+    r.add_argument("--email", required=True)
+    r.add_argument("--password", nargs="?", const="__ask__")
+    args = ap.parse_args(argv)
+    password = _ask_password() if args.password == "__ask__" else args.password
+    if args.cmd == "create-owner":
+        asyncio.run(create_owner(args.name, args.email, password))
+    else:
+        asyncio.run(reset_staff_password(args.email, password))
+
+
+if __name__ == "__main__":
+    main()

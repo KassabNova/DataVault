@@ -87,11 +87,11 @@ One endpoint for both kinds of account, so the page doesn't ask "who are you?":
 2. Otherwise look up `customer`; issue a customer token.
 3. Same response time and message for every failure (E0 R3).
 
-`remember` sets a 30-day token instead of 12 hours. Rate limiting and password rules are E0's. When E0 task 6 lands, this replaces the separate customer and staff login endpoints planned there (the E0 design is updated in the same commit as this spec).
+`remember` gives staff a 7-day token instead of 12 hours (customers always get 30 days). Rate limiting and password rules are E0's. When E0 task 6 lands, this replaces the separate customer and staff login endpoints planned there (the E0 design is updated in the same commit as this spec).
 
 ## Access from outside the store (resolved, D8)
 
-Gated by user, not by network: the same pages and the same login work in the store and from home. The route table assigns each page a role and the API enforces the same role per endpoint. Owner pages (`/tienda/admin/*`) and owner endpoints (`/api/v1/admin/*`) share a prefix so an edge lock can be added later; none for now. Two-step login and re-checks are E0 (R3.5, R3.6).
+Gated by user, not by network: the same pages and the same login work in the store and from home. The route table assigns each page a role and the API enforces the same role per endpoint. Owner pages (`/tienda/admin/*`) and owner endpoints (`/api/v1/admin/*`) share a prefix so an edge lock can be added later; none for now. Two-step login is deferred; Google sign-in is E0 task 6c.
 
 ## Brand variants
 

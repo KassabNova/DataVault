@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, buylist, cards, catalog, games, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, skus, system, tournaments
+from app.routers import auth, buylist, cards, catalog, games, jobs, dashboard, inventory, orders, prices, products, sales, scan, scan_intake, settings as settings_router, shop, skus, staff_users, system, tournaments
+from app.config import secret_key
 from app.database import async_session
 from app.jobs.scheduler import scheduler_loop
 
@@ -17,6 +18,7 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     # One process only (E0 design): the scheduler, rate limits and scan intake
     # state assume a single uvicorn worker.
+    secret_key()  # refuse to start in production without TCG_SECRET_KEY (E0 R3.2)
     task = asyncio.create_task(scheduler_loop(async_session))
     yield
     task.cancel()
@@ -35,6 +37,7 @@ app.include_router(games.router)
 app.include_router(system.router)
 app.include_router(dashboard.router)
 app.include_router(auth.router)
+app.include_router(staff_users.router)
 app.include_router(inventory.router)
 app.include_router(cards.router)
 app.include_router(catalog.router)

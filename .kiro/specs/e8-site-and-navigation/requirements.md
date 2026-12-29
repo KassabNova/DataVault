@@ -89,7 +89,7 @@ Decisions referenced: D7 (accounts and deployment), D8 (one site, role-aware nav
 
 ## Open questions
 
-1. ~~Remote staff access~~ **Resolved 2026-12-29 (D8):** staff and owner pages are reachable from anywhere with a login; access is gated by role, not network. Owner uses two-step login (E0 R3.5). No Cloudflare Access for now.
+1. ~~Remote staff access~~ **Resolved 2026-12-29 (D8):** staff and owner pages are reachable from anywhere with a login; access is gated by role, not network. No two-step login and no Cloudflare Access for now; Google sign-in later (E0 task 6c).
 2. **Same email for staff and customer:** if an employee is also a customer with the same email, the login page logs into the staff account and shows a switch to "ver como cliente". OK?
 3. **Taller:** does Sector Seven offer stickers, 3D prints or custom inserts? If not, we drop the page.
 4. **Domain:** is the public site `sectorseven.mx` with the staff area on the same domain, or a separate subdomain like `caja.sectorseven.mx` for the in-store devices?

@@ -6,6 +6,7 @@ import { money } from '../../components/shop/data'
 import { CartIcon } from '../../components/shop/icons'
 import { useToast } from '../../components/Toast'
 import { useCart, type CartItem } from './ShopCart'
+import { useSession, type Account } from '../../app/session'
 
 const HOURS = ['12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00']
 const DAY = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -39,7 +40,8 @@ export default function ShopCheckout() {
   const [pickupTime, setPickupTime] = useState('')
   const [notes, setNotes] = useState('')
   const [loading, setLoading] = useState(false)
-  const [token, setToken] = useState(() => localStorage.getItem('customer_token'))
+  const { account, signIn } = useSession()
+  const token = account ? 'session' : null
   const count = items.reduce((n, i) => n + i.quantity, 0)
 
   const placeOrder = async () => {
@@ -49,7 +51,7 @@ export default function ShopCheckout() {
       const { data } = await api.post('/orders', {
         items: items.map(i => ({ sku_id: i.id, quantity: i.quantity })),
         pickup_date: pickupDate, pickup_time: pickupTime || null, notes: notes || null,
-      }, { headers: { Authorization: `Bearer ${token}` } })
+      })
       clear()
       navigate(`/shop/orders/${data.id}`)
     } catch (e) {
@@ -133,7 +135,7 @@ export default function ShopCheckout() {
               <p className="text-[11px] text-gray-500 text-center">Guardamos tus artículos hasta el día de recogida.</p>
             </>
           ) : (
-            <AuthForm onDone={t => { setToken(t); toast('¡Listo! Ya puedes apartar tu pedido') }} />
+            <AuthForm onDone={(t, acc) => { signIn(t, acc); toast('¡Listo! Ya puedes apartar tu pedido') }} />
           )}
         </aside>
       </div>
@@ -180,7 +182,7 @@ function CartLine({ item, onQty, onRemove }: { item: CartItem; onQty: (q: number
   )
 }
 
-function AuthForm({ onDone }: { onDone: (token: string) => void }) {
+function AuthForm({ onDone }: { onDone: (token: string, account: Account) => void }) {
   const toast = useToast()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [form, setForm] = useState({ email: '', password: '', name: '' })
@@ -193,9 +195,7 @@ function AuthForm({ onDone }: { onDone: (token: string) => void }) {
     try {
       const body = mode === 'login' ? { email: form.email, password: form.password } : form
       const { data } = await api.post(mode === 'login' ? '/auth/login' : '/auth/register', body)
-      localStorage.setItem('customer_token', data.token)
-      localStorage.setItem('customer_name', data.customer.name)
-      onDone(data.token)
+      onDone(data.token, data.account)
     } catch (err) {
       toast(errorText(err), 'error')
     } finally {

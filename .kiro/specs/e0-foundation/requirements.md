@@ -49,8 +49,9 @@ Decisions referenced: D2, D5, D7 in `../DECISIONS.md`.
 2. THE token signing secret SHALL come from configuration (`TCG_SECRET_KEY`); IF it is unset or equals the old hardcoded default, THEN the app SHALL refuse to start outside development mode.
 3. Staff and customer tokens SHALL be distinguishable, and a customer token SHALL NOT authorize any staff route.
 4. Staff tokens SHALL expire after 12 hours; customer tokens after 30 days.
-5. Owner accounts SHALL use two-step login: after the password, a 6-digit TOTP code from an authenticator app; setup shows a QR code and 10 one-time recovery codes. Employees MAY turn it on for themselves.
-6. Sensitive owner actions (staff accounts, settings, refunds and voids above a setting, exchange rate) SHALL require the password again if the last check was more than 15 minutes ago.
+5. (Deferred 2026-12-29, owner decision: no two-step login for now.) THE account model SHALL leave room for a TOTP login method later.
+6. ONE login endpoint SHALL serve staff and customers: it checks staff accounts first, then customers, and returns the role with the token (E8 R3).
+7. WHEN Google sign-in is added later, an account SHALL be able to have both a `password` and a `google` login method; a Google login SHALL match an existing account only by a verified Google email, and staff accounts SHALL only be matched when the owner has allowed Google for staff.
 
 ### R4. Route protection for public exposure
 

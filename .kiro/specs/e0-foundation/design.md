@@ -42,7 +42,7 @@ flowchart LR
 
 Access is gated by user, not by network (D8):
 1. **Every route has a role.** Public routers are under `/api/v1/public/`, staff routers are mounted with `require_staff`, owner routers live under `/api/v1/admin/` with `require_owner`. A test fails if a route isn't classified.
-2. **Stronger login for the owner:** TOTP two-step login, password re-check for sensitive actions, rate limiting, audit log with IP.
+2. **Login safeguards:** 12-hour staff sessions, rate limiting, audit log with staff user and IP (two-step login deferred; Google sign-in later, task 6c).
 3. **Room for an edge lock later:** because owner routes share the `/api/v1/admin/` prefix (and the pages `/tienda/admin/`), an edge login such as Cloudflare Access can be put in front of them with no code change. Not used for now.
 
 The app runs as **one uvicorn worker**. The scheduler, the login rate limiter and the WebSocket intake session state rely on a single process. This is documented in the README and enforced in `docker-compose.yml`.

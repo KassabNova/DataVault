@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, NavLink, Link } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import StoreLogo from './components/StoreLogo'
@@ -23,6 +23,10 @@ import ShopHome from './pages/shop/ShopHome'
 import ShopCard from './pages/shop/ShopCard'
 import ShopCheckout from './pages/shop/ShopCheckout'
 import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
+import Login, { SetPassword } from './pages/auth/Login'
+import StaffUsers from './pages/StaffUsers'
+import { useSession } from './app/session'
+import { SessionProvider } from './app/SessionProvider'
 
 // Lazy placeholder for pages we'll build out
 function Placeholder({ title }: { title: string }) {
@@ -31,6 +35,7 @@ function Placeholder({ title }: { title: string }) {
 
 function Sidebar() {
   const { t } = useTranslation()
+  const { account, isOwner, signOut } = useSession()
   const [open, setOpen] = useState(false)
 
   const navSections = [
@@ -54,6 +59,7 @@ function Sidebar() {
     ]},
     { items: [
       { to: '/settings', label: '⚙️ Configuración' },
+      ...(isOwner ? [{ to: '/usuarios', label: '👥 Usuarios' }] : []),
     ]},
   ]
 
@@ -84,6 +90,12 @@ function Sidebar() {
           <a href="/kiosk" className="block hover:text-gray-300">→ Modo kiosko</a>
         </div>
 
+        <div className="text-xs mb-3 px-1">
+          {account
+            ? <div className="flex items-center justify-between gap-2"><span className="truncate text-gray-300" title={account.email}>{account.name} · {account.role === 'owner' ? 'dueño' : account.role === 'employee' ? 'staff' : 'cliente'}</span><button onClick={signOut} className="text-s7-neon hover:text-white">Salir</button></div>
+            : <a href="/entrar?from=/" className="text-s7-neon hover:text-white">Entrar como staff →</a>}
+        </div>
+
         <div className="pt-3 border-t border-s7-line flex items-center justify-between">
           <LangSwitcher />
           <ThemeToggle />
@@ -110,27 +122,16 @@ function StaffLayout() {
           <Route path="/scan-intake" element={<ScanIntake />} />
           <Route path="/tournaments" element={<Tournaments />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/usuarios" element={<StaffUsers />} />
         </Routes>
       </main>
     </div>
   )
 }
 
-// Simple login page for shop
-function ShopLogin() {
-  return (
-    <div className="dark s7-backdrop min-h-screen flex items-center justify-center p-4 text-gray-200">
-      <div className="s7-cut bg-s7-panel border border-s7-line p-8 w-full max-w-sm text-center">
-        <img src="/brand/s77-light.png" alt="Sector Seven" className="h-14 mx-auto mb-6" />
-        <p className="text-sm text-gray-400 mb-6">Inicia sesión o <Link to="/shop/cart" className="text-s7-neon hover:text-white">continúa al carrito</Link> para crear tu cuenta.</p>
-        <Link to="/shop" className="block s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold py-2">Ir a la tienda</Link>
-      </div>
-    </div>
-  )
-}
-
 export default function App() {
   return (
+    <SessionProvider>
     <ToastProvider>
     <ConfirmProvider>
     <CartProvider>
@@ -138,9 +139,15 @@ export default function App() {
       <Routes>
         {/* Standalone views */}
         <Route path="/kiosk" element={<Kiosk />} />
-        <Route path="/shop/login" element={<ShopLogin />} />
+        <Route path="/shop/login" element={<Navigate to="/entrar" replace />} />
 
         {/* Customer storefront */}
+        {/* Login and password links use the shop's look */}
+        <Route element={<ShopLayout />}>
+          <Route path="/entrar" element={<Login />} />
+          <Route path="/contrasena/:token" element={<SetPassword />} />
+        </Route>
+
         <Route path="/shop" element={<ShopLayout />}>
           <Route index element={<ShopHome />} />
           <Route path="catalog" element={<ShopBrowse />} />
@@ -157,5 +164,6 @@ export default function App() {
     </CartProvider>
     </ConfirmProvider>
     </ToastProvider>
+    </SessionProvider>
   )
 }

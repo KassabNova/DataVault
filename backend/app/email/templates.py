@@ -1,0 +1,59 @@
+"""Email templates per locale. Plain Python so there is no template engine to
+configure; each returns (subject, text, html)."""
+from html import escape
+
+_BRAND = "Sector Seven"
+
+
+def _html(title: str, paragraphs: list[str], button: tuple[str, str] | None, footer: str) -> str:
+    body = "".join(f'<p style="margin:0 0 14px">{p}</p>' for p in paragraphs)
+    cta = ""
+    if button:
+        label, url = button
+        cta = (f'<p style="margin:24px 0"><a href="{escape(url)}" style="background:#5d00ff;color:#fff;'
+               f'padding:12px 22px;text-decoration:none;font-weight:600;display:inline-block">{escape(label)}</a></p>'
+               f'<p style="font-size:12px;color:#8a7fa8;word-break:break-all">{escape(url)}</p>')
+    return (f'<div style="background:#07050d;padding:32px;font-family:system-ui,sans-serif;color:#e4def5">'
+            f'<div style="max-width:520px;margin:auto;background:#160e29;border:1px solid #2c1b52;padding:28px">'
+            f'<p style="font-family:monospace;letter-spacing:.3em;color:#22e6ff;font-size:11px;margin:0 0 8px">// {_BRAND.upper()}</p>'
+            f'<h1 style="color:#fff;font-size:22px;margin:0 0 16px">{escape(title)}</h1>{body}{cta}'
+            f'<p style="font-size:12px;color:#8a7fa8;margin-top:24px">{footer}</p></div></div>')
+
+
+TEMPLATES = {
+    ("set_password", "es"): lambda name, url, staff=False: (
+        f"{'Activa tu cuenta de staff' if staff else 'Crea tu contraseña'} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         ("Te dieron de alta como staff en Sector Seven." if staff else "Te creamos una cuenta en Sector Seven.")
+         + " Elige tu contraseña con este enlace. Vence en 48 horas y solo se puede usar una vez."],
+        ("Crear contraseña", url),
+        "Si no esperabas este correo, ignóralo."),
+    ("set_password", "en"): lambda name, url, staff=False: (
+        f"{'Activate your staff account' if staff else 'Set your password'} · {_BRAND}",
+        ["Hi " + escape(name) + ",",
+         ("You were added as staff at Sector Seven." if staff else "We created an account for you at Sector Seven.")
+         + " Choose your password with this link. It expires in 48 hours and works once."],
+        ("Set password", url),
+        "If you weren't expecting this, ignore it."),
+    ("reset_password", "es"): lambda name, url, staff=False: (
+        f"Restablece tu contraseña · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         "Pediste cambiar tu contraseña. Usa este enlace; vence en 48 horas y solo se puede usar una vez."],
+        ("Cambiar contraseña", url),
+        "Si no lo pediste tú, ignora este correo: tu contraseña no cambia."),
+    ("reset_password", "en"): lambda name, url, staff=False: (
+        f"Reset your password · {_BRAND}",
+        ["Hi " + escape(name) + ",",
+         "You asked to change your password. Use this link; it expires in 48 hours and works once."],
+        ("Change password", url),
+        "If you didn't ask for this, ignore this email: your password stays the same."),
+}
+
+
+def render(template: str, locale: str, **ctx) -> tuple[str, str, str]:
+    fn = TEMPLATES.get((template, locale)) or TEMPLATES[(template, "es")]
+    subject, paragraphs, button, footer = fn(**ctx)
+    import re
+    plain = [re.sub(r"<[^>]+>", "", p) for p in paragraphs]
+    text = "\n\n".join(plain + ([f"{button[0]}: {button[1]}"] if button else []) + [footer])
+    return subject, text, _html(subject.split(" · ")[0], paragraphs, button, footer)

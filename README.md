@@ -194,6 +194,17 @@ docker compose exec backend python -m scripts.backup_db
 docker compose cp backend:/app/data/backups ./backups
 ```
 
+## Accounts
+
+Create the first owner on the server (prints a one-time set-password link; add `--password` to set it directly):
+```bash
+cd backend && python -m app.cli create-owner --name "Tu nombre" --email tu@correo.com
+# Docker: docker compose exec backend python -m app.cli create-owner --name "..." --email ...
+```
+Then log in at `/entrar` and add staff under Usuarios. `reset-staff-password --email ...` recovers a locked-out owner.
+
+Emails (set-password links) are written to `backend/data/outbox/` until SMTP is configured (`TCG_EMAIL_BACKEND=smtp`, `TCG_SMTP_HOST`, `TCG_SMTP_USER`, `TCG_SMTP_PASSWORD`, `TCG_EMAIL_FROM`, `TCG_PUBLIC_BASE_URL`). In production set `TCG_ENV=production` and a long random `TCG_SECRET_KEY`; the app refuses to start without it.
+
 ## Database checks
 
 ```bash
