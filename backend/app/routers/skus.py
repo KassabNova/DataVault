@@ -274,8 +274,55 @@ async def adjust(sku_id: int, body: Adjust, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/skus/{sku_id}/price-suggestion")
-async def price_suggestion(sku_id: int, db: AsyncSession = Depends(get_db)):
-    return await svc.price_suggestion(db, await _get(db, sku_id))
+async def price_suggestion(sku_id: int, basis: str | None = Query(None, pattern="^(market|cost)$"),
+                           markup_bp: int | None = Query(None, ge=-9000, le=100000), use_config: bool = False,
+                           tax_category_id: str | None = None, cost_cents: int | None = Query(None, ge=0),
+                           db: AsyncSession = Depends(get_db)):
+    """Breakdown of the suggested price. Query values preview a change without saving it;
+    `use_config=true` previews the configured markup instead of the item's own."""
+    over: dict = {}
+    if basis:
+        over["basis"] = basis
+    if use_config:
+        over["markup_bp"] = None
+    elif markup_bp is not None:
+        over["markup_bp"] = markup_bp
+    if tax_category_id:
+        over["tax_category_id"] = tax_category_id
+    if cost_cents is not None:
+        over["cost_cents"] = cost_cents
+    try:
+        return await svc.price_suggestion(db, await _get(db, sku_id), **over)
+    except svc.SkuError as exc:
+        _error(exc)
+
+
+class PricePreview(BaseModel):
+    category_id: str
+    game_id: str | None = None
+    card_id: str | None = None
+    catalog_product_id: str | None = None
+    finish: str | None = None
+    cost_cents: int | None = Field(None, ge=0)
+    tax_category_id: str | None = None
+    basis: str | None = Field(None, pattern="^(market|cost)$")
+    markup_bp: int | None = Field(None, ge=-9000, le=100000)
+
+
+@router.post("/skus/price-preview")
+async def price_preview(body: PricePreview, db: AsyncSession = Depends(get_db)):
+    """Same breakdown for a product that doesn't exist yet (the create form)."""
+    if await db.get(SkuCategory, body.category_id) is None:
+        raise HTTPException(422, "unknown category")
+    game_id = body.game_id
+    if body.catalog_product_id and not game_id:
+        from app.models.catalog import CatalogProduct
+        p = await db.get(CatalogProduct, body.catalog_product_id)
+        game_id = p.game_id if p else None
+    try:
+        return await svc.price_breakdown(db, **{**body.model_dump(), "game_id": game_id})
+    except svc.SkuError as exc:
+        _error(exc)
 
 
 # --- categories ---------------------------------------------------------------

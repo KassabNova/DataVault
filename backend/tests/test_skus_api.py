@@ -102,7 +102,7 @@ async def test_price_suggestion(synced, client):
     s = (await post(client, source="card", card_id="riftbound:ogn:001/298", finish="foil")).json()
     p = (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion")).json()
     assert p["available"] and p["shelf_price_cents"] % 500 == 0 and p["shelf_price_cents"] >= 500
-    assert p["multiplier"] == "1.10" and p["tax_rate_bp"] == 1600
+    assert p["markup_bp"] == 1000 and p["markup_source"] == "config" and p["tax"]["rate_bp"] == 1600
     plain = (await post(client, category_id="accessory", name="Dice")).json()
     assert (await client.get(f"/api/v1/skus/{plain['id']}/price-suggestion")).json()["available"] is False
 
@@ -148,3 +148,36 @@ async def test_owner_deletes_mistaken_sku_but_not_one_with_history(client, anon,
     await db.commit()
     r = await client.delete(f"/api/v1/admin/skus/{keep['id']}")
     assert r.status_code == 409 and "eventos" in r.json()["detail"] and "desactívalo" in r.json()["detail"]
+
+
+
+async def test_price_breakdown_per_item_markup_cost_basis_and_category_rule(client, db):
+    from app.models.catalog import CatalogProduct, CurrentPrice
+    from datetime import datetime
+    db.add(CatalogProduct(id="tcg:1", tcgplayer_id=1, game_id="mtg", name="Commander deck", product_type="sealed"))
+    db.add(CurrentPrice(subject_type="product", subject_id="tcg:1", finish="none", source="tcgcsv", market_cents=10000,
+                        low_cents=9000, mid_cents=11000, currency="USD", fetched_at=datetime.utcnow()))
+    await db.commit()
+    await client.patch("/api/v1/admin/settings/usd_to_mxn", json={"value": "20"})
+    await client.patch("/api/v1/admin/settings/price_rounding", json={"value": "none"})
+    await client.post("/api/v1/pricing/rules", json={"game_id": "mtg", "sell_multiplier_bp": 11500})
+    s = (await post(client, source="catalog_product", catalog_product_id="tcg:1", shelf_price_cents=100000, cost_cents=150000)).json()
+    p = (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion")).json()
+    # US$100 × 20 = $2,000 × 1.15 = $2,300 + IVA = $2,668
+    assert (p["basis"], p["base_mxn_cents"], p["markup_bp"], p["shelf_price_cents"]) == ("market", 200000, 1500, 266800)
+    # a sealed-only rule beats the game rule for this product
+    await client.post("/api/v1/pricing/rules", json={"game_id": "mtg", "category_id": "sealed", "sell_multiplier_bp": 10000})
+    assert (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion")).json()["shelf_price_cents"] == 232000
+    # preview cost basis at 0 % (bought at retail): $1,500 net + IVA = $1,740
+    p = (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion", params={"basis": "cost", "markup_bp": 0})).json()
+    assert (p["basis"], p["markup_source"], p["shelf_price_cents"]) == ("cost", "item", 174000)
+    # save the item's own choice; it's used from then on, tax override included
+    r = await client.patch(f"/api/v1/skus/{s['id']}", json={"price_basis": "cost", "markup_bp": 2000, "tax_category_id": "tasa0"})
+    assert r.status_code == 200 and r.json()["markup_bp"] == 2000
+    p = (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion")).json()
+    assert (p["shelf_price_cents"], p["tax"]["id"]) == (180000, "tasa0")
+    assert (await client.get(f"/api/v1/skus/{s['id']}/price-suggestion", params={"use_config": True})).json()["markup_bp"] == 3000
+    assert (await client.patch(f"/api/v1/skus/{s['id']}", json={"markup_bp": "x"})).status_code == 422
+    # the card rule for singles isn't affected by the sealed rule
+    pv = (await client.post("/api/v1/skus/price-preview", json={"category_id": "sealed", "catalog_product_id": "tcg:1", "markup_bp": 500})).json()
+    assert pv["shelf_price_cents"] == 243600 and pv["markup_source"] == "item"

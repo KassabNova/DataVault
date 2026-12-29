@@ -17,20 +17,26 @@ async def get_latest_price(db: AsyncSession, card_id: str, currency: str = "USD"
     return result.scalar_one_or_none()
 
 
-async def get_applicable_rule(db: AsyncSession, card_id: str, game_id: str, rarity: str | None) -> PricingRule | None:
-    """Find the most specific pricing rule (highest priority) for a card."""
-    result = await db.execute(
-        select(PricingRule)
-        .where(
-            (PricingRule.card_id == card_id) |
-            ((PricingRule.game_id == game_id) & (PricingRule.rarity == rarity) & (PricingRule.card_id.is_(None))) |
-            ((PricingRule.game_id == game_id) & (PricingRule.rarity.is_(None)) & (PricingRule.card_id.is_(None))) |
-            ((PricingRule.game_id.is_(None)) & (PricingRule.rarity.is_(None)) & (PricingRule.card_id.is_(None)))
-        )
-        .order_by(desc(PricingRule.priority))
-        .limit(1)
-    )
-    return result.scalar_one_or_none()
+def rule_score(r: PricingRule) -> tuple[int, int]:
+    """More specific wins: a card, then a category (sellado, juegos de mesa…), then a game, then a rarity."""
+    return ((1000 if r.card_id else 0) + (100 if r.category_id else 0) + (50 if r.game_id else 0)
+            + (10 if r.rarity else 0), r.priority)
+
+
+async def get_applicable_rule(db: AsyncSession, card_id: str, game_id: str, rarity: str | None,
+                              category_id: str = "single") -> PricingRule | None:
+    """The most specific pricing rule for a card (category "single") or a product of `category_id`."""
+    best = None
+    for r in (await db.execute(select(PricingRule))).scalars():
+        if r.card_id:
+            if not card_id or r.card_id != card_id:
+                continue
+        elif (r.game_id not in (None, game_id) or r.rarity not in (None, rarity)
+              or r.category_id not in (None, category_id)):
+            continue
+        if best is None or rule_score(r) > rule_score(best):
+            best = r
+    return best
 
 
 async def _effective_market_usd(db: AsyncSession, card_id: str, game_id: str) -> tuple[float, str] | None:

@@ -59,6 +59,12 @@ register(SettingDef(
     group="pricing",
 ))
 register(SettingDef(
+    key="markup_cost_default_bp", kind="int", default=3000, min=0, max=100000, group="pricing",
+    label="Margen sobre costo por omisión (puntos base, 3000 = 30 %)",
+    description="Para productos que se precian por costo (sin precio de mercado, o elegidos así). "
+                "Cada producto puede usar su propio margen; 0 = vender al costo con IVA (p. ej. a precio de lista).",
+))
+register(SettingDef(
     key="price_floor_cents", kind="int", default=500, min=0, max=100000,
     label="Precio mínimo sugerido (centavos)",
     description="Ningún precio sugerido queda por debajo de este monto.",

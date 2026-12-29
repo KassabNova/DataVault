@@ -47,6 +47,8 @@ class Sku(Base):
     tax_category_id: Mapped[str | None] = mapped_column(ForeignKey("tax_category.id"))
     shelf_price_cents: Mapped[int | None] = mapped_column(Integer)
     cost_cents: Mapped[int | None] = mapped_column(Integer)
+    price_basis: Mapped[str | None] = mapped_column(String)   # market | cost (suggested price); NULL = market if any
+    markup_bp: Mapped[int | None] = mapped_column(Integer)     # per-item markup; NULL = pricing rule / setting
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     reserved_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tracked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

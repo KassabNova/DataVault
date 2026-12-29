@@ -96,6 +96,7 @@ class RuleCreate(BaseModel):
     game_id: str | None = None
     rarity: str | None = None
     card_id: str | None = None
+    category_id: str | None = None   # e.g. sealed: a markup for sealed products only
     sell_multiplier_bp: int = Field(11000, ge=0, le=100000)  # 11000 = x1.10
     buy_multiplier_bp: int = Field(6000, ge=0, le=100000)
     priority: int = 0
@@ -106,7 +107,7 @@ async def list_rules(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(PricingRule).order_by(desc(PricingRule.priority)))
     rules = result.scalars().all()
     return [
-        {"id": r.id, "game_id": r.game_id, "rarity": r.rarity, "card_id": r.card_id,
+        {"id": r.id, "game_id": r.game_id, "rarity": r.rarity, "card_id": r.card_id, "category_id": r.category_id,
          "sell_multiplier_bp": r.sell_multiplier_bp, "buy_multiplier_bp": r.buy_multiplier_bp, "priority": r.priority}
         for r in rules
     ]
@@ -119,6 +120,22 @@ async def create_rule(body: RuleCreate, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(rule)
     return {"id": rule.id, **body.model_dump()}
+
+
+class RuleUpdate(BaseModel):
+    sell_multiplier_bp: int | None = Field(None, ge=0, le=100000)
+    buy_multiplier_bp: int | None = Field(None, ge=0, le=100000)
+
+
+@router.patch("/pricing/rules/{rule_id}", dependencies=[Depends(require_owner)])
+async def update_rule(rule_id: int, body: RuleUpdate, db: AsyncSession = Depends(get_db)):
+    rule = await db.get(PricingRule, rule_id)
+    if not rule:
+        raise HTTPException(404, "Rule not found")
+    for k, v in body.model_dump(exclude_none=True).items():
+        setattr(rule, k, v)
+    await db.commit()
+    return {"id": rule.id, "sell_multiplier_bp": rule.sell_multiplier_bp, "buy_multiplier_bp": rule.buy_multiplier_bp}
 
 
 @router.delete("/pricing/rules/{rule_id}", status_code=204, dependencies=[Depends(require_owner)])

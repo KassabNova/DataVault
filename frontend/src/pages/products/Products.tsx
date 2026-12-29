@@ -11,13 +11,15 @@ import { useSession } from '../../app/session'
 import { Modal } from '../pos/ShiftBar'
 import { errorText } from '../pos/util'
 import { Label } from './Label'
+import { PriceBox, type PriceChoice } from './PriceBox'
 
 interface Sku {
   id: number; code: string; name: string; category_id: string; game_id: string | null; shelf_price_cents: number | null
   cost_cents: number | null; quantity: number; reserved_quantity: number; tracked: boolean; low_stock_threshold: number | null
   low_stock: boolean; active: boolean; barcodes: string[]; quick_button: boolean; quick_sort: number | null
   available_online: boolean; online_quantity: number; image_url: string | null; notes: string | null
-  tax: { id: string; name: string; rate_bp: number }
+  tax: { id: string; name: string; rate_bp: number; overridden?: boolean }
+  price_basis: 'market' | 'cost' | null; markup_bp: number | null; catalog_product_id?: string | null
 }
 interface Movement { id: number; delta: number; quantity_after: number; reason: string; note: string | null; unit_cost_cents: number | null; created_at: string | null }
 interface Category { id: string; name: string }
@@ -133,6 +135,9 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
   const [game, setGame] = useState(games[0]?.id ?? 'riftbound')
   const [q, setQ] = useState('')
   const [products, setProducts] = useState<{ id: string; name: string; image_url: string | null; product_type: string }[]>([])
+  const [picked, setPicked] = useState<{ id: string; name: string; image_url: string | null } | null>(null)
+  const [choice, setChoice] = useState<PriceChoice>({ basis: null, markup_bp: null, tax_category_id: null })
+  const [costWithTax, setCostWithTax] = useState(false)
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(f => ({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }))
 
@@ -154,12 +159,36 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
       if (dup) api.get(`/skus/${dup}`).then(r => onCreated(r.data.sku ?? r.data)).catch(() => {})   // open the one that exists
     } finally { setBusy(false) }
   }
+  /** Cost as typed, made pre-tax when the box says it includes IVA (16 %). */
+  const costNet = () => { const c = parseMXN(form.cost); return c === null ? null : costWithTax ? Math.round(c / 1.16) : c }
+  const pricing = { price_basis: choice.basis, markup_bp: choice.markup_bp, tax_category_id: choice.tax_category_id }
+  const fromCatalog = () => picked && create({
+    source: 'catalog_product', catalog_product_id: picked.id, shelf_price_cents: parseMXN(form.price), cost_cents: costNet(),
+    quantity: Number(form.quantity) || 0, ...pricing,
+  })
   const fromScratch = () => create({
-    source: 'scratch', category_id: form.category_id, name: form.name, game_id: form.game_id || null,
-    shelf_price_cents: parseMXN(form.price), cost_cents: parseMXN(form.cost), quantity: Number(form.quantity) || 0,
+    source: 'scratch', category_id: form.category_id, name: form.name, game_id: form.game_id || null, ...pricing,
+    shelf_price_cents: parseMXN(form.price), cost_cents: costNet(), quantity: Number(form.quantity) || 0,
     barcodes: form.barcode.trim() ? [form.barcode.trim()] : [], low_stock_threshold: form.low ? Number(form.low) : null, quick_button: form.quick,
   })
 
+  if (mode === 'catalog' && picked) return (
+    <Modal title="Agregar sellado del catálogo" onClose={onClose} wide>
+      <div className="flex gap-3 items-start mb-3">
+        {picked.image_url && <img src={picked.image_url} alt="" className="w-20 h-20 object-contain" />}
+        <div className="flex-1"><p className="font-semibold">{picked.name}</p><button onClick={() => setPicked(null)} className="text-xs text-indigo-500 hover:underline">← elegir otro</button></div>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mb-3">
+        <label className="text-xs text-gray-500">Precio al público (impuesto incl.)<input inputMode="decimal" value={form.price} onChange={set('price')} className={field} /></label>
+        <label className="text-xs text-gray-500">Costo unitario<input inputMode="decimal" value={form.cost} onChange={set('cost')} className={field} />
+            <span className="flex items-center gap-1 mt-1"><input type="checkbox" checked={costWithTax} onChange={e => setCostWithTax(e.target.checked)} /> incluye IVA</span></label>
+        <label className="text-xs text-gray-500">Existencia inicial<input type="number" min={0} value={form.quantity} onChange={set('quantity')} className={field} /></label>
+      </div>
+      <PriceBox source={{ preview: { category_id: 'sealed', catalog_product_id: picked.id, cost_cents: costNet() } }} choice={choice} onChoice={setChoice}
+        onUse={c => setForm(f => ({ ...f, price: String(c / 100) }))} />
+      <button disabled={busy || parseMXN(form.price) === null} onClick={fromCatalog} className={`${btn} w-full mt-3`}>Crear</button>
+    </Modal>
+  )
   if (mode === 'catalog') return (
     <Modal title="Agregar sellado del catálogo" onClose={onClose} wide>
       <div className="flex gap-2 mb-3">
@@ -168,7 +197,7 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[55vh] overflow-y-auto">
         {products.map(p => (
-          <button key={p.id} disabled={busy} onClick={() => create({ source: 'catalog_product', catalog_product_id: p.id })}
+          <button key={p.id} disabled={busy} onClick={() => { setPicked(p); setForm(f => ({ ...f, price: '', cost: '', quantity: '0' })) }}
                   className="border dark:border-gray-700 hover:border-indigo-500 rounded p-2 text-left text-sm">
             {p.image_url && <img src={p.image_url} alt="" className="w-full h-24 object-contain mb-1" />}
             <span className="line-clamp-2">{p.name}</span>
@@ -176,7 +205,7 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
         ))}
         {products.length === 0 && <p className="col-span-full text-sm text-gray-500 p-4">Sin resultados.</p>}
       </div>
-      <p className="text-xs text-gray-500 mt-3">Se crea con el precio sugerido del mercado; ajústalo y recibe existencias después.</p>
+      <p className="text-xs text-gray-500 mt-3">Elige el producto; en el siguiente paso decides el precio, el margen y el impuesto.</p>
     </Modal>
   )
   return (
@@ -189,9 +218,12 @@ function CreateDialog({ mode, cats, onClose, onCreated }: { mode: 'catalog' | 's
         <label className="text-xs text-gray-500 block">Nombre<input autoFocus value={form.name} onChange={set('name')} className={field} /></label>
         <div className="grid grid-cols-3 gap-3">
           <label className="text-xs text-gray-500">Precio al público (IVA incl.)<input inputMode="decimal" value={form.price} onChange={set('price')} className={field} /></label>
-          <label className="text-xs text-gray-500">Costo unitario<input inputMode="decimal" value={form.cost} onChange={set('cost')} className={field} /></label>
+          <label className="text-xs text-gray-500">Costo unitario<input inputMode="decimal" value={form.cost} onChange={set('cost')} className={field} />
+            <span className="flex items-center gap-1 mt-1"><input type="checkbox" checked={costWithTax} onChange={e => setCostWithTax(e.target.checked)} /> incluye IVA</span></label>
           <label className="text-xs text-gray-500">Existencia inicial<input type="number" min={0} value={form.quantity} onChange={set('quantity')} className={field} /></label>
         </div>
+        <PriceBox source={{ preview: { category_id: form.category_id, game_id: form.game_id || null, cost_cents: costNet() } }} choice={choice} onChoice={setChoice}
+          onUse={c => setForm(f => ({ ...f, price: String(c / 100) }))} />
         <div className="grid grid-cols-2 gap-3">
           <label className="text-xs text-gray-500">Código de barras del fabricante<input value={form.barcode} onChange={set('barcode')} placeholder="Escanéalo aquí" className={field} /></label>
           <label className="text-xs text-gray-500">Avisar con stock ≤<input type="number" min={0} value={form.low} onChange={set('low')} className={field} /></label>
@@ -215,22 +247,22 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
     online: sku.available_online, online_qty: String(sku.online_quantity), notes: sku.notes ?? '',
   })
   const [movements, setMovements] = useState<Movement[]>([])
-  const [recv, setRecv] = useState({ qty: '', cost: '' })
+  const [recv, setRecv] = useState({ qty: '', cost: '', withTax: false })
   const [adj, setAdj] = useState({ delta: '', reason: 'adjust_count', note: '' })
-  const [suggest, setSuggest] = useState<number | null>(null)
+  const [choice, setChoice] = useState<PriceChoice>({ basis: sku.price_basis, markup_bp: sku.markup_bp, tax_category_id: sku.tax.overridden ? sku.tax.id : null })
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(f => ({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }))
 
   const refresh = useCallback(() => api.get(`/skus/${sku.id}`).then(r => setMovements(r.data.movements)).catch(() => {}), [sku.id])
   useEffect(() => {
     refresh()
-    api.get(`/skus/${sku.id}/price-suggestion`).then(r => setSuggest(r.data.available ? r.data.shelf_price_cents : null)).catch(() => {})
   }, [sku.id, refresh])
 
   const save = async () => {
     try {
       const { data } = await api.patch(`/skus/${sku.id}`, {
         name: form.name, category_id: form.category_id, shelf_price_cents: parseMXN(form.price),
+        price_basis: choice.basis, markup_bp: choice.markup_bp, tax_category_id: choice.tax_category_id,
         low_stock_threshold: form.low === '' ? null : Number(form.low), barcodes: form.barcodes.split(/[,\s]+/).filter(Boolean),
         quick_button: form.quick, quick_sort: form.quick_sort === '' ? null : Number(form.quick_sort), active: form.active,
         available_online: form.online, online_quantity: Number(form.online_qty) || 0, notes: form.notes || null,
@@ -244,8 +276,8 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
   }
   const receive = async () => {
     try {
-      const { data } = await api.post(`/skus/${sku.id}/receive`, { quantity: Number(recv.qty), unit_cost_cents: parseMXN(recv.cost) })
-      toast(`Entrada de ${recv.qty}`); setRecv({ qty: '', cost: '' }); onSaved(data); refresh()
+      const { data } = await api.post(`/skus/${sku.id}/receive`, { quantity: Number(recv.qty), unit_cost_cents: (c => c === null ? null : recv.withTax ? Math.round(c / 1.16) : c)(parseMXN(recv.cost)) })
+      toast(`Entrada de ${recv.qty}`); setRecv({ qty: '', cost: '', withTax: false }); onSaved(data); refresh()
     } catch (e) { toast(errorText(e), 'error') }
   }
   const adjust = async () => {
@@ -259,11 +291,15 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
     <Modal title={`${sku.code} · ${sku.name}`} onClose={onClose} wide>
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="text-xs text-gray-500 sm:col-span-2">Nombre<input value={form.name} onChange={set('name')} className={field} /></label>
-        <label className="text-xs text-gray-500">Precio (IVA {sku.tax.rate_bp / 100}% incl.)
+        <label className="text-xs text-gray-500">Precio al público (impuesto incluido)
           <input inputMode="decimal" value={form.price} onChange={set('price')} className={field} />
-          {suggest !== null && <button onClick={() => setForm(f => ({ ...f, price: String(suggest / 100) }))} className="text-indigo-600 mt-1">Sugerido por mercado: {formatMXN(suggest)}</button>}
         </label>
         <label className="text-xs text-gray-500">Categoría<select value={form.category_id} onChange={set('category_id')} className={field}>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <div className="sm:col-span-2">
+          <PriceBox source={{ skuId: sku.id }} choice={choice} onChoice={setChoice} categoryTaxName={sku.tax.overridden ? undefined : sku.tax.name}
+            onUse={c => setForm(f => ({ ...f, price: String(c / 100) }))} />
+          <p className="text-[11px] text-gray-500 mt-1">Guarda para que el margen, la base y el impuesto queden en este producto (también los usa «Actualizar precios»).</p>
+        </div>
         <label className="text-xs text-gray-500">Códigos de barras (separados por coma)<input value={form.barcodes} onChange={set('barcodes')} className={field} /></label>
         <label className="text-xs text-gray-500">Avisar con stock ≤<input type="number" min={0} value={form.low} onChange={set('low')} className={field} /></label>
         <div className="flex flex-wrap gap-4 text-sm sm:col-span-2">
@@ -289,7 +325,8 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
               <input inputMode="decimal" value={recv.cost} onChange={e => setRecv(r => ({ ...r, cost: e.target.value }))} placeholder="Costo c/u" className={field} />
               <button disabled={!Number(recv.qty)} onClick={receive} className={btn}>Recibir</button>
             </div>
-            <p className="text-xs text-gray-500 mt-1">El costo queda como promedio ponderado.</p>
+            <label className="text-xs text-gray-500 flex items-center gap-1 mt-1"><input type="checkbox" checked={recv.withTax} onChange={e => setRecv(r => ({ ...r, withTax: e.target.checked }))} /> el costo incluye IVA (se guarda sin IVA)</label>
+            <p className="text-xs text-gray-500 mt-1">El costo queda como promedio ponderado, sin IVA.</p>
           </div>
           <div>
             <p className="font-semibold text-sm mb-2">Ajustar existencia</p>

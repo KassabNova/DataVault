@@ -64,8 +64,9 @@ async def create_sku(db: AsyncSession, data: dict) -> Sku:
     cost_cents, tracked, low_stock_threshold, barcodes, quantity, available_online, image_url,
     quick_button, quick_sort, notes, game_id."""
     source = data.get("source", "scratch")
+    _check_pricing(data)
     fields: dict = {k: data.get(k) for k in ("tax_category_id", "low_stock_threshold", "image_url", "notes",
-                                            "quick_sort")}
+                                            "quick_sort", "price_basis", "markup_bp")}
     fields["available_online"] = bool(data.get("available_online", False))
     fields["quick_button"] = bool(data.get("quick_button", False))
     barcodes = [b.strip() for b in data.get("barcodes") or [] if b and b.strip()]
@@ -143,8 +144,16 @@ async def add_barcode(db: AsyncSession, sku_id: int, barcode: str) -> None:
         db.add(SkuBarcode(barcode=barcode, sku_id=sku_id))
 
 
-EDITABLE = {"name", "tax_category_id", "shelf_price_cents", "low_stock_threshold", "available_online",
+EDITABLE = {"name", "tax_category_id", "price_basis", "markup_bp", "shelf_price_cents", "low_stock_threshold", "available_online",
             "online_quantity", "image_url", "active", "quick_button", "quick_sort", "notes", "category_id"}
+
+
+def _check_pricing(data: dict) -> None:
+    if data.get("price_basis") not in (None, "market", "cost"):
+        raise SkuError("price_basis must be market or cost")
+    m = data.get("markup_bp")
+    if m is not None and (not isinstance(m, int) or isinstance(m, bool) or not -9000 <= m <= 100000):
+        raise SkuError("markup_bp must be a whole number from -9000 to 100000")
 
 
 async def update_sku(db: AsyncSession, sku: Sku, data: dict) -> Sku:
@@ -155,6 +164,9 @@ async def update_sku(db: AsyncSession, sku: Sku, data: dict) -> Sku:
         raise SkuError("a single stays in the single category")
     if not sku.card_id and data.get("category_id") == "single":
         raise SkuError("only card SKUs can be singles")
+    _check_pricing(data)
+    if data.get("tax_category_id") and await db.get(TaxCategory, data["tax_category_id"]) is None:
+        raise SkuError("unknown tax category")
     for k in EDITABLE & set(data):
         if k != "shelf_price_cents":
             setattr(sku, k, data[k])
@@ -198,7 +210,7 @@ async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
             "tax": {"id": tax.id, "name": tax.name, "rate_bp": tax.rate_bp, "price_mode": tax.price_mode,
                     "overridden": s.tax_category_id is not None},
             "shelf_price_cents": s.shelf_price_cents, "net_price_cents": net, "tax_cents": tax_cents,
-            "cost_cents": s.cost_cents, "quantity": s.quantity, "reserved_quantity": s.reserved_quantity,
+            "cost_cents": s.cost_cents, "price_basis": s.price_basis, "markup_bp": s.markup_bp, "quantity": s.quantity, "reserved_quantity": s.reserved_quantity,
             "sellable": s.quantity - s.reserved_quantity if s.tracked else None, "tracked": s.tracked,
             "low_stock_threshold": s.low_stock_threshold,
             "low_stock": bool(s.tracked and s.low_stock_threshold is not None and s.quantity <= s.low_stock_threshold),
@@ -241,35 +253,92 @@ async def lookup(db: AsyncSession, code: str) -> Sku | None:
     return (await db.execute(select(Sku).where(Sku.code == code.upper()))).scalar_one_or_none()
 
 
-async def price_suggestion(db: AsyncSession, sku: Sku) -> dict:
-    """E1 R4.3: effective market × pricing rule × (1 + tax), rounded, floored."""
-    tax = await tax_for(db, sku)
-    if sku.card_id:
-        subject, finish = ("card", sku.card_id), sku.finish
-        card = await db.get(Card, sku.card_id)
-        game = await db.get(Game, card.game_id)
-        rule = await get_applicable_rule(db, card.id, card.game_id, card.rarity)
+async def _market(db: AsyncSession, card_id: str | None, product_id: str | None, finish: str | None):
+    """Effective TCGplayer/Scryfall price row for a card finish or a sealed product, or None."""
+    if card_id:
+        card = await db.get(Card, card_id)
+        game = await db.get(Game, card.game_id) if card else None
         prefer_scryfall = bool(game and game.price_source == "scryfall")
-    elif sku.catalog_product_id:
-        subject, finish = ("product", sku.catalog_product_id), "none"
-        rule = await get_applicable_rule(db, "", sku.game_id or "", None)
-        prefer_scryfall = False
+        subject, fin = ("card", card_id), finish or "normal"
+    elif product_id:
+        subject, fin, prefer_scryfall = ("product", product_id), "none", False
     else:
-        return {"available": False, "reason": "no market price for this SKU"}
+        return None
     rows = (await db.execute(select(CurrentPrice).where(
         CurrentPrice.subject_type == subject[0], CurrentPrice.subject_id == subject[1]))).scalars().all()
-    eff = next((p for p in pick(rows, prefer_scryfall) if p.finish == finish), None)
-    if eff is None:
-        return {"available": False, "reason": "no market price for this finish"}
-    multiplier = Decimal(rule.sell_multiplier_bp) / 10000 if rule else DEFAULT_SELL_MULTIPLIER
-    rate = await get_setting(db, "usd_to_mxn")
-    s = suggested_price(eff.usd_cents, rate, multiplier, tax.rate_bp, await get_setting(db, "price_rounding"),
-                        int(await get_setting(db, "price_floor_cents")))
-    return {"available": True, "shelf_price_cents": s.shelf_cents, "net_price_cents": s.net_cents,
-            "market_mxn_cents": s.market_mxn_cents, "market_usd_cents": eff.usd_cents, "basis": eff.basis,
-            "source": eff.source, "stale": eff.stale, "multiplier": str(multiplier), "usd_to_mxn": str(rate),
-            "tax_rate_bp": tax.rate_bp, "current_shelf_price_cents": sku.shelf_price_cents}
+    return next((p for p in pick(rows, prefer_scryfall) if p.finish == fin), None)
 
+
+async def price_breakdown(db: AsyncSession, *, category_id: str, game_id: str | None = None, card_id: str | None = None,
+                          catalog_product_id: str | None = None, finish: str | None = None, cost_cents: int | None = None,
+                          tax_category_id: str | None = None, basis: str | None = None, markup_bp: int | None = None,
+                          current_shelf_price_cents: int | None = None) -> dict:
+    """Suggested shelf price and every step that produced it (E1 R4.3, per-item markup).
+
+    basis "market": market USD × exchange rate × (1 + markup), plus tax. Markup defaults to the
+    most specific pricing rule (card > category > game > rarity), else 10 %.
+    basis "cost": cost (pre-tax) × (1 + markup), plus tax. Markup defaults to `markup_cost_default_bp`.
+    Shelf prices are tax-included; rounding and the floor apply last."""
+    tax_id = tax_category_id or (await db.get(SkuCategory, category_id)).default_tax_category_id
+    tax = await db.get(TaxCategory, tax_id)
+    if tax is None:
+        raise SkuError("unknown tax category")
+    eff = await _market(db, card_id, catalog_product_id, finish)
+    basis = basis or ("market" if eff is not None else "cost")
+    if basis not in ("market", "cost"):
+        raise SkuError("basis must be market or cost")
+    rounding = await get_setting(db, "price_rounding")
+    floor = int(await get_setting(db, "price_floor_cents"))
+    out = {"basis": basis, "tax": {"id": tax.id, "name": tax.name, "rate_bp": tax.rate_bp},
+           "rounding": rounding, "floor_cents": floor, "current_shelf_price_cents": current_shelf_price_cents,
+           "market": None, "cost_cents": cost_cents}
+    if eff is not None:
+        out["market"] = {"usd_cents": eff.usd_cents, "basis": eff.basis, "source": eff.source, "stale": eff.stale}
+    if basis == "market":
+        if eff is None:
+            return {**out, "available": False, "reason": "sin precio de mercado para este producto"}
+        rarity = (await db.get(Card, card_id)).rarity if card_id else None
+        rule = await get_applicable_rule(db, card_id or "", game_id or "", rarity, category_id)
+        default_bp = rule.sell_multiplier_bp - 10000 if rule else int((DEFAULT_SELL_MULTIPLIER - 1) * 10000)
+        rule_label = _rule_label(rule) if rule else "sin regla (10 %)"
+        rate = Decimal(str(await get_setting(db, "usd_to_mxn")))
+        base = int((Decimal(eff.usd_cents) * rate).quantize(Decimal(1), "ROUND_HALF_UP"))
+        out.update(usd_to_mxn=str(rate))
+    else:
+        if cost_cents is None:
+            return {**out, "available": False, "reason": "falta el costo"}
+        default_bp, rule_label, base = int(await get_setting(db, "markup_cost_default_bp")), "margen sobre costo (configuración)", cost_cents
+    used_bp = default_bp if markup_bp is None else markup_bp
+    net = int((Decimal(base) * (Decimal(10000 + used_bp) / 10000)).quantize(Decimal(1), "ROUND_HALF_UP"))
+    with_tax = shelf_from_net(net, tax.rate_bp)
+    from app.pos.tax import round_price
+    shelf = max(round_price(with_tax, rounding), floor)
+    out.update(available=True, base_mxn_cents=base, markup_bp=used_bp, default_markup_bp=default_bp,
+               markup_source="item" if markup_bp is not None else "config", rule=rule_label,
+               net_before_rounding_cents=net, with_tax_cents=with_tax, shelf_price_cents=shelf,
+               net_price_cents=split_tax(shelf, tax.rate_bp)[0])
+    # kept for older callers
+    out["market_mxn_cents"] = base if basis == "market" else None
+    out["market_usd_cents"] = eff.usd_cents if eff is not None else None
+    return out
+
+
+def _rule_label(rule) -> str:
+    parts = [x for x in (rule.game_id, rule.category_id, rule.rarity) if x]
+    if rule.card_id:
+        parts = [f"carta {rule.card_id}"]
+    return f"regla {' · '.join(parts) or 'general'} (+{(rule.sell_multiplier_bp - 10000) / 100:g} %)"
+
+
+async def price_suggestion(db: AsyncSession, sku: Sku, **overrides) -> dict:
+    """The SKU's own basis/markup/tax unless `overrides` (basis, markup_bp, tax_category_id, cost_cents) say otherwise."""
+    def pick_(k, own):
+        return overrides[k] if k in overrides else own
+    return await price_breakdown(
+        db, category_id=sku.category_id, game_id=sku.game_id, card_id=sku.card_id, catalog_product_id=sku.catalog_product_id,
+        finish=sku.finish, cost_cents=pick_("cost_cents", sku.cost_cents), tax_category_id=pick_("tax_category_id", sku.tax_category_id),
+        basis=pick_("basis", sku.price_basis), markup_bp=pick_("markup_bp", sku.markup_bp),
+        current_shelf_price_cents=sku.shelf_price_cents)
 
 
 async def add_single_stock(db: AsyncSession, card_id: str, quantity: int, *, condition: str = "NM",
