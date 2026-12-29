@@ -13,6 +13,7 @@ import smtplib
 import ssl
 from datetime import datetime
 from email.message import EmailMessage
+from email.policy import default as _policy
 from email.utils import make_msgid
 from pathlib import Path
 from typing import Protocol
@@ -37,6 +38,35 @@ class FileSender:
         stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%S%f")
         to = message["To"].replace("@", "_at_").replace(" ", "")
         (self.folder / f"{stamp}-{to}.eml").write_bytes(bytes(message))
+
+
+class BrevoApiSender:
+    """Brevo transactional email over its HTTP API (POST /v3/smtp/email).
+    The sender address must be verified in Brevo."""
+
+    URL = "https://api.brevo.com/v3/smtp/email"
+
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+
+    async def send(self, message: EmailMessage) -> None:
+        import httpx
+        from email.utils import getaddresses, parseaddr
+
+        name, addr = parseaddr(message["From"])
+        to = [{"email": a, **({"name": n} if n else {})} for n, a in getaddresses([message["To"]])]
+        html = message.get_body(("html",))
+        text = message.get_body(("plain",))
+        payload = {"sender": {"email": addr, **({"name": name} if name else {})}, "to": to,
+                   "subject": message["Subject"],
+                   "htmlContent": html.get_content() if html else None,
+                   "textContent": text.get_content() if text else None,
+                   "tags": [message["X-Template"]] if message["X-Template"] else None}
+        payload = {k: v for k, v in payload.items() if v is not None}
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.post(self.URL, json=payload, headers={"api-key": self.api_key, "accept": "application/json"})
+        if r.status_code >= 300:
+            raise RuntimeError(f"Brevo {r.status_code}: {r.text[:300]}")
 
 
 class SmtpSender:
@@ -70,6 +100,10 @@ def outbox_dir() -> Path:
 def sender() -> EmailSender:
     if _override is not None:
         return _override
+    if settings.email_backend == "brevo":
+        if not settings.brevo_api_key:
+            raise RuntimeError("TCG_EMAIL_BACKEND=brevo needs TCG_BREVO_API_KEY")
+        return BrevoApiSender(settings.brevo_api_key)
     if settings.email_backend == "smtp":
         return SmtpSender(settings.smtp_host, settings.smtp_port, settings.smtp_user, settings.smtp_password)
     return FileSender(outbox_dir())
@@ -80,16 +114,17 @@ async def send(db: AsyncSession, to: str, template: str, locale: str = "es", **c
     in the outbox and False is returned, so a broken mail server can't break a
     sale or an account creation. Caller commits."""
     subject, text, html = render(template, locale, **context)
-    msg = EmailMessage()
+    msg = EmailMessage(policy=_policy)
     msg["From"] = settings.email_from
     msg["To"] = to
     msg["Subject"] = subject
     msg["Message-ID"] = make_msgid(domain="sectorseven.mx")
+    msg["X-Template"] = template
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
     row = EmailOutbox(to_address=to, template=template, locale=locale, status="sent")
     try:
-        await sender().send(msg)
+        await sender().send(msg)  # sender() itself may raise on bad config: recorded, not raised
         row.sent_at = datetime.utcnow()
     except Exception as exc:  # noqa: BLE001 - any delivery error is recorded, not raised
         row.status = "failed"

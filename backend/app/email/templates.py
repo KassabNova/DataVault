@@ -47,6 +47,21 @@ TEMPLATES = {
          "You asked to change your password. Use this link; it expires in 48 hours and works once."],
         ("Change password", url),
         "If you didn't ask for this, ignore this email: your password stays the same."),
+    ("welcome", "es"): lambda name, url, staff=False: (
+        f"¡Bienvenido a {_BRAND}!",
+        ["Hola " + escape(name) + ", tu cuenta ya está lista.",
+         "Con ella puedes apartar cartas y producto en línea para recogerlos en tienda, seguir tus pedidos "
+         "y, muy pronto, inscribirte a torneos y juntar puntos en cada compra.",
+         "Te esperamos en la tienda: pregunta por los torneos de la semana."],
+        ("Ir a la tienda", url),
+        "Recibes este correo porque creaste una cuenta en Sector Seven."),
+    ("welcome", "en"): lambda name, url, staff=False: (
+        f"Welcome to {_BRAND}!",
+        ["Hi " + escape(name) + ", your account is ready.",
+         "Reserve cards and products online and pick them up in store, follow your orders and, soon, "
+         "sign up for tournaments and earn points on every purchase."],
+        ("Go to the shop", url),
+        "You get this email because you created a Sector Seven account."),
 }
 
 

@@ -22,8 +22,10 @@ class Settings(BaseSettings):
     secret_key: str = ""
     # Base URL for links in emails (set-password, order status).
     public_base_url: str = "http://localhost"
-    # Email: "file" writes .eml files to data/outbox; "smtp" sends (Brevo in production).
+    # Email: "file" writes .eml files to data/outbox; "brevo" uses Brevo's HTTP
+    # API (key in backend/.env); "smtp" sends through any SMTP relay.
     email_backend: str = "file"
+    brevo_api_key: str = ""
     email_from: str = "Sector Seven <hola@sectorseven.mx>"
     smtp_host: str = ""
     smtp_port: int = 587
@@ -34,6 +36,9 @@ class Settings(BaseSettings):
 
     class Config:
         env_prefix = "TCG_"
+        # Local secrets (git-ignored). Real environment variables win.
+        env_file = Path(__file__).resolve().parent.parent / ".env"
+        extra = "ignore"
 
 
 settings = Settings()

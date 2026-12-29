@@ -6,6 +6,9 @@ services:
     volumes:
       - db-data:/app/data
       - ./scans:/app/data/scans/incoming  # Share scan folder with host
+    env_file:
+      - path: ./backend/.env   # local secrets (Brevo key); optional
+        required: false
     environment:
       - TCG_DATABASE_URL=sqlite+aiosqlite:///./data/store.db
     restart: unless-stopped

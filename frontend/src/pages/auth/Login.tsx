@@ -39,6 +39,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [welcome, setWelcome] = useState<Account | null>(null)
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(f => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 
@@ -54,7 +55,10 @@ export default function Login() {
           ? await api.post('/auth/login', { email: form.email, password: form.password, remember: form.remember })
           : await api.post('/auth/register', { email: form.email, password: form.password, name: form.name, marketing_opt_in: form.marketing })
         signIn(data.token, data.account as Account)
-        navigate(homeFor(data.account, params.get('from')), { replace: true })
+        const from = params.get('from')
+        // New customers see a welcome screen unless they came from somewhere (e.g. the cart).
+        if (mode === 'register' && !from) setWelcome(data.account)
+        else navigate(homeFor(data.account, from), { replace: true })
       }
     } catch (err) {
       setError(errorText(err))
@@ -62,6 +66,8 @@ export default function Login() {
       setBusy(false)
     }
   }
+
+  if (welcome) return <Welcome account={welcome} />
 
   return (
     <Frame kicker="tu cuenta" title={mode === 'register' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recupera tu contraseña' : 'Entra a Sector Seven'}>
@@ -138,5 +144,39 @@ export function SetPassword() {
         <button disabled={busy} className={primary}>{busy ? '…' : 'Guardar y entrar'}</button>
       </form>
     </Frame>
+  )
+}
+
+function Welcome({ account }: { account: Account }) {
+  const first = account.name.split(' ')[0]
+  const next = [
+    { to: '/shop/catalog?type=single', title: 'Busca tus cartas', text: 'Singles revisados una por una, con precio por condición.' },
+    { to: '/shop/catalog?type=sealed', title: 'Aparta sellado', text: 'Sobres, cajas y bundles; recoges en tienda.' },
+    { to: '/shop#torneos', title: 'Juega con nosotros', text: 'Torneos cada semana. Muy pronto te inscribes desde aquí.' },
+  ]
+  return (
+    <div className="max-w-4xl mx-auto py-6">
+      <section className="relative s7-cut bg-gradient-to-br from-s7-wall/60 via-s7-night to-s7-ink border border-s7-line s7-crosshairs p-6 sm:p-10 grid sm:grid-cols-[1fr_auto] gap-6 items-center">
+        <div>
+          <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// cuenta creada</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white">¡Bienvenido, {first}!</h1>
+          <p className="text-gray-300 mt-3 max-w-md">Tu cuenta en Sector Seven está lista y ya iniciaste sesión.
+            Te mandamos un correo de bienvenida a <span className="text-white">{account.email}</span>.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/shop/catalog" className="s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3">Ver catálogo</Link>
+            <Link to="/shop/orders" className="s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink font-semibold px-6 py-3">Mis pedidos</Link>
+          </div>
+        </div>
+        <img src="/brand/mascot-pack.webp" alt="" className="w-40 sm:w-52 justify-self-center s7-float" />
+      </section>
+      <div className="grid sm:grid-cols-3 gap-3 mt-6">
+        {next.map(n => (
+          <Link key={n.title} to={n.to} className="s7-cut-sm bg-s7-panel/80 border border-s7-line hover:border-s7-violet p-5 transition-colors">
+            <p className="text-white font-semibold">{n.title} →</p>
+            <p className="text-sm text-gray-400 mt-1">{n.text}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
   )
 }

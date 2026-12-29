@@ -4,3 +4,4 @@ __pycache__/
 data/
 scripts/__pycache__/
 tests/
+.env

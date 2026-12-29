@@ -101,7 +101,7 @@ async def test_reset_response_identical_for_unknown_email(client, outbox):
     known = await client.post("/api/v1/auth/request-reset", json={"email": "ana@x.mx"})
     unknown = await client.post("/api/v1/auth/request-reset", json={"email": "nadie@x.mx"})
     assert known.status_code == unknown.status_code == 202 and known.json() == unknown.json()
-    assert [m["To"] for m in outbox.messages()] == ["ana@x.mx"]
+    assert [m["To"] for m in outbox.messages() if m["X-Template"] == "reset_password"] == ["ana@x.mx"]
 
 
 async def test_new_password_ends_other_sessions(client, outbox):
@@ -192,3 +192,52 @@ def test_cf_ip_only_from_trusted_proxy(monkeypatch):
     assert client_ip(req) == "192.168.1.50"
     monkeypatch.setattr(settings, "trusted_proxies", "192.168.1.50")
     assert client_ip(req) == "203.0.113.9"
+
+
+async def test_register_sends_welcome_email(client, outbox):
+    await client.post("/api/v1/auth/register", json={"name": "Ana", "email": "ana@x.mx", "password": PW})
+    msg = outbox.messages()[-1]
+    assert msg["To"] == "ana@x.mx" and "Bienvenido" in msg["Subject"] and msg["X-Template"] == "welcome"
+
+
+async def test_brevo_sender_posts_transactional_email(monkeypatch):
+    import httpx
+
+    from app.email import BrevoApiSender, render
+    from email.message import EmailMessage
+    from email.policy import default
+
+    seen = {}
+
+    async def fake_post(self, url, json=None, headers=None):
+        seen.update(url=url, json=json, headers=headers)
+        return httpx.Response(201, json={"messageId": "<x@brevo>"})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    subject, text, html = render("welcome", "es", name="Ana", url="http://x/shop")
+    msg = EmailMessage(policy=default)
+    msg["From"], msg["To"], msg["Subject"], msg["X-Template"] = "SectorSeven <s7@x.mx>", "ana@x.mx", subject, "welcome"
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
+    await BrevoApiSender("key-123").send(msg)
+    assert seen["url"].endswith("/v3/smtp/email") and seen["headers"]["api-key"] == "key-123"
+    assert seen["json"]["sender"] == {"email": "s7@x.mx", "name": "SectorSeven"}
+    assert seen["json"]["to"] == [{"email": "ana@x.mx"}] and seen["json"]["tags"] == ["welcome"]
+    assert "Bienvenido" in seen["json"]["subject"] and "<a href" in seen["json"]["htmlContent"]
+
+
+async def test_brevo_failure_is_recorded_not_raised(db, monkeypatch):
+    import httpx
+
+    from app import email as mail
+    from app.models.account import EmailOutbox
+
+    async def fail(self, url, json=None, headers=None):
+        return httpx.Response(401, json={"message": "Key not found"})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fail)
+    mail.use_sender(mail.BrevoApiSender("bad"))
+    assert await mail.send(db, "ana@x.mx", "welcome", name="Ana", url="http://x") is False
+    await db.flush()
+    row = (await db.execute(select(EmailOutbox))).scalars().all()[-1]
+    assert row.status == "failed" and "401" in row.error
