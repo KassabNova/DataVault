@@ -7,12 +7,13 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - _R6_
   - Done 2026-12-29: `s7-lime` token, lime logo files, mascots and DESIGN.md moods were already in place; added the 404 page (`NotFound`, table-flip mascot) for every unknown path.
 
-- [ ] 2. One route table and the shared shell
+- [x] 2. One route table and the shared shell
   - Partly done (2026-12-29): `/` is the public home for everyone (was the staff dashboard, which redirected guests to login); staff dashboard at `/tienda`; `/shop` redirects to `/`. Public Spanish paths done with E8 task 4. Remaining: staff pages under `/tienda/`, shared shell, legacy redirect table.
   - `app/Router.tsx` with the page map (public and customer paths now, staff paths under `/tienda/`), `app/Shell.tsx` from `ShopLayout`, staff pages moved under the shell with a section sub-header; sidebar removed.
   - Legacy redirects for `/shop/*`, the old staff paths and `/kiosk`, with a test over the table.
   - _R1, R5.1, R5.2_
 
+  - Done 2026-12-29: `app/staffPages.tsx` is the staff page map (Spanish paths under `/tienda/`, `old` paths redirect with query and hash); `StaffShell` in `ShopLayout.tsx` uses the shop header (not sticky, no search/cart) plus a section bar (Resumen · Venta · Inventario · Eventos · Administración, pages of the active group underneath); sidebar removed; owner-only pages show `NoAccess`; staff login lands on `/tienda/caja`.
 - [x] 3. Session and role-aware header
   - `useSession` (token, role, name; migrates `customer_token`), API client attaches the token, header model per role with the "Caja" button and the "Tienda" menu, guards with `?from=` redirect and a "no tienes acceso" page.
   - Until E0 task 6, staff role comes from a dev-only setting so the menu can be built and tested.
