@@ -32,9 +32,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - Done: `services/signups.py`, public `POST/DELETE /public/events/{id}/signup`, `GET /public/events/mine`, staff `/events/{id}/signups` + `/event-signups/{id}`; freed seats go to the first person waiting (email `event_spot`); cancelling an event emails who was on it; job `event_reminders` 16:00 UTC. Tournament events (`signup_mode=tournament`) still sign up in store until E3.
   - _R1.2, R8.1_
 
-- [ ] 7. Wizards import
+- [x] 7. Wizards import
   - Adapter + recorded fixtures + contract test; `events_import` job; settings; locked fields and "desvincular"; jobs panel status.
   - _R5_
+  - Done 2026-12-30: `app/events_import/wizards.py` decodes the locator page's turbo-stream data (`loaderData → ($lang).search → selectedStoreEvents`; exact UTC start, capacity, format, fee, description), `SourceChanged` on any shape change; `events_import/sync.py` (create linked public events with title/starts_at/ends_at/format/entry_fee_cents locked, update on hash change, cancel after 2 missing runs if not started, unlinked events are never recreated); job `events_import` every 6 h, skipped while setting `wizards_store_id` is empty; `POST /events/{id}/unlink`; PATCH refuses locked-field changes; staff calendar shows «de Wizards», locks those inputs, link to the locator, «desvincular». Contract test on the recorded page; live fetch of store 13279 parsed 13 events. Live setting left empty: Sector Seven has no Wizards id yet (13279 is Deathstar Games). End time = start + 4 h (the locator has none). D&D events import with no game.
 
 - [ ] 8. Play! Pokémon import
   - Confirm the locator data source; adapter or paste-URL fallback; same job and locking.

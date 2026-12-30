@@ -269,6 +269,21 @@ async def create_event(body: EventIn, db: AsyncSession = Depends(get_db), who: A
     return svc.event_dict(e)
 
 
+@router.post("/events/{eid}/unlink")
+async def unlink_event(eid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """«Desvincular»: the event becomes fully local; the import won't touch or recreate it."""
+    e = await db.get(Event, eid)
+    if e is None:
+        raise HTTPException(404, "evento no encontrado")
+    if e.source == "local":
+        raise HTTPException(409, "el evento ya es local")
+    old = (e.source, e.external_id)
+    e.source, e.external_id, e.external_locked_fields = "local", None, None
+    await log_action(db, "event", e.id, "unlink", {"source": old[0], "external_id": old[1]}, actor=who)
+    await db.commit()
+    return svc.event_dict(e)
+
+
 @router.patch("/events/{eid}")
 async def edit_event(eid: int, body: EventIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
     e = await db.get(Event, eid)
@@ -278,6 +293,11 @@ async def edit_event(eid: int, body: EventIn, db: AsyncSession = Depends(get_db)
     for k in ("starts_at", "ends_at"):
         if data.get(k):
             data[k] = data[k].replace(tzinfo=None)
+    if e.source != "local" and e.external_locked_fields:   # R5.4: what Wizards says stays as Wizards says
+        import json as _json
+        locked = [k for k in _json.loads(e.external_locked_fields) if k in data and data[k] != getattr(e, k)]
+        if locked:
+            raise HTTPException(409, f"campos importados de {e.source}: {', '.join(locked)}. Desvincula el evento para cambiarlos")
     for k, v in data.items():
         setattr(e, k, v)
     if e.ends_at <= e.starts_at:

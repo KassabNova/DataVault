@@ -16,6 +16,7 @@ export interface StaffEvent {
   space_id: number | null; space_name: string | null; summary: string | null; description_md: string | null
   prizes_text: string | null; signup_mode: string; visibility: string; source: string; signed_up: number | null
   conflicts: string[]; edited_by_hand: boolean; tournament_id: number | null
+  external_id?: string | null; locked_fields?: string[]
 }
 interface Space { id: number; name: string; capacity: number | null; parent_id: number | null; active: boolean }
 interface Meta { open_hours: ([number, number] | null)[] | null; open_hours_raw: string; spaces: Space[] }
@@ -349,7 +350,9 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!draft.title?.trim()) return
-    onSave(original, payload(draft))
+    const body: Record<string, unknown> = payload(draft)
+    for (const k of original?.locked_fields ?? []) delete body[k]     // imported fields stay as the source says
+    onSave(original, body)
   }
   const setStatus = (status: string) => original && onStatus(original, status)
   return (
@@ -362,7 +365,10 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
         <div className="text-xs space-y-1">
           {original.status === 'cancelled' && <p className="text-red-400">Cancelado</p>}
           {original.series_id && <p className="text-gray-400">🔁 Parte de una serie{original.edited_by_hand ? ' (editado a mano)' : ''}</p>}
-          {imported && <p className="text-gray-400">Importado de {original.source}</p>}
+          {imported && <p className="text-gray-400"><span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">de {original.source === 'wizards' ? 'Wizards' : original.source}</span>
+            {original.source === 'wizards' && original.external_id && <> · <a href={`https://locator.wizards.com/events/${original.external_id}`} target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">ver en el localizador</a></>}
+            {' · '}<button type="button" onClick={async () => { await api.post(`/events/${original.id}/unlink`); onChanged() }} className="text-indigo-400 hover:underline">desvincular</button>
+            <span className="block mt-1">Título, fecha, formato y entrada vienen de {original.source === 'wizards' ? 'Wizards' : original.source}; lo demás se puede editar.</span></p>}
           {original.conflicts.map(c => <p key={c} className="text-amber-400">⚠ {c}</p>)}
           <p className="text-gray-400">Inscritos: <span className="text-white">{original.signed_up ?? 0}{original.capacity ? ` / ${original.capacity}` : ''}</span>
             {original.signup_mode === 'none' && ' (sin inscripción)'}</p>
@@ -372,7 +378,7 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
         </div>
       )}
       {original && original.signup_mode === 'list' && <SignupList ev={original} onChanged={onChanged} />}
-      <label className={label}>Título<input required value={draft.title ?? ''} onChange={e => set('title', e.target.value)} className={field} /></label>
+      <label className={label}>Título<input required disabled={original?.locked_fields?.includes('title') ?? false} value={draft.title ?? ''} onChange={e => set('title', e.target.value)} className={field} /></label>
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>Tipo
           <select value={draft.kind} onChange={e => set('kind', e.target.value)} className={field}>
@@ -386,11 +392,11 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
           </select>
         </label>
       </div>
-      <label className={label}>Formato<input value={draft.format ?? ''} onChange={e => set('format', e.target.value)} placeholder="Commander, Constructed…" className={field} /></label>
-      <label className={label}>Fecha<input type="date" required value={draft.day} onChange={e => set('day', e.target.value)} className={field} /></label>
+      <label className={label}>Formato<input disabled={original?.locked_fields?.includes('format') ?? false} value={draft.format ?? ''} onChange={e => set('format', e.target.value)} placeholder="Commander, Constructed…" className={field} /></label>
+      <label className={label}>Fecha<input type="date" required disabled={original?.locked_fields?.includes('starts_at') ?? false} value={draft.day} onChange={e => set('day', e.target.value)} className={field} /></label>
       <div className="grid grid-cols-2 gap-2">
-        <label className={label}>Empieza<input type="time" required step={900} value={draft.start} onChange={e => set('start', e.target.value)} className={field} /></label>
-        <label className={label}>Termina<input type="time" required step={900} value={draft.end} onChange={e => set('end', e.target.value)} className={field} /></label>
+        <label className={label}>Empieza<input type="time" required disabled={original?.locked_fields?.includes('starts_at') ?? false} step={900} value={draft.start} onChange={e => set('start', e.target.value)} className={field} /></label>
+        <label className={label}>Termina<input type="time" required disabled={original?.locked_fields?.includes('ends_at') ?? false} step={900} value={draft.end} onChange={e => set('end', e.target.value)} className={field} /></label>
       </div>
       <label className={label}>Espacio
         <select value={draft.space_id ?? ''} onChange={e => set('space_id', e.target.value ? Number(e.target.value) : null)} className={field}>
@@ -400,7 +406,7 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>Cupo<input type="number" min={1} value={draft.capacity ?? ''} onChange={e => set('capacity', e.target.value ? Number(e.target.value) : null)} className={field} /></label>
-        <label className={label}>Entrada ($)<input type="number" min={0} step="0.01" value={draft.fee} onChange={e => set('fee', e.target.value)} className={field} /></label>
+        <label className={label}>Entrada ($)<input type="number" min={0} step="0.01" disabled={original?.locked_fields?.includes('entry_fee_cents') ?? false} value={draft.fee} onChange={e => set('fee', e.target.value)} className={field} /></label>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>Visibilidad

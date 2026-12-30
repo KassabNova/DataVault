@@ -305,3 +305,6 @@ register(SettingDef(key="private_events_prices", kind="str", group="store", labe
                     default="Cotiza según la zona, el horario y las personas."))
 register(SettingDef(key="private_events_rules", kind="str", group="store", label="Eventos privados: reglas de la casa",
                     default="Reserva con al menos 3 días de anticipación.\nEl horario incluye montaje y limpieza.\nTexto provisional: ajústalo a las reglas de la tienda."))
+# E9 task 7: Wizards Store & Event Locator id (locator.wizards.com/store/<id>); empty = no import
+register(SettingDef(key="wizards_store_id", kind="str", default="", group="store", label="Número de tienda en el localizador de Wizards",
+                    description="El número al final de locator.wizards.com/store/…; vacío = no se importan eventos."))

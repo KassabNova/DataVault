@@ -88,6 +88,8 @@ async def generate(db: AsyncSession, s: EventSeries, now: datetime | None = None
 def event_dict(e: Event, space_name: str | None = None, signed: int | None = None) -> dict:
     out = {f: getattr(e, f) for f in TEMPLATE}
     out.update(id=e.id, series_id=e.series_id, status=e.status, source=e.source, space_name=space_name,
+               external_id=getattr(e, "external_id", None),
+               locked_fields=__import__("json").loads(e.external_locked_fields) if getattr(e, "external_locked_fields", None) else [],
                starts_at=e.starts_at.isoformat(), ends_at=e.ends_at.isoformat(), signed_up=signed)
     return out
 
