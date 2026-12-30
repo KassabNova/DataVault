@@ -32,9 +32,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Prize plan and preview, pay as E2 ledger entries (once), guests handling; attendance points on completion (once per player).
   - _R8, R9_
 
-- [ ] 7. Staff UI
+- [x] 7. Staff UI
   - Torneos page rewrite: calendar list, create (single/recurring), event tabs (players, rounds with keyboard results, standings, prizes).
   - _R1–R6, R8_
+  - Done 2026-12-30: `pages/tournaments/TournamentsPage.tsx` at `/tienda/torneos` replaces `pages/Tournaments.tsx`: calendar tournament events (Preparar/Abrir), torneo de hoy, live and finished lists; runner with Jugadores (counter sign-up, check-in, retirar, ajustes), Ronda (keyboard results Q/W/E/R/D, undo, swap players, deshacer emparejamiento, round history, timer with pause/+5/reset), Posiciones, CSV. Recurring creation is the calendar's series dialog. Prizes tab waits for task 6.
 
 - [ ] 8. Store screen and public pages
   - Full-screen pairings/timer/standings with QR; public player page by event code; shop calendar with sign-up and waitlist; cancellation emails.

@@ -367,7 +367,7 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
           <p className="text-gray-400">Inscritos: <span className="text-white">{original.signed_up ?? 0}{original.capacity ? ` / ${original.capacity}` : ''}</span>
             {original.signup_mode === 'none' && ' (sin inscripción)'}</p>
           {original.tournament_id
-            ? <Link to="/tienda/torneos" className="text-indigo-400 hover:underline">Abrir torneo →</Link>
+            ? <Link to={`/tienda/torneos?id=${original.tournament_id}`} className="text-indigo-400 hover:underline">Abrir torneo →</Link>
             : original.signup_mode === 'tournament' && <Link to="/tienda/torneos" className="text-indigo-400 hover:underline">Ir a torneos →</Link>}
         </div>
       )}
