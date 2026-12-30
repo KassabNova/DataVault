@@ -59,6 +59,6 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/reportes', old: '/reports', label: 'Reportes', icon: '📈', group: 'admin', owner: true, element: <Reports /> },
   { path: '/tienda/sistema', old: '/system', label: 'Sistema', icon: '🩺', group: 'admin', element: <SystemPage /> },
   { path: '/tienda/actividad', old: '/activity', label: 'Actividad', icon: '🕘', group: 'admin', owner: true, element: <ActivityLog /> },
-  { path: '/tienda/configuracion', old: '/settings', label: 'Configuración', icon: '⚙️', group: 'admin', element: <Settings /> },
+  { path: '/tienda/configuracion', old: '/settings', label: 'Configuración', icon: '⚙️', group: 'admin', owner: true, element: <Settings /> },
   { path: '/tienda/usuarios', old: '/usuarios', label: 'Usuarios', icon: '👥', group: 'admin', owner: true, element: <StaffUsers /> },
 ]

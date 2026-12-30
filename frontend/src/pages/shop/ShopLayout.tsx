@@ -43,15 +43,15 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
 }
 
 /** An employee opening an owner page (E8 R2.4). */
-export function NoAccess() {
+export function NoAccess({ customer = false }: { customer?: boolean }) {
   return (
     <div className="p-10 flex flex-col sm:flex-row items-center gap-8 max-w-3xl">
       <Mascot pose="tableflip" className="w-40" />
       <div>
-        <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-pink mb-2">// solo el dueño</p>
+        <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-pink mb-2">{customer ? '// solo personal de la tienda' : '// solo el dueño'}</p>
         <h1 className="text-2xl font-bold">No tienes acceso a esta página</h1>
-        <p className="text-gray-500 mt-2">Pídele al dueño que lo revise contigo, o vuelve al resumen.</p>
-        <Link to="/tienda" className="inline-block mt-5 bg-s7-violet text-white font-semibold px-5 py-2 s7-cut-sm">Ir al resumen</Link>
+        <p className="text-gray-500 mt-2">{customer ? 'Esta sección es para el personal de Sector Seven. Tus pedidos, crédito y puntos están en tu cuenta.' : 'Pídele al dueño que lo revise contigo, o vuelve al resumen.'}</p>
+        <Link to={customer ? '/cuenta' : '/tienda'} className="inline-block mt-5 bg-s7-violet text-white font-semibold px-5 py-2 s7-cut-sm">{customer ? 'Ir a mi cuenta' : 'Ir al resumen'}</Link>
       </div>
     </div>
   )
@@ -136,7 +136,7 @@ function ShopHeader({ staff = false }: { staff?: boolean }) {
         <nav className="ml-auto flex items-center gap-4 text-sm">
           {isStaff && <Link to="/tienda/caja" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
           {isStaff && !staff && <Link to="/tienda" className="hover:text-white hidden sm:block">Tienda</Link>}
-          {staff && account && <span className="hidden sm:block text-gray-400 truncate max-w-48" title={account.email}>{account.name} · {account.role === 'owner' ? 'dueño' : 'staff'}</span>}
+          {staff && account && <span className="hidden sm:block text-gray-400 truncate max-w-48" title={account.email}>{account.name} · {account.role === 'owner' ? 'dueño' : 'empleado'}</span>}
           {account?.type === 'customer' && <Link to="/cuenta" className="hover:text-white hidden sm:block">Mi cuenta</Link>}
           {account?.type === 'customer' && <Link to="/mis-pedidos" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
           {account

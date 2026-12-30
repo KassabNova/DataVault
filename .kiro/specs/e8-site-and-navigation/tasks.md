@@ -36,9 +36,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 c
   - _R3_
   - Done 2026-12-29: `/entrar` for staff and customers with remember, reset and sign-up (E0 tasks 6–7); `/contrasena/:token`; return to `from`.
 
-- [ ] 6. Enforcement (needs E0 tasks 6b and 7)
+- [x] 6. Enforcement (needs E0 tasks 6b and 7)
   - Guards backed by the API's 401/403; screenshots of the header for each role.
   - _R2.4, R2.5_
+  - Done 2026-12-30: role audit (`deploy/role-audit.mjs`, Playwright on a demo copy): 24 staff pages × guest/customer/employee/owner, landing page plus every 401/403 while loading. Found and fixed: Configuración was open to employees while its API (`/admin/settings`, `/admin/games`) refused them → now owner-only; a logged-in customer opening /tienda was sent to the login page → now «No tienes acceso» with a link to Mi cuenta; header said «staff» → «empleado». Final run: guest → login 24/24, customer → no access 24/24, employee → 20 pages with no 401/403 and 4 owner pages blocked, owner 24/24. Header screenshots per role in docs/screens/role-*.png. Not covered: 403s from actions (buttons) after the page loads.
 
 ## Order
 

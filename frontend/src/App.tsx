@@ -32,7 +32,7 @@ function LegacyRedirect({ to }: { to: string }) {
 }
 
 function StaffLayout() {
-  const { ready, isStaff, isOwner } = useSession()
+  const { ready, isStaff, isOwner, account } = useSession()
   const location = useLocation()
   const path = location.pathname.replace(/\/+$/, '') || '/'
   const page = STAFF_PAGES.find(p => p.path === path)
@@ -41,6 +41,7 @@ function StaffLayout() {
   // Anything that isn't a staff page is a 404 for everyone (not a login prompt).
   if (!page) return <Routes><Route element={<ShopLayout />}><Route path="*" element={<NotFound />} /></Route></Routes>
   if (!ready) return <div className="dark s7-backdrop min-h-screen" />
+  if (!isStaff && account?.type === 'customer') return <Routes><Route element={<ShopLayout />}><Route path="*" element={<NoAccess customer />} /></Route></Routes>
   if (!isStaff) return <Navigate to={`/entrar?from=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return <StaffShell>{page.owner && !isOwner ? <NoAccess /> : page.element}</StaffShell>
 }
