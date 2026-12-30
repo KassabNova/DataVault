@@ -225,3 +225,23 @@ class TallerRequest(Base):
     order_id: Mapped[int | None] = mapped_column(ForeignKey("order.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class BoardGameInfo(Base):
+    """Juegos de mesa catalog details (players, time, level, mechanics…) for one board-game SKU."""
+    __tablename__ = "board_game_info"
+
+    sku_id: Mapped[int] = mapped_column(ForeignKey("sku.id"), primary_key=True)
+    language: Mapped[str | None] = mapped_column(String)
+    min_players: Mapped[int | None] = mapped_column(Integer)
+    max_players: Mapped[int | None] = mapped_column(Integer)
+    min_minutes: Mapped[int | None] = mapped_column(Integer)
+    max_minutes: Mapped[int | None] = mapped_column(Integer)
+    level: Mapped[str | None] = mapped_column(String)
+    min_age: Mapped[int | None] = mapped_column(Integer)
+    game_type: Mapped[str | None] = mapped_column(String)
+    mechanics: Mapped[str] = mapped_column(String, nullable=False, default="[]")
+    themes: Mapped[str] = mapped_column(String, nullable=False, default="[]")
+    occasions: Mapped[str] = mapped_column(String, nullable=False, default="[]")
+    publisher: Mapped[str | None] = mapped_column(String)
+    compare_at_cents: Mapped[int | None] = mapped_column(Integer)

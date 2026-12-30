@@ -80,7 +80,7 @@ export default function ShopHome() {
         <SectionHeading kicker="por tipo" title="QUE BUSCAS?" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {data.categories.map(c => (
-            <Link key={c.id} to={`/catalogo?type=${c.id}`}
+            <Link key={c.id} to={c.id === 'board_game' ? '/juegos-de-mesa' : c.id === 'printed_3d' ? '/taller' : `/catalogo?type=${c.id}`}
                   className="s7-cut-sm bg-s7-panel/70 border border-s7-line hover:border-s7-violet hover:bg-s7-wall/30 p-5 flex items-center gap-4 transition-colors">
               <CategoryIcon id={c.id} className="w-9 h-9 shrink-0 text-s7-neon" />
               <span>

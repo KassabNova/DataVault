@@ -13,6 +13,7 @@ import { errorText } from '../pos/util'
 import { Label } from './Label'
 import { PriceBox, type PriceChoice } from './PriceBox'
 import { shrinkImage } from '../../services/images'
+import { BoardGameFields } from './BoardGameFields'
 
 interface Sku {
   id: number; code: string; name: string; category_id: string; game_id: string | null; shelf_price_cents: number | null
@@ -369,6 +370,7 @@ function EditDialog({ sku, cats, onClose, onSaved, onLabel, onDeleted, canDelete
           {form.online && <label className="flex items-center gap-2 text-xs text-gray-500">unidades en línea <input type="number" min={0} value={form.online_qty} onChange={set('online_qty')} className={`${fieldAuto} w-20`} /></label>}
           <label className="flex items-center gap-2"><input type="checkbox" checked={form.active} onChange={set('active')} /> Activo</label>
         </div>
+        {sku.category_id === 'board_game' && <BoardGameFields skuId={sku.id} />}
         {form.category_id === 'printed_3d' && (
           <div className="sm:col-span-2 flex flex-wrap items-end gap-4 text-sm border dark:border-gray-700 rounded p-3">
             <span className="text-xs text-gray-500 w-full">Taller 3D: se muestra en /taller</span>

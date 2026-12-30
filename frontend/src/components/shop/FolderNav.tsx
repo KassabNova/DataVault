@@ -8,6 +8,11 @@ import { CATEGORY_BLURB, CATEGORY_LABEL, gameStyle, useShopData } from './data'
 import { CategoryIcon } from './icons'
 
 type FolderId = 'tcg' | 'mesa' | 'hobby' | 'eventos'
+const BG_OCCASIONS: [string, string, string][] = [
+  ['para-dos', 'Para dos', 'Para jugar en pareja'], ['cooperativos', 'Cooperativos', 'Todos contra el juego'],
+  ['para-fiestas', 'Para fiestas', 'Muchos jugadores, muchas risas'], ['familiares', 'Familiares', 'Para jugar con los niños'],
+  ['estrategicos', 'Estratégicos', 'Para pensar en serio'], ['en-espanol', 'En español', 'Caja y reglas en español'],
+]
 const FOLDER_OF: Record<string, FolderId> = { single: 'tcg', sealed: 'tcg', board_game: 'mesa', accessory: 'hobby', hobby: 'hobby', printed_3d: 'hobby' }
 interface Entry { to: string; label: string; hint?: string; dot?: string; icon?: string; chips?: { to: string; label: string }[] }
 interface Folder { id: FolderId; label: string; icon: string; blurb: string; entries: Entry[]; footer?: Entry }
@@ -26,7 +31,15 @@ function useFolders(): Folder[] {
       })),
       footer: { to: '/catalogo?type=sealed', label: 'Todo el sellado →' },
     },
-    { id: 'mesa', label: 'Juegos de mesa', icon: 'board_game', blurb: 'Para la mesa del viernes, en casa o en la tienda.', entries: inFolder('mesa') },
+    {
+      id: 'mesa', label: 'Juegos de mesa', icon: 'board_game', blurb: 'Para la mesa del viernes, en casa o en la tienda.',
+      entries: [
+        { to: '/juegos-de-mesa', label: 'Todos los juegos de mesa', hint: 'Filtra por jugadores, duración, nivel y más', icon: 'board_game' },
+        ...BG_OCCASIONS.map(([k, label, hint]) => ({ to: `/juegos-de-mesa?ocasion=${k}`, label, hint, icon: 'board_game' })),
+        ...inFolder('mesa').filter(e => !e.to.includes('board_game')),
+      ],
+      footer: { to: '/juegos-de-mesa?stock=1', label: 'Solo lo que hay en tienda →' },
+    },
     { id: 'hobby', label: 'Hobby y accesorios', icon: 'hobby', blurb: 'Protege tus cartas y pinta tus miniaturas.', entries: inFolder('hobby') },
     {
       id: 'eventos', label: 'Eventos', icon: 'events', blurb: 'Torneos, noches casuales y eventos privados.',

@@ -410,7 +410,7 @@ async def update_sku_category(category_id: str, body: CategoryUpdate, db: AsyncS
 # ---- owner: delete a product created by mistake -----------------------------------------------
 # Only for a SKU nothing else points at (no sale, order, trade-in, count, scan or event). One with
 # history must be deactivated instead, so past receipts and reports keep their lines.
-_OWN = {"sku_barcode", "stock_movement", "price_alert"}   # removed together with the SKU
+_OWN = {"sku_barcode", "stock_movement", "price_alert", "board_game_info"}   # removed together with the SKU
 _LABEL = {"sale_line": "ventas", "order_line": "pedidos", "trade_in_item": "compras", "stock_count_line": "conteos",
           "event": "eventos", "sale": "ventas"}
 
@@ -443,6 +443,7 @@ async def delete_sku(sku_id: int, db: AsyncSession = Depends(get_db), who: Actor
     await db.execute(delete(SkuBarcode).where(SkuBarcode.sku_id == sku_id))
     await db.execute(delete(StockMovement).where(StockMovement.sku_id == sku_id))
     await db.execute(text("DELETE FROM price_alert WHERE sku_id = :i"), {"i": sku_id})
+    await db.execute(text("DELETE FROM board_game_info WHERE sku_id = :i"), {"i": sku_id})
     await db.delete(sku)
     await log_action(db, "sku", sku_id, "delete", snapshot, actor=who)
     await db.commit()
@@ -476,3 +477,58 @@ async def upload_sku_image(sku_id: int, image: UploadFile = File(...), db: Async
     await log_action(db, "sku", sku.id, "image", {"old": old, "new": sku.image_url}, actor=who)
     await db.commit()
     return (await svc.describe(db, [sku]))[0]
+
+
+# ---- board game details (Juegos de mesa filters) -------------------------------------------------
+
+class BoardGameIn(BaseModel):
+    language: str | None = Field(None, pattern="^(es|en|es_en|multi)$")
+    min_players: int | None = Field(None, ge=1, le=100)
+    max_players: int | None = Field(None, ge=1, le=100)
+    min_minutes: int | None = Field(None, ge=1, le=1440)
+    max_minutes: int | None = Field(None, ge=1, le=1440)
+    level: str | None = Field(None, pattern="^(ligero|medio|pesado|exigente)$")
+    min_age: int | None = Field(None, ge=0, le=99)
+    game_type: str | None = Field(None, pattern="^(base|expansion|edicion_especial)$")
+    mechanics: list[str] = []
+    themes: list[str] = []
+    occasions: list[str] = []
+    publisher: str | None = Field(None, max_length=120)
+    compare_at_cents: int | None = Field(None, ge=0)
+
+
+@router.get("/skus/{sku_id}/board-game")
+async def get_board_game(sku_id: int, db: AsyncSession = Depends(get_db)):
+    from app.models.sku import BoardGameInfo
+    from app.services import board_games
+    await _get(db, sku_id)
+    return board_games.info_dict(await db.get(BoardGameInfo, sku_id))
+
+
+@router.put("/skus/{sku_id}/board-game")
+async def put_board_game(sku_id: int, body: BoardGameIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    import json
+    from app.models.sku import BoardGameInfo
+    from app.services import board_games as bg
+    sku = await _get(db, sku_id)
+    if sku.category_id != "board_game":
+        raise HTTPException(422, "solo los juegos de mesa llevan ficha")
+    if body.min_players and body.max_players and body.max_players < body.min_players:
+        raise HTTPException(422, "el máximo de jugadores es menor que el mínimo")
+    if body.min_minutes and body.max_minutes and body.max_minutes < body.min_minutes:
+        raise HTTPException(422, "la duración máxima es menor que la mínima")
+    for vals, allowed, what in ((body.mechanics, set(bg.MECHANICS), "mecánica"), (body.themes, set(bg.THEMES), "temática"),
+                                (body.occasions, set(bg.TAGGED_OCCASIONS), "ocasión")):
+        if set(vals) - allowed:
+            raise HTTPException(422, f"{what} no válida: {', '.join(sorted(set(vals) - allowed))}")
+    row = await db.get(BoardGameInfo, sku_id) or BoardGameInfo(sku_id=sku_id)
+    data = body.model_dump()
+    for k in ("mechanics", "themes", "occasions"):
+        data[k] = json.dumps(sorted(set(data[k])), ensure_ascii=False)
+    data["publisher"] = (data["publisher"] or "").strip() or None
+    for k, v in data.items():
+        setattr(row, k, v)
+    db.add(row)
+    await log_action(db, "sku", sku_id, "board_game", body.model_dump(), actor=who)
+    await db.commit()
+    return bg.info_dict(row)

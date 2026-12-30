@@ -17,6 +17,7 @@ import ShopCheckout from './pages/shop/ShopCheckout'
 import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
 import { LegalPage, NotFound, ProductPage, VisitPage } from './pages/shop/PublicPages'
 import Taller from './pages/shop/Taller'
+import BoardGames from './pages/shop/BoardGames'
 import Login, { SetPassword } from './pages/auth/Login'
 import { useSession } from './app/session'
 import { SessionProvider } from './app/SessionProvider'
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="cuenta" element={<MyAccount />} />
           <Route path="visitanos" element={<VisitPage />} />
           <Route path="taller" element={<Taller />} />
+          <Route path="juegos-de-mesa" element={<BoardGames />} />
           <Route path="aviso-de-privacidad" element={<LegalPage doc="privacy" />} />
           <Route path="terminos" element={<LegalPage doc="terms" />} />
           <Route path="apartados" element={<LegalPage doc="pickup" />} />

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../services/api'
 import { formatMXN } from '../services/money'
+import { useGames } from '../services/games'
+import { gameStyle } from '../components/shop/data'
 
 interface InStore { sku_id: number; condition: string; finish: string; language: string; shelf_price_cents: number; sellable: number }
 interface Lookup { in_store: InStore[]; store: { buy_price: number | null } }
@@ -10,6 +12,8 @@ const setCode = (id: string | null | undefined) => (id ?? '').split(':').pop()!.
 
 export default function Kiosk() {
   const [query, setQuery] = useState('')
+  const [game, setGame] = useState('')
+  const games = useGames()
   const [results, setResults] = useState<any[]>([])
   const [selected, setSelected] = useState<any>(null)
   const [price, setPrice] = useState<Lookup | null>(null)
@@ -17,18 +21,18 @@ export default function Kiosk() {
   useEffect(() => {
     if (query.length < 2) { setResults([]); return }
     const t = setTimeout(async () => {
-      const { data } = await api.get('/public/catalog/search', { params: { q: query, per_page: 12 } })
+      const { data } = await api.get('/public/catalog/search', { params: { q: query, per_page: 24, game: game || undefined } })
       setResults(data)
     }, 300)
     return () => clearTimeout(t)
-  }, [query])
+  }, [query, game])
 
   const selectCard = async (card: any) => {
     setSelected(card); setPrice(null)
     try { const { data } = await api.get<Lookup>('/public/catalog/prices/lookup', { params: { card_id: card.id } }); setPrice(data) } catch { setPrice({ in_store: [], store: { buy_price: null } }) }
   }
 
-  const reset = () => { setSelected(null); setPrice(null); setQuery(''); setResults([]) }
+  const reset = () => { setSelected(null); setPrice(null); setQuery(''); setResults([]); setGame('') }
   const back = () => { setSelected(null); setPrice(null) }   // keep the search and its results
 
   // Unattended kiosk: after 90 s without a touch, go back to the start for the next customer.
@@ -106,8 +110,15 @@ export default function Kiosk() {
           placeholder="Nombre de la carta..."
           value={query}
           onChange={e => setQuery(e.target.value)}
-          className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-lg mb-6 focus:border-indigo-500 outline-none"
+          className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-lg mb-3 focus:border-indigo-500 outline-none"
         />
+        <div className="flex flex-wrap gap-2 mb-6">
+          <button onClick={() => setGame('')} className={`px-4 py-2 rounded-lg text-base border ${!game ? 'bg-indigo-600 border-indigo-600' : 'border-gray-700'}`}>Todos los juegos</button>
+          {games.map(g => (
+            <button key={g.id} onClick={() => setGame(g.id)} className={`px-4 py-2 rounded-lg text-base border ${game === g.id ? 'bg-indigo-600 border-indigo-600' : 'border-gray-700'}`}
+              style={game === g.id ? {} : { borderLeftColor: gameStyle(g.id).accent, borderLeftWidth: 4 }}>{g.label}</button>
+          ))}
+        </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
           {results.map(card => (
@@ -117,10 +128,12 @@ export default function Kiosk() {
               ) : (
                 <div className="aspect-[2.5/3.5] bg-gray-800 flex items-center justify-center text-xs text-gray-500">{card.name}</div>
               )}
-              <div className="text-xs text-gray-400 py-1 truncate px-1">{setCode(card.set_id)} #{card.collector_number}</div>
+              <div className="text-xs text-gray-400 py-1 truncate px-1">
+                {!game && <span style={{ color: gameStyle(card.game_id).accent }}>{gameStyle(card.game_id).short} · </span>}{setCode(card.set_id)} #{card.collector_number}</div>
             </button>
           ))}
         </div>
+        {query.length >= 2 && results.length === 0 && <p className="text-center text-gray-500 mt-6">Sin resultados{game ? ' en este juego' : ''}.</p>}
       </div>
     </div>
   )

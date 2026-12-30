@@ -129,6 +129,48 @@ async def product_image(name: str):
                         headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
 
 
+@router.get("/board-games/options")
+async def board_game_options():
+    from app.services import board_games
+    return board_games.options()
+
+
+@router.get("/board-games")
+async def board_games_catalog(q: str | None = None, sort: str = "name", page: int = Query(1, ge=1),
+                              per_page: int = Query(24, ge=1, le=48), stock: bool = False,
+                              idioma: str | None = None, jugadores: str | None = None, duracion: str | None = None,
+                              nivel: str | None = None, edad: str | None = None, precio: str | None = None,
+                              tipo: str | None = None, oferta: str | None = None, mecanica: str | None = None,
+                              tematica: str | None = None, editorial: str | None = None, ocasion: str | None = None,
+                              db: AsyncSession = Depends(get_db)):
+    """Juegos de mesa with the competitor's filter groups and live counts. Comma-separated values; out-of-stock
+    games are listed (as agotado) unless `stock` is set."""
+    from app.models.sku import BoardGameInfo
+    from app.services import board_games as bg
+    rows = (await db.execute(select(Sku, BoardGameInfo).outerjoin(BoardGameInfo, BoardGameInfo.sku_id == Sku.id).where(
+        Sku.category_id == "board_game", Sku.active.is_(True), Sku.available_online.is_(True), Sku.shelf_price_cents.is_not(None)))).all()
+    images = await _images(db, [s for s, _ in rows])
+    items = []
+    for s, info in rows:
+        it = _product_item(s, images)
+        it["info"] = bg.info_dict(info)
+        items.append(it)
+    if q:
+        words = q.lower().split()
+        items = [i for i in items if all(w in (i["name"] + " " + (i["info"]["publisher"] or "")).lower() for w in words)]
+    raw = {"idioma": idioma, "jugadores": jugadores, "duracion": duracion, "nivel": nivel, "edad": edad, "precio": precio,
+           "tipo": tipo, "oferta": oferta, "mecanica": mecanica, "tematica": tematica, "editorial": editorial, "ocasion": ocasion}
+    selected = {k: [x for x in v.split(",") if x] for k, v in raw.items() if v}
+    if stock:
+        selected["stock"] = ["si"]
+    shown, facets = bg.apply(items, selected)
+    key = {"price_asc": lambda i: i["price_cents"], "price_desc": lambda i: -i["price_cents"],
+           "new": lambda i: -i["id"]}.get(sort, lambda i: i["name"].lower())
+    shown.sort(key=key)
+    start = (page - 1) * per_page
+    return {"items": shown[start:start + per_page], "total": len(shown), "page": page, "facets": facets}
+
+
 @router.get("/legal")
 async def legal_texts(db: AsyncSession = Depends(get_db)):
     """Aviso de privacidad, términos del programa de puntos y política de apartados (owner-editable settings)."""
