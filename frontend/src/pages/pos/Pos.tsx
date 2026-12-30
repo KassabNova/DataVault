@@ -1,5 +1,6 @@
 // POS (E1 task 8): one ticket for singles, sealed, drinks, snacks, services.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { formatMXN, parseMXN } from '../../services/money'
 import { playSuccess } from '../../services/sound'
@@ -34,7 +35,11 @@ export default function Pos() {
   const [quick, setQuick] = useState<SkuLike[]>([])
   const [cats, setCats] = useState<Category[]>([])
   const [taxes, setTaxes] = useState<Record<string, number>>({})
-  const [dialog, setDialog] = useState<'pay' | 'custom' | 'discount' | 'return' | 'redeem' | null>(null)
+  const [dialog, setDialog] = useState<'pay' | 'custom' | 'discount' | 'return' | 'redeem' | 'ludoteca' | null>(null)
+  // Ludoteca (E10 R3): the access SKU × people plus the included drink at $0; the visit opens when the sale goes through.
+  const [visit, setVisit] = useState<{ people: number; table: string } | null>(null)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => { if (params.get('ludoteca')) { setDialog('ludoteca'); setParams({}, { replace: true }) } }, [params, setParams]) // eslint-disable-line react-hooks/set-state-in-effect
   const [rules, setRules] = useState<LoyaltyRules | null>(null)
   const [redeemCode, setRedeemCode] = useState<string | null>(null)
   const [pick, setPick] = useState<CatalogCard | null>(null)
@@ -109,6 +114,12 @@ export default function Pos() {
     try {
       const { data } = await api.post('/sales', { ...salePayload(cart, payments), ...(redeemCode ? { redeem_code: redeemCode } : {}) })
       setRedeemCode(null)
+      if (visit) {
+        await api.post('/library/visits', { people: visit.people, table_label: visit.table || null, customer_id: cart.customer?.id ?? null })
+          .then(r => api.patch(`/library/visits/${r.data.id}`, { sale_id: data.id })).then(() => toast(`Visita de ludoteca abierta${visit.table ? ` · ${visit.table}` : ''}`))
+          .catch(() => toast('La venta se registró, pero no se pudo abrir la visita; ábrela en Ludoteca', 'error'))
+        setVisit(null)
+      }
       playSuccess()
       setCart(EMPTY_CART); setDialog(null)
       const r = await api.get<ReceiptData>(`/sales/${data.id}/receipt`)
@@ -126,6 +137,7 @@ export default function Pos() {
     <div className="p-4 lg:p-6 h-full">
       <div className="flex flex-wrap items-center gap-3 mb-3">
         <h1 className="text-2xl font-bold mr-auto">Caja</h1>
+        <button onClick={() => setDialog('ludoteca')} className="text-sm border dark:border-gray-700 rounded px-3 py-1 hover:border-indigo-500">🎲 Ludoteca{visit ? ` · ${visit.people}` : ''}</button>
         <button onClick={() => setDialog('return')} className="text-sm text-indigo-600 hover:underline">Devolución</button>
       </div>
       <ShiftBar shift={shift} onChange={s => { setShift(s); if (!s) refreshShift() }} />
@@ -271,6 +283,20 @@ export default function Pos() {
         <DiscountDialog title="Descuento al ticket" initial={cart.ticketDiscount} onClose={() => setDialog(null)}
                         onApply={d => { setCart({ ...cart, ticketDiscount: d }); setDialog(null) }} />
       )}
+      {dialog === 'ludoteca' && <LudotecaDialog onClose={() => setDialog(null)} onAdd={async (people, table) => {
+        try {
+          const { data } = await api.get('/library/pos-info')
+          let c = addSku(cart, data.access, people)
+          if (data.drink) {
+            try {
+              c = addSku(c, data.drink, people)
+              const line = c.lines.find(l => l.sku_id === data.drink.id)!
+              c = updateLine(c, line.key, { discount: { kind: 'percent', value: 10000 } })
+            } catch (e) { toast(`Sin ${data.drink.name} en existencia: cóbralo sin bebida o cámbiala (${(e as Error).message})`, 'error') }
+          }
+          setCart(c); setVisit({ people, table }); setDialog(null)
+        } catch (e) { toast(errorText(e), 'error') }
+      }} />}
       {dialog === 'return' && <ReturnDialog shiftOpen={shiftOpen} onClose={() => setDialog(null)} onDone={() => { setDialog(null); refreshShift() }} />}
       {pick && <CardPickDialog card={pick} onClose={() => setPick(null)} onAdd={(sku, n) => { add(sku, n); setPick(null) }} />}
       {editing && (
@@ -432,6 +458,22 @@ function CustomLineDialog({ cats, taxes, onAdd, onClose }: {
       </div>
       <p className="text-xs text-gray-500 mt-2">No descuenta inventario. IVA {rate / 100}% incluido en el precio.</p>
       <button onClick={submit} className="w-full mt-4 bg-indigo-600 text-white rounded py-3 font-semibold">Agregar</button>
+    </Modal>
+  )
+}
+
+function LudotecaDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (people: number, table: string) => void }) {
+  const [people, setPeople] = useState('2')
+  const [table, setTable] = useState('')
+  const field = 'w-full bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-3 py-2 text-sm mt-1'
+  return (
+    <Modal title="Acceso a la ludoteca" onClose={onClose}>
+      <div className="space-y-3">
+        <label className="text-xs text-gray-500 block">Personas<input type="number" min={1} max={50} autoFocus value={people} onChange={e => setPeople(e.target.value)} className={field} /></label>
+        <label className="text-xs text-gray-500 block">Mesa (opcional)<input value={table} onChange={e => setTable(e.target.value)} placeholder="Mesa 3" className={field} /></label>
+        <p className="text-xs text-gray-500">Agrega el acceso por persona y la bebida incluida a $0. La visita se abre al cobrar.</p>
+        <button onClick={() => onAdd(Math.max(1, Number(people) || 1), table.trim())} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded py-2 font-semibold">Agregar al ticket</button>
+      </div>
     </Modal>
   )
 }

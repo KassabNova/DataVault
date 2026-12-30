@@ -57,7 +57,9 @@ async def lend(db: AsyncSession, visit: LibraryVisit, copy: LibraryCopy, *, over
     if visit.closed_at is not None:
         raise LibraryError("esa visita ya se cerró")
     if copy.status != "available":
-        raise LibraryError(f"la copia {copy.code} no está disponible ({copy.status})")
+        label = {"on_loan": "está en otra mesa", "missing_pieces": "tiene piezas faltantes", "in_repair": "está en reparación",
+                 "retired": "está retirada"}.get(copy.status, copy.status)
+        raise LibraryError(f"la copia {copy.code} no se puede prestar: {label}")
     if not override and await open_loans(db, visit.id):
         raise LibraryError("esta mesa ya tiene un juego; que lo regresen primero (o autoriza otro)")
     loan = LibraryLoan(visit_id=visit.id, copy_id=copy.id, out_at=datetime.utcnow(), staff_user_id=staff_id)

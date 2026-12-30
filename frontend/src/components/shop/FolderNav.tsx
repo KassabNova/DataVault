@@ -35,6 +35,7 @@ function useFolders(): Folder[] {
       id: 'mesa', label: 'Juegos de mesa', icon: 'board_game', blurb: 'Para la mesa del viernes, en casa o en la tienda.',
       entries: [
         { to: '/juegos-de-mesa', label: 'Todos los juegos de mesa', hint: 'Filtra por jugadores, duración, nivel y más', icon: 'board_game' },
+        { to: '/ludoteca', label: 'Juega en la Ludoteca', hint: 'Ven a probarlos en la tienda', icon: 'events' },
         ...BG_OCCASIONS.map(([k, label, hint]) => ({ to: `/juegos-de-mesa?ocasion=${k}`, label, hint, icon: 'board_game' })),
         ...inFolder('mesa').filter(e => !e.to.includes('board_game')),
       ],
@@ -112,6 +113,7 @@ export function FolderNav() {
             </button>
           )
         })}
+        <Link to="/ludoteca" className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:text-white"><CategoryIcon id="board_game" className="w-4 h-4" />Ludoteca</Link>
         <Link to="/visitanos" className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:text-white"><CategoryIcon id="visit" className="w-4 h-4" />Visítanos</Link>
       </div>
       {current && (
@@ -142,6 +144,7 @@ export function FolderAccordion({ onNavigate }: { onNavigate: () => void }) {
           </div>
         </div>
       ))}
+      <Link to="/ludoteca" className="flex items-center gap-3 py-3 text-white"><CategoryIcon id="board_game" className="w-5 h-5 text-s7-neon" />Ludoteca</Link>
       <Link to="/visitanos" className="flex items-center gap-3 py-3 text-white"><CategoryIcon id="visit" className="w-5 h-5 text-s7-neon" />Visítanos</Link>
     </div>
   )
