@@ -44,9 +44,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R1.3, R7, R2.1_
   - Done 2026-12-30: `GET /api/v1/public/tournaments/{code}` (short public names «Ana G.», current round pairings, timer with server time, standings / final places). `/torneo/:code` player page (find my table, saved name) and `/torneo/:code/pantalla` TV screen (big local countdown, pairings by player in 1–3 columns, QR to the player page, standings between rounds; polls 5 s). Links: Pantalla / Página pública on the staff torneo page, «Ver emparejamientos» on the event page. Waiting-list promotion in a tournament now emails `event_spot`. Shop calendar, sign-up and waitlist were already done in E9.
 
-- [ ] 9. Player history
+- [x] 9. Player history
   - Events on customer detail and "Mi cuenta".
   - _R10.1_
+  - Done 2026-12-30: app/tournaments/history.py; `GET /customers/{id}/tournaments` (staff) and `GET /public/me/tournaments` (customer); shared TournamentHistoryTable (date, place «1.º de 8», record, prize credit + product, totals) on the staff customer profile and in Mi cuenta → «Mis torneos». CSV export (R10.2) was done in task 4.
 
 ## Order
 

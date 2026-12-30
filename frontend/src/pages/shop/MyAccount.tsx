@@ -6,6 +6,8 @@ import { api } from '../../services/api'
 import { formatMXN } from '../../services/money'
 import { useSession } from '../../app/session'
 import { Mascot } from '../../components/Mascot'
+import { TournamentHistoryTable } from '../../components/TournamentHistory'
+import { useTournamentHistory } from '../../services/tournamentHistory'
 
 interface Me {
   id: number; name: string; email: string; code: string; credit_cents: number; points_cents: number; points: number
@@ -72,6 +74,7 @@ export default function MyAccount() {
       </div>
 
       <MyEvents />
+      <MyTournaments />
 
       <div className="grid md:grid-cols-[3fr_2fr] gap-4">
         <section className={panel}>
@@ -127,6 +130,17 @@ function BirthdayForm({ onSave }: { onSave: (day: number, month: number) => void
 
 interface MyEvent { id: number; title: string; starts_at: string; status: string; space_name: string | null; signup_status: string }
 const WHEN = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+function MyTournaments() {
+  const rows = useTournamentHistory('/public/me/tournaments')
+  if (!rows || rows.length === 0) return null
+  return (
+    <section className={`${panel} mb-6`}>
+      <h2 className="text-xs uppercase tracking-widest text-gray-400 mb-3">Mis torneos</h2>
+      <TournamentHistoryTable rows={rows} dark link={r => r.public_code && r.status !== 'registration' ? `/torneo/${r.public_code}` : `/eventos/${r.event_id}`} />
+    </section>
+  )
+}
 
 function MyEvents() {
   const [data, setData] = useState<{ upcoming: MyEvent[]; past: MyEvent[] } | null>(null)

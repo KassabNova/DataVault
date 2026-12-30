@@ -125,6 +125,14 @@ async def edit(cid: int, body: CustomerPatch, db: AsyncSession = Depends(get_db)
     return svc.to_dict(c, full=True)
 
 
+@router.get("/{cid}/tournaments")
+async def customer_tournaments(cid: int, db: AsyncSession = Depends(get_db)):
+    """E3 R10.1: events played, with date, final place, record and prizes."""
+    from app.tournaments import history
+    await _get(db, cid)
+    return await history.for_customer(db, cid)
+
+
 @router.get("/{cid}/ledger")
 async def ledger_entries(cid: int, account: str | None = None, limit: int = Query(100, ge=1, le=500),
                          db: AsyncSession = Depends(get_db)):
@@ -267,6 +275,12 @@ async def unsubscribe(body: UnsubIn, db: AsyncSession = Depends(get_db)):
     await log_action(db, "customer", c.id, "unsubscribe", user="link")
     await db.commit()
     return {"ok": True, "name": c.name.split(" ")[0]}
+
+
+@public_router.get("/me/tournaments")
+async def my_tournaments(db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    from app.tournaments import history
+    return await history.for_customer(db, customer.id)
 
 
 @public_router.get("/me/loyalty")

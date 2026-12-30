@@ -1,6 +1,8 @@
 // Customers (E2 task 7, staff side): search, balances, ledger, purchases,
 // profile edit, manual adjustments and privacy deletion.
 import { useCallback, useEffect, useState } from 'react'
+import { TournamentHistoryTable } from '../../components/TournamentHistory'
+import { useTournamentHistory } from '../../services/tournamentHistory'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { formatMXN, parseMXN } from '../../services/money'
@@ -124,11 +126,22 @@ function CustomerView({ id, onBack }: { id: number; onBack: () => void }) {
           ))}
           {c.sales.length === 0 && <p className="text-sm text-gray-500">Sin compras.</p>}
         </section>
+        <section className="bg-white dark:bg-gray-800 rounded p-4 lg:col-span-2">
+          <h2 className="text-xs font-semibold text-gray-500 uppercase mb-2">Torneos</h2>
+          <CustomerTournaments id={id} />
+        </section>
       </div>
       {adjust && <AdjustDialog id={id} account={adjust} onClose={() => setAdjust(null)} onDone={() => { setAdjust(null); load() }} />}
       {edit && <EditDialog c={c} onClose={() => setEdit(false)} onDone={() => { setEdit(false); load() }} />}
     </div>
   )
+}
+
+function CustomerTournaments({ id }: { id: number }) {
+  const rows = useTournamentHistory(`/customers/${id}/tournaments`)
+  if (!rows) return <p className="text-sm text-gray-500">Cargando…</p>
+  if (!rows.length) return <p className="text-sm text-gray-500">No ha jugado torneos.</p>
+  return <TournamentHistoryTable rows={rows} link={r => `/tienda/torneos?id=${r.tournament_id}`} />
 }
 
 function Balance({ label, value, sub, onAdjust }: { label: string; value: string; sub?: string; onAdjust?: () => void }) {
