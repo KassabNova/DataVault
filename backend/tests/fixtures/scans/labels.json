@@ -1,0 +1,18 @@
+{
+  "_note": "The 15 early fi-8170 scans (full A4 pages, 600 dpi) in backend/data/scans/processed/. Correct card per file, checked against the printed code and the name.",
+  "FightOrFlight.png": ["riftbound", "riftbound:origins:168/298"],
+  "FightOrFligh2.png": ["riftbound", "riftbound:origins:168/298"],
+  "FightOrFligh3.png": ["riftbound", "riftbound:origins:168/298"],
+  "FightOrFlight4.png": ["riftbound", "riftbound:origins:168/298"],
+  "MegaTusk.png": ["riftbound", "riftbound:unleashed:126/219"],
+  "MisterRoot.png": ["riftbound", "riftbound:unleashed:127/219"],
+  "StarCrossed.png": ["riftbound", "riftbound:unleashed:128/219"],
+  "ViciousSnapJaws.png": ["riftbound", "riftbound:unleashed:129/219"],
+  "Rebuke.png": ["riftbound", "riftbound:origins:172/298"],
+  "ShipyardSkulker.png": ["riftbound", "riftbound:origins:175/298"],
+  "MTG-WurmwallSweeperEoE.png": ["mtg", "mtg:eoe:249"],
+  "MTG-PlainsEoE.png": ["mtg", "mtg:eoe:267"],
+  "MTG-SwampEoE.png": ["mtg", "mtg:eoe:271"],
+  "MTG-LanderTokenEoE.png": ["mtg", "mtg:teoe:8"],
+  "MTG-SliverTokenEoE.png": ["mtg", "mtg:teoe:1"]
+}

@@ -21,12 +21,13 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - Tests: synthetic rotated / two-card / back / blank images; every fixture scan yields one upright card.
   - _R1_
 
-- [ ] 3. Printed code reader
+- [x] 3. Printed code reader
   - `app/recognition/code.py`: RapidOCR (ONNX) on per-game strips of the normalized card; parsers with OCR-confusion fixes: Riftbound `SET · nnn/ttt`, Pokémon `nnn/ttt` (+ set total to narrow sets), MTG 2015+ `rarity nnnn / SET • LANG`.
   - Set-code alias table per game (Scryfall codes; Riftbound `OGN` → origins); lookup `(game, set, number)` → card(s).
   - Language: MTG reads `EN`/`SP`/`JP`… from the strip; other games use the batch default. Japanese printings with their own set codes or numbering are flagged `review` until the catalog has them (Pokémon Japanese is out of E4's scope).
   - Report per game on the calibration set: code read rate, correct-card rate, time per card.
   - _R3_
+  - Done 2026-12-30: `app/recognition/code.py` (Pillow crop of full-page scans, per-game strips with 2× upscale for MTG, RapidOCR, 180° retry, parsers, alias table OGN/OGS/SFD/UNL, MTG tokens → `t<set>`, MTG language). Recognition deps in `requirements-recognition.txt`, Docker only (image 441 → 807 MB). `scripts/eval_code_reader.py` on the 15 early scans (`tests/fixtures/scans/labels.json`): **Riftbound 10/10, MTG 5/5 correct and unique**, 1.2–2.2 s per card including cropping a 600 dpi A4 page (PaperStream crops at 300 dpi will be faster). Parser and lookup unit tests run without OCR. Not yet tested: Pokémon (no scans), Spanish/Japanese, foils, old MTG frames, penny sleeves; that's task 1's calibration set.
 
 - [ ] 4. Image check against the candidate
   - For the card(s) the code points to, fetch the catalog image once and cache it (`data/recognition/refs/<card_id>.jpg`, no full mirror).
@@ -91,7 +92,7 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - Weekly binder report done 2026-12-30 (`GET /locations/binder-report`, Monday job, Dashboard line, «Hecho» per move).
 
 - [ ] 15. Initial load of the existing ~15,000 cards
-  - Batch kind `initial_load`: for cards already in the system it sets the location without adding stock, and lists cards that were scanned but had no stock (to add) or had stock but weren't scanned (to check); for cards not yet in the system it adds them like an intake.
+  - Owner 2026-12-30: the ~15,000 cards are **not** in the system yet, so the initial load is ordinary intake batches (they add stock and place it); no reconciliation needed. What this task adds is throughput: a progress view (batches done, cards added, cards still in «Sin ubicar») and planning for drawer space.
   - Progress view: batches done, cards placed, cards still in «Sin ubicar».
   - At ~100 cards per batch this is ~150 batches; plan it outside store hours over a few weeks.
 

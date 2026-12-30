@@ -10,6 +10,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install Python deps
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-recognition.txt .
+RUN pip install --no-cache-dir -r requirements-recognition.txt \
+ && pip uninstall -y opencv-python \
+ && pip install --no-cache-dir --force-reinstall --no-deps opencv-python-headless==5.1.0.95 \
+ && python -c "import cv2, rapidocr_onnxruntime"
 
 # Copy app code
 COPY . .
