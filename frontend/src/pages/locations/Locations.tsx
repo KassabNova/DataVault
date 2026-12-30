@@ -1,0 +1,124 @@
+// Staff: drawers, stacks and binders (E5) with the "Acomodar" planner that files «Sin ubicar» into stacks.
+import { useCallback, useEffect, useState } from 'react'
+import { api } from '../../services/api'
+import { useGames } from '../../services/games'
+import { useToast } from '../../components/Toast'
+import { useConfirm } from '../../components/ConfirmDialog'
+import { errorText } from '../pos/util'
+
+interface Loc { id: number; kind: string; parent_id: number | null; code: string; label: string | null; game_id: string | null; tier: string | null; active: boolean; skus: number; units: number; state?: string }
+interface Tree { locations: Loc[]; stack_capacity: number; stack_refill_below: number; drawer_capacity: number }
+interface PlanStack { code: string; label: string | null; new: boolean; before: number; from: number; to: number; items: { sku_id: number; name: string; qty: number }[] }
+interface Plan { drawer: { code: string; label: string | null }; stacks: PlanStack[]; binders: { sku_id: number; name: string; qty: number; tier: string; game_id: string | null; code: string | null; label: string | null }[]
+  units_to_stacks: number; units_to_binders: number; missing_binders: string[]; drawer_full: boolean }
+
+const field = 'bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-2 py-1.5 text-sm'
+const btn = 'bg-indigo-600 hover:bg-indigo-700 text-white rounded px-3 py-1.5 text-sm disabled:opacity-40'
+const btn2 = 'border dark:border-gray-700 rounded px-3 py-1.5 text-sm hover:border-indigo-500'
+const TIER: Record<string, string> = { special: 'Especial', super: 'Súper' }
+const STATE: Record<string, string> = { full: 'llena', refill: 'por rellenar', ok: '' }
+
+export default function Locations() {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const games = useGames()
+  const [tree, setTree] = useState<Tree | null>(null)
+  const [open, setOpen] = useState<Loc | null>(null)
+  const [contents, setContents] = useState<{ sku_id: number; code: string; name: string; qty: number }[]>([])
+  const [newDrawer, setNewDrawer] = useState({ label: '', game_id: '' })
+  const [newBinder, setNewBinder] = useState({ label: '', game_id: '', tier: 'special' })
+  const [pf, setPf] = useState({ drawer: '', game: '' })
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const load = useCallback(() => api.get<Tree>('/locations').then(r => setTree(r.data)), [])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { if (open) api.get(`/locations/${open.id}/contents`).then(r => setContents(r.data)) }, [open])
+  const create = async (body: Record<string, unknown>) => { try { const { data } = await api.post('/locations', body); toast(`Creado ${data.code}`); load(); return data } catch (e) { toast(errorText(e), 'error') } }
+  const ask = async () => { setPlan(null); try { const { data } = await api.post('/locations/plan', { drawer_id: Number(pf.drawer), game_id: pf.game || null }); setPlan(data) } catch (e) { toast(errorText(e), 'error') } }
+  const apply = async () => {
+    if (!plan || !(await confirm({ message: `¿Mover ${plan.units_to_stacks} cartas a las pilas y ${plan.binders.filter(b => b.code).reduce((n, b) => n + b.qty, 0)} a carpetas?`, confirmText: 'Acomodar' }))) return
+    try { const { data } = await api.post('/locations/plan/apply', { drawer_id: Number(pf.drawer), game_id: pf.game || null }); toast(`Se acomodaron ${data.moved} cartas`); setPlan(null); load() } catch (e) { toast(errorText(e), 'error') }
+  }
+  if (!tree) return <p className="p-6 text-gray-500">Cargando…</p>
+  const L = tree.locations
+  const hold = L.find(l => l.kind === 'holding')
+  const drawers = L.filter(l => l.kind === 'drawer' && l.active)
+  const binders = L.filter(l => l.kind === 'binder' || l.kind === 'case')
+  const gname = (id: string | null) => (id ? games.find(g => g.id === id)?.label ?? id : null)
+  const row = (l: Loc) => (
+    <button key={l.id} onClick={() => setOpen(l)} className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left hover:bg-indigo-600/10 ${open?.id === l.id ? 'bg-indigo-600/15' : ''}`}>
+      <span className="font-mono w-20">{l.code}</span><span className="flex-1 truncate">{l.label ?? ''}{l.tier && ` · ${TIER[l.tier]}`}{l.game_id && <span className="text-gray-500"> · {gname(l.game_id)}</span>}</span>
+      <span className={`text-xs ${l.state === 'full' ? 'text-red-500' : l.state === 'refill' ? 'text-amber-500' : 'text-gray-500'}`}>{l.units}{l.kind === 'stack' ? `/${tree.stack_capacity}` : ''} {STATE[l.state ?? ''] ?? ''}</span>
+    </button>
+  )
+  return (
+    <div className="p-6 max-w-6xl space-y-5">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h1 className="text-2xl font-bold mr-auto">Ubicaciones</h1>
+        <span className="text-sm text-gray-500">Pilas de {tree.stack_capacity} · rellenar con menos de {tree.stack_refill_below} · ajustes en Configuración → Ubicaciones</span>
+      </div>
+
+      <section className="bg-white dark:bg-gray-800 rounded p-4 space-y-3">
+        <div className="flex flex-wrap items-end gap-2">
+          <p className="font-semibold w-full">Acomodar «Sin ubicar» <span className="text-sm font-normal text-gray-500">({hold?.units ?? 0} cartas esperando)</span></p>
+          <label className="text-xs text-gray-500">Cajón<select value={pf.drawer} onChange={e => setPf({ ...pf, drawer: e.target.value })} className={`${field} block mt-1 min-w-48`}>
+            <option value="">— Elige —</option>{drawers.map(d => <option key={d.id} value={d.id}>{d.code}{d.label ? ` · ${d.label}` : ''}{d.game_id ? ` (${gname(d.game_id)})` : ''}</option>)}</select></label>
+          <label className="text-xs text-gray-500">Solo un juego (opcional)<select value={pf.game} onChange={e => setPf({ ...pf, game: e.target.value })} className={`${field} block mt-1`}>
+            <option value="">Todos mezclados</option>{games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
+          <button disabled={!pf.drawer} onClick={ask} className={btn}>Ver plan</button>
+          {plan && <button disabled={!plan.units_to_stacks && !plan.binders.some(b => b.code)} onClick={apply} className={btn}>Aplicar</button>}
+        </div>
+        {plan && (
+          <div className="text-sm space-y-2">
+            {plan.stacks.length === 0 && plan.binders.length === 0 && <p className="text-gray-500">No hay cartas por acomodar con este filtro.</p>}
+            {plan.stacks.length > 0 && <p className="text-gray-500">Toma la pila en el orden de la lista (por juego y nombre) y córtala así:</p>}
+            <ol className="space-y-1">{plan.stacks.map(s => (
+              <li key={s.code} className="border dark:border-gray-700 rounded p-2">
+                <b>Cartas {s.from}–{s.to}</b> → <span className="font-mono">{s.code}</span>{s.new && <span className="text-xs ml-1 text-indigo-400">(pila nueva)</span>}
+                {s.before > 0 && <span className="text-xs text-gray-500"> · ya tiene {s.before}</span>}
+                <details className="text-xs text-gray-500 mt-1"><summary className="cursor-pointer">{s.items.length} cartas distintas</summary>{s.items.map(i => <div key={i.sku_id}>{i.qty}× {i.name}</div>)}</details>
+              </li>))}</ol>
+            {plan.binders.length > 0 && <div className="border border-amber-500/40 rounded p-2">
+              <p className="font-semibold">Aparta para carpetas ({plan.units_to_binders})</p>
+              {plan.binders.map(b => <p key={b.sku_id} className="text-xs">{b.qty}× {b.name} → {b.code ? <span className="font-mono">{b.code}</span> : <span className="text-amber-500">falta carpeta {TIER[b.tier]} de {gname(b.game_id) ?? 'ese juego'} (se queda en Sin ubicar)</span>}</p>)}
+            </div>}
+            {plan.drawer_full && <p className="text-amber-500 text-xs">⚠ El cajón pasaría de {tree.drawer_capacity} pilas: considera otro cajón.</p>}
+          </div>
+        )}
+      </section>
+
+      <div className="grid md:grid-cols-[1fr_1fr] gap-4 items-start">
+        <section className="bg-white dark:bg-gray-800 rounded py-2">
+          {hold && row(hold)}
+          {drawers.map(d => (
+            <div key={d.id} className="border-t dark:border-gray-700 mt-1 pt-1">
+              {row(d)}
+              <div className="pl-6">{L.filter(s => s.parent_id === d.id && s.active).map(row)}
+                <button onClick={() => create({ kind: 'stack', parent_id: d.id })} className="text-xs text-indigo-500 px-3 py-1">+ pila</button></div>
+            </div>))}
+          <div className="border-t dark:border-gray-700 p-3 flex flex-wrap gap-2 items-end">
+            <input value={newDrawer.label} onChange={e => setNewDrawer({ ...newDrawer, label: e.target.value })} placeholder="Nombre del cajón (ej. Mueble 1 arriba)" className={`${field} flex-1 min-w-40`} />
+            <select value={newDrawer.game_id} onChange={e => setNewDrawer({ ...newDrawer, game_id: e.target.value })} className={field}><option value="">Juegos mezclados</option>{games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>
+            <button onClick={() => create({ kind: 'drawer', label: newDrawer.label || null, game_id: newDrawer.game_id || null }).then(() => setNewDrawer({ label: '', game_id: '' }))} className={btn2}>+ Cajón</button>
+          </div>
+        </section>
+
+        <div className="space-y-4">
+          <section className="bg-white dark:bg-gray-800 rounded py-2">
+            <p className="px-3 py-1 text-xs text-gray-500 uppercase">Carpetas (una por juego y nivel)</p>
+            {binders.map(row)}
+            <div className="border-t dark:border-gray-700 p-3 flex flex-wrap gap-2">
+              <input value={newBinder.label} onChange={e => setNewBinder({ ...newBinder, label: e.target.value })} placeholder="Nombre (ej. Riftbound especial)" className={`${field} flex-1 min-w-40`} />
+              <select value={newBinder.game_id} onChange={e => setNewBinder({ ...newBinder, game_id: e.target.value })} className={field}><option value="">— Juego —</option>{games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>
+              <select value={newBinder.tier} onChange={e => setNewBinder({ ...newBinder, tier: e.target.value })} className={field}><option value="special">Especial</option><option value="super">Súper</option></select>
+              <button disabled={!newBinder.game_id} onClick={() => create({ kind: 'binder', ...newBinder }).then(() => setNewBinder({ label: '', game_id: '', tier: 'special' }))} className={btn2}>+ Carpeta</button>
+            </div>
+          </section>
+          {open && <section className="bg-white dark:bg-gray-800 rounded p-3 text-sm">
+            <p className="font-semibold mb-2"><span className="font-mono">{open.code}</span> {open.label} · {open.units} cartas</p>
+            {contents.length === 0 ? <p className="text-gray-500">Vacía.</p> : <ul className="max-h-80 overflow-y-auto space-y-0.5">{contents.map(c => <li key={c.sku_id}>{c.qty}× {c.name} <span className="text-xs text-gray-500">{c.code}</span></li>)}</ul>}
+          </section>}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -120,6 +120,31 @@ async def move(body: Move, db: AsyncSession = Depends(get_db), who: Actor = Depe
     return (await loc.where(db, [body.sku_id])).get(body.sku_id, [])
 
 
+class PlanIn(BaseModel):
+    drawer_id: int
+    game_id: str | None = None
+
+
+@router.post("/plan")
+async def plan(body: PlanIn, db: AsyncSession = Depends(get_db)):
+    try:
+        return await loc.plan(db, body.drawer_id, body.game_id)
+    except loc.LocationError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@router.post("/plan/apply")
+async def apply_plan(body: PlanIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    try:
+        p = await loc.apply_plan(db, body.drawer_id, body.game_id)
+    except loc.LocationError as exc:
+        await db.rollback()
+        raise HTTPException(409, str(exc))
+    await log_action(db, "location", body.drawer_id, "file", {"moved": p["moved"], "stacks": [s["code"] for s in p["stacks"]]}, actor=who)
+    await db.commit()
+    return p
+
+
 @router.get("/health/invariant")
 async def invariant(db: AsyncSession = Depends(get_db)):
     bad = await loc.mismatches(db)

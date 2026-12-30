@@ -111,3 +111,96 @@ async def counts(db: AsyncSession) -> dict[int, tuple[int, int]]:
     """location_id -> (distinct skus, units)."""
     return {lid: (n, u) for lid, n, u in (await db.execute(select(LocationStock.location_id, func.count(), func.sum(LocationStock.qty))
                                                             .group_by(LocationStock.location_id))).all()}
+
+
+# ---- placement planner (E5 task 10) ---------------------------------------------------------
+# Binders are separated by game (customers browse them); drawers and stacks may mix games, unless a
+# drawer has a game set, then only that game's cards go in it. Tier uses the store's shelf price.
+
+async def plan(db: AsyncSession, drawer_id: int, game_id: str | None = None) -> dict:
+    from app.models.sku import Sku
+    from app.settings_registry import get_setting
+    drawer = await db.get(Location, drawer_id)
+    if drawer is None or drawer.kind != "drawer" or not drawer.active:
+        raise LocationError("elige un cajón activo")
+    cap, refill = int(await get_setting(db, "stack_capacity")), int(await get_setting(db, "stack_refill_below"))
+    special, super_ = int(await get_setting(db, "binder_special_cents")), int(await get_setting(db, "binder_super_cents"))
+    hold = await holding(db)
+    q = (select(LocationStock, Sku).join(Sku, Sku.id == LocationStock.sku_id)
+         .where(LocationStock.location_id == hold.id, Sku.category_id == "single"))
+    only = game_id or drawer.game_id
+    if only:
+        q = q.where(Sku.game_id == only)
+    rows = (await db.execute(q.order_by(Sku.game_id, Sku.name, Sku.id))).all()
+    binders = (await db.execute(select(Location).where(Location.kind == "binder", Location.active.is_(True)))).scalars().all()
+
+    def binder_for(sku) -> tuple[str | None, Location | None]:
+        price = sku.shelf_price_cents or 0
+        tier = "super" if price >= super_ else "special" if price >= special else None
+        if tier is None:
+            return None, None
+        match = [b for b in binders if b.tier == tier and b.game_id == sku.game_id] or [b for b in binders if b.tier == tier and not b.game_id]
+        return tier, (match[0] if match else None)
+
+    binder_items, stack_units = [], []
+    for ls, s in rows:
+        tier, b = binder_for(s)
+        if tier:
+            binder_items.append({"sku_id": s.id, "name": s.name, "game_id": s.game_id, "qty": ls.qty, "tier": tier,
+                                 "location_id": b.id if b else None, "code": b.code if b else None, "label": b.label if b else None})
+        else:
+            stack_units.append((s, ls.qty))
+
+    c = await counts(db)
+    stacks = (await db.execute(select(Location).where(Location.parent_id == drawer.id, Location.kind == "stack",
+                                                      Location.active.is_(True)).order_by(Location.code))).scalars().all()
+    targets = [{"location_id": st.id, "code": st.code, "label": st.label, "new": False, "space": cap - c.get(st.id, (0, 0))[1],
+                "before": c.get(st.id, (0, 0))[1]} for st in stacks]
+    targets = [t for t in targets if t["space"] > 0]
+    targets.sort(key=lambda t: (t["before"] >= refill, t["code"]))   # stacks below the refill line first
+    next_n = max((int(st.code.rsplit("-S", 1)[1]) for st in stacks if st.code.rsplit("-S", 1)[1].isdigit()), default=0)
+    out, pos, ti = [], 0, 0
+    for s, qty in stack_units:
+        while qty:
+            if ti == len(targets):
+                next_n += 1
+                targets.append({"location_id": None, "code": f"{drawer.code}-S{next_n:02d}", "label": None, "new": True, "space": cap, "before": 0})
+            t = targets[ti]
+            take = min(qty, t["space"])
+            if not out or out[-1]["code"] != t["code"]:
+                out.append({**{k: t[k] for k in ("location_id", "code", "label", "new", "before")}, "from": pos + 1, "to": pos, "items": []})
+            out[-1]["items"].append({"sku_id": s.id, "name": s.name, "game_id": s.game_id, "qty": take})
+            out[-1]["to"] += take
+            pos += take
+            t["space"] -= take
+            qty -= take
+            if t["space"] == 0:
+                ti += 1
+    drawer_stacks = len(stacks) + sum(1 for o in out if o["new"])
+    return {"drawer": {"id": drawer.id, "code": drawer.code, "label": drawer.label}, "stacks": out, "binders": binder_items,
+            "units_to_stacks": pos, "units_to_binders": sum(b["qty"] for b in binder_items),
+            "missing_binders": sorted({f"{b['tier']}:{b['game_id'] or '-'}" for b in binder_items if not b["location_id"]}),
+            "drawer_full": drawer_stacks > int(await get_setting(db, "drawer_capacity"))}
+
+
+async def apply_plan(db: AsyncSession, drawer_id: int, game_id: str | None = None) -> dict:
+    """Recompute and carry out the plan; binder items without a matching binder stay in 'Sin ubicar'."""
+    p = await plan(db, drawer_id, game_id)
+    hold = (await holding(db)).id
+    moved = 0
+    for st in p["stacks"]:
+        lid = st["location_id"]
+        if lid is None:
+            loc = Location(kind="stack", parent_id=drawer_id, code=st["code"], game_id=None)
+            db.add(loc)
+            await db.flush()
+            lid = st["location_id"] = loc.id
+        for it in st["items"]:
+            await move(db, it["sku_id"], hold, lid, it["qty"])
+            moved += it["qty"]
+    for b in p["binders"]:
+        if b["location_id"]:
+            await move(db, b["sku_id"], hold, b["location_id"], b["qty"])
+            moved += b["qty"]
+    p["moved"] = moved
+    return p

@@ -65,13 +65,14 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Tests: files dropped into a temp incoming folder become items in order; restart mid-batch loses nothing; back pages and unreadable files are marked, not counted.
   - _R6.1–R6.3, R6.7_
 
-- [ ] 10. Batch checks and placement planner
+- [x] 10. Batch checks and placement planner
   - Close endpoint with checks (count, multiple cards, all chosen) → `rejected` with reasons or a plan.
   - `app/services/placement.py` pure planner (tier first, refill fullest-below-threshold first, new stacks, contiguous ranges, binder pulls).
   - Commit endpoint: one transaction through the inventory service.
   - Capacity, refill threshold, tier thresholds as settings.
   - Tests: planner cases (exactly fills, overflow to new stack, binder pulls inside ranges, no stacks yet); rejected batch changes nothing; commit is all-or-nothing.
   - _R6.4–R6.6, R9, R11.1–R11.2, R11.5_
+  - Done 2026-12-30 (planner part): `locations.plan/apply_plan`, `POST /locations/plan` and `/plan/apply`, «Acomodar» in `/tienda/ubicaciones`: files «Sin ubicar» into the chosen drawer (stacks below refill first, then new stacks), cut points in list order, binder cards (by shelf price ≥ $300 / $1,500) to the binder of their game and tier. Owner 2026-12-30: stacks/drawers may mix games (a drawer with a game set only takes that game); binders stay separated by game. Batch checks from the scanner (R6) wait for the Part A intake.
 
 - [ ] 11. Intake review UI
   - Rewrite `ScanIntake.tsx`: start form, live grid, keyboard review, close → plan with cut points → commit, rejection screen.

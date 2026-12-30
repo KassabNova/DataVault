@@ -24,6 +24,7 @@ import Settings from '../pages/Settings'
 import StaffUsers from '../pages/StaffUsers'
 import TallerInbox from '../pages/taller/TallerInbox'
 import StaffLudoteca from '../pages/ludoteca/StaffLudoteca'
+import Locations from '../pages/locations/Locations'
 
 export type StaffGroup = 'inicio' | 'venta' | 'inventario' | 'juego' | 'admin'
 export interface StaffPage { path: string; old?: string; label: string; icon: string; group: StaffGroup; owner?: boolean; element: ReactElement }
@@ -46,6 +47,7 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/compras', old: '/buylist', label: 'Compras', icon: '💸', group: 'venta', element: <Buylist /> },
   { path: '/tienda/cartas', old: '/inventory', label: 'Cartas sueltas', icon: '🃏', group: 'inventario', element: <Inventory /> },
   { path: '/tienda/productos', old: '/products', label: 'Productos', icon: '🎁', group: 'inventario', element: <Products /> },
+  { path: '/tienda/ubicaciones', label: 'Ubicaciones', icon: '🗄️', group: 'inventario', element: <Locations /> },
   { path: '/tienda/conteos', old: '/inventory/counts', label: 'Conteos', icon: '🔢', group: 'inventario', element: <StockCounts /> },
   { path: '/tienda/importar', old: '/inventory/import', label: 'Importar', icon: '📥', group: 'inventario', element: <ImportCsv /> },
   { path: '/tienda/catalogo', old: '/catalog', label: 'Catálogo', icon: '📚', group: 'inventario', element: <Catalog /> },

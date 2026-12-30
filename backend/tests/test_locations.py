@@ -74,3 +74,31 @@ async def test_invariant_holds_under_random_operations(synced, client, db):
             await db.rollback()
         assert await locations.mismatches(db) == []
     assert other["quantity"] == 3   # sealed products are not located
+
+
+async def test_planner_fills_low_stacks_opens_new_and_sends_binder_cards(synced, client, db):
+    from app.services import skus as sku_svc
+    from sqlalchemy import select as _s
+    from app.models.card import Card
+    cards = [{"id": i} for i in (await db.execute(_s(Card.id).where(Card.game_id == "riftbound").limit(4))).scalars()]
+    ids = []
+    for i, c in enumerate(cards[:4]):
+        s = await sku_svc.add_single_stock(db, c["id"], 60 if i < 3 else 1, shelf_price_cents=1000 if i < 3 else 200000)
+        ids.append(s.id)
+    await db.commit()
+    for k, v in (("stack_capacity", 100), ("stack_refill_below", 50)):
+        await client.patch(f"/api/v1/admin/settings/{k}", json={"value": v})
+    d = (await client.post("/api/v1/locations", json={"kind": "drawer", "label": "Singles A"})).json()
+    low = (await client.post("/api/v1/locations", json={"kind": "stack", "parent_id": d["id"]})).json()
+    p = (await client.post("/api/v1/locations/plan", json={"drawer_id": d["id"]})).json()
+    # 180 regular units: the empty existing stack takes 100, then a new D01-S02 takes 80; the $2,000 card wants a super binder
+    assert [(s["code"], s["new"], s["from"], s["to"]) for s in p["stacks"]] == [("D01-S01", False, 1, 100), ("D01-S02", True, 101, 180)]
+    assert p["binders"][0]["tier"] == "super" and p["binders"][0]["location_id"] is None and p["missing_binders"] == ["super:riftbound"]
+    b = (await client.post("/api/v1/locations", json={"kind": "binder", "label": "Riftbound súper", "game_id": "riftbound", "tier": "super"})).json()
+    r = (await client.post("/api/v1/locations/plan/apply", json={"drawer_id": d["id"]})).json()
+    assert r["moved"] == 181
+    tree = {l["code"]: l for l in (await client.get("/api/v1/locations")).json()["locations"]}
+    assert (tree["SIN"]["units"], tree["D01-S01"]["units"], tree["D01-S02"]["units"], tree[b["code"]]["units"]) == (0, 100, 80, 1)
+    assert tree["D01-S01"]["state"] == "full" and low["code"] == "D01-S01"
+    assert (await client.get("/api/v1/locations/health/invariant")).json()["ok"]
+    assert (await client.post("/api/v1/locations/plan", json={"drawer_id": low["id"]})).status_code == 422
