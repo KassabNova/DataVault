@@ -165,3 +165,23 @@ async def test_import_calibration(db, tmp_path, monkeypatch):
     added, problems = await calibration.import_folder(db, src, labels)
     assert added == 1 and len(problems) == 2
     assert (await calibration.import_folder(db, src, {"a.jpg": labels["a.jpg"]}))[0] == 0    # re-run skips it
+
+
+async def test_delete_calibration_sample(client, db, folders):
+    await _cards(db)
+    b = (await client.post("/api/v1/scan-batches", json={"game_id": "riftbound"})).json()
+    (folders / "w.jpg").write_bytes(b"168")
+    await intake.collect(async_session, stable=False)
+    await intake.recognize_pending(async_session, recognizer=fake, scorer=lambda card, g, refs: {c: 0.7 for c, _ in refs})
+    item = (await client.get(f"/api/v1/scan-batches/{b['id']}")).json()["items"][0]
+    sid = (await client.post(f"/api/v1/scan-batches/{b['id']}/items/{item['id']}/label")).json()["id"]
+    rows = (await client.get("/api/v1/scan-batches/calibration", params={"game": "riftbound"})).json()
+    assert [r["id"] for r in rows] == [sid] and rows[0]["card_name"] == "Carta 168"
+    assert (await client.get(rows[0]["image_url"])).status_code == 200
+    f = folders.parent.parent / rows[0]["file"]
+    assert f.exists()
+    r = (await client.delete(f"/api/v1/scan-batches/calibration/{sid}")).json()
+    assert r["counts"] == {} and not f.exists()
+    assert (await client.delete(f"/api/v1/scan-batches/calibration/{sid}")).status_code == 404
+    # the same item can be labeled again (with the right card) after a delete
+    assert (await client.post(f"/api/v1/scan-batches/{b['id']}/items/{item['id']}/label")).status_code == 200

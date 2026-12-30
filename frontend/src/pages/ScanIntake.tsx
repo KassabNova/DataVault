@@ -63,6 +63,7 @@ interface Prog {
 /** E5 task 15 and task 1: how the initial load goes, what still needs filing, and the calibration set. */
 function Progress() {
   const [p, setP] = useState<Prog | null>(null)
+  const [showCal, setShowCal] = useState(false)
   const [goal, setGoal] = useState(() => localStorage.getItem('s7_initial_goal') ?? '15000')
   useEffect(() => { api.get<Prog>('/scan-batches/progress').then(r => setP(r.data)).catch(() => {}) }, [])
   if (!p) return null
@@ -89,8 +90,40 @@ function Progress() {
         <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Calibración</p>
         {['riftbound', 'mtg', 'pokemon'].map(k => <p key={k} className="flex justify-between"><span>{k}</span><span className={(p.calibration[k] ?? 0) >= p.calibration_target ? 'text-green-600' : 'text-gray-500'}>{p.calibration[k] ?? 0} / {p.calibration_target}</span></p>)}
         <p className="text-xs text-gray-500 mt-1">Cartas revisadas con su carta correcta, para medir y ajustar el reconocimiento.</p>
+        {Object.values(p.calibration).some(n => n > 0) && <button onClick={() => setShowCal(v => !v)} className="text-xs text-indigo-500 mt-1">{showCal ? 'Ocultar' : 'Ver y corregir'}</button>}
       </div>
+      {showCal && <CalibrationList onChange={() => api.get<Prog>('/scan-batches/progress').then(r => setP(r.data))} />}
     </section>
+  )
+}
+
+interface Sample { id: number; game_id: string; card_id: string; card_name: string | null; source: string; file: string; image_url: string }
+
+/** E5 task 1: review saved samples and delete wrongly labeled ones. */
+function CalibrationList({ onChange }: { onChange: () => void }) {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [game, setGame] = useState('riftbound')
+  const [rows, setRows] = useState<Sample[] | null>(null)
+  const load = useCallback(() => api.get<Sample[]>('/scan-batches/calibration', { params: { game } }).then(r => setRows(r.data)), [game])
+  useEffect(() => { load() }, [load])
+  const del = async (r: Sample) => {
+    if (!(await confirm({ message: `¿Quitar esta muestra (${r.card_name ?? r.card_id}) de la calibración?`, danger: true, confirmText: 'Quitar' }))) return
+    try { await api.delete(`/scan-batches/calibration/${r.id}`); toast('Muestra quitada'); load(); onChange() } catch (e) { toast(errorText(e), 'error') }
+  }
+  return (
+    <div className="md:col-span-3 bg-white dark:bg-gray-800 rounded p-4">
+      <div className="flex items-center gap-2 mb-2"><p className="font-semibold mr-auto">Muestras de calibración</p>
+        <select value={game} onChange={e => setGame(e.target.value)} className={field}><option value="riftbound">Riftbound</option><option value="mtg">MTG</option><option value="pokemon">Pokémon</option></select></div>
+      <p className="text-xs text-gray-500 mb-2">Compara cada escaneo con el nombre. Si la carta está mal, quítala: una etiqueta equivocada empeora los umbrales.</p>
+      {rows === null ? <p className="text-sm text-gray-500">Cargando…</p> : rows.length === 0 ? <p className="text-sm text-gray-500">Sin muestras de este juego.</p> : (
+        <div className="grid grid-cols-3 sm:grid-cols-6 xl:grid-cols-10 gap-2 max-h-[60vh] overflow-y-auto">{rows.map(r => (
+          <div key={r.id} className="text-[11px]">
+            <img src={r.image_url} alt="" loading="lazy" className="w-full aspect-[63/88] object-cover rounded bg-gray-700" />
+            <p className="truncate" title={`${r.card_id} · ${r.file}`}>{r.card_name ?? r.card_id}</p>
+            <button onClick={() => del(r)} className="text-red-500">Quitar</button>
+          </div>))}</div>)}
+    </div>
   )
 }
 
@@ -140,11 +173,15 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
   const patch = useCallback(async (i: Item, body: Record<string, unknown>) => {
     try { await api.patch(`/scan-batches/${id}/items/${i.id}`, body); await load() } catch (e) { toast(errorText(e), 'error') }
   }, [id, load, toast])
-  const [labeled, setLabeled] = useState<Set<number>>(new Set())
+  const [labeled, setLabeled] = useState<Map<number, number>>(new Map())
   const [calib, setCalib] = useState(false)
   const label = useCallback(async (i: Item) => {
-    try { await api.post(`/scan-batches/${id}/items/${i.id}/label`); setLabeled(s => new Set(s).add(i.id)); toast('Guardada para calibración') } catch (e) { toast(errorText(e), 'error') }
-  }, [id, toast])
+    const prev = labeled.get(i.id)
+    try {
+      if (prev) { await api.delete(`/scan-batches/calibration/${prev}`); setLabeled(m => { const n = new Map(m); n.delete(i.id); return n }); toast('Quitada de calibración'); return }
+      const { data } = await api.post(`/scan-batches/${id}/items/${i.id}/label`); setLabeled(m => new Map(m).set(i.id, data.id)); toast('Guardada para calibración')
+    } catch (e) { toast(errorText(e), 'error') }
+  }, [id, toast, labeled])
   const searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!search || search.length < 2 || !b) return
@@ -250,7 +287,7 @@ function Review({ item: i, b, onPatch, onLabel, labeled, search, setSearch, hits
         <select value={i.language} onChange={e => onPatch(i, { language: e.target.value })} className={field}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select value={i.finish} onChange={e => onPatch(i, { finish: e.target.value })} className={field}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
         <button onClick={() => onPatch(i, { removed: !i.removed })} className="text-xs text-red-500">{i.removed ? 'Volver a contar' : 'Quitar (x)'}</button>
-        {i.card_id && <button onClick={() => onLabel(i)} disabled={labeled} className="text-xs text-indigo-500 disabled:text-green-600">{labeled ? '✓ en calibración' : 'Guardar para calibración (e)'}</button>}
+        {i.card_id && <button onClick={() => onLabel(i)} className={`text-xs ${labeled ? 'text-green-600' : 'text-indigo-500'}`}>{labeled ? '✓ en calibración · deshacer' : 'Guardar para calibración (e)'}</button>}
       </div>
     </div>
   )

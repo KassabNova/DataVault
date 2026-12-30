@@ -128,6 +128,49 @@ async def progress(db: AsyncSession = Depends(get_db)):
     return out
 
 
+# ---- calibration set: list and delete (E5 task 1) -------------------------------------------------
+
+@router.get("/calibration")
+async def list_calibration(game: str | None = None, limit: int = 200, db: AsyncSession = Depends(get_db)):
+    from app.models.scan_batch import CalibrationSample
+    q = select(CalibrationSample).order_by(CalibrationSample.id.desc()).limit(min(limit, 1000))
+    if game:
+        q = q.where(CalibrationSample.game_id == game)
+    rows = (await db.execute(q)).scalars().all()
+    names = dict((await db.execute(select(Card.id, Card.name_en).where(Card.id.in_({r.card_id for r in rows})))).all()) if rows else {}
+    return [{"id": r.id, "game_id": r.game_id, "card_id": r.card_id, "card_name": names.get(r.card_id), "source": r.source,
+             "file": r.image_path, "created_at": r.created_at.isoformat() if r.created_at else None,
+             "image_url": f"/api/v1/scan-batches/calibration/{r.id}/image"} for r in rows]
+
+
+@router.get("/calibration/{sid}/image")
+async def calibration_image(sid: int, db: AsyncSession = Depends(get_db)):
+    from app.models.scan_batch import CalibrationSample
+    r = await db.get(CalibrationSample, sid)
+    p = (settings.data_dir / r.image_path).resolve() if r else None
+    root = (settings.data_dir / "recognition" / "calibration").resolve()
+    if p is None or root not in p.parents or not p.exists():
+        raise HTTPException(404, "imagen no encontrada")
+    return FileResponse(p)
+
+
+@router.delete("/calibration/{sid}")
+async def delete_calibration(sid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """Remove a wrongly labeled sample (row and its copied file)."""
+    from app.models.scan_batch import CalibrationSample
+    from app.recognition import calibration
+    r = await db.get(CalibrationSample, sid)
+    if r is None:
+        raise HTTPException(404, "muestra no encontrada")
+    p = (settings.data_dir / r.image_path).resolve()
+    if (settings.data_dir / "recognition" / "calibration").resolve() in p.parents:
+        p.unlink(missing_ok=True)
+    await log_action(db, "calibration_sample", r.id, "delete", {"card_id": r.card_id, "file": r.image_path}, actor=who)
+    await db.delete(r)
+    await db.commit()
+    return {"deleted": sid, "counts": await calibration.counts(db)}
+
+
 @router.get("")
 async def list_batches(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(ScanBatch).order_by(ScanBatch.id.desc()).limit(30))).scalars().all()

@@ -11,6 +11,7 @@ interface PriceSummary {
 const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 
 interface DashboardData {
+  events_today?: TodayEvents
   binders?: Record<string, number>
   prices?: PriceSummary
   inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[]; breakdown?: Record<'singles' | 'sealed' | 'other', { skus: number; units: number; value_cents: number; cost_cents: number }> }
@@ -61,6 +62,7 @@ export default function Dashboard() {
         </div>
       )}
 
+      {data.events_today && <TodayCard d={data.events_today} />}
       {data.prices && <PricesCard p={data.prices} />}
       {data.binders && Object.values(data.binders).some(n => n > 0) && (
         <a href="/tienda/ubicaciones" className="block bg-white dark:bg-gray-800 rounded shadow p-4 mb-6 text-sm hover:ring-1 hover:ring-indigo-500">
@@ -177,6 +179,33 @@ function InventoryCard({ inv }: { inv: DashboardData['inventory'] }) {
           ))}
         </ul>
       ) : <p className="text-xs text-gray-500">{inv.total_items} productos en existencia</p>}
+    </div>
+  )
+}
+
+interface TodayEvent { id: number; title: string; starts_at: string; ends_at: string; space: string | null; capacity: number | null; signup_mode: string
+  entry_fee_cents: number; signed_up: number; waitlist: number; tournament_id?: number; tournament_status?: string; checked_in?: number; unpaid?: number }
+interface TodayEvents { date: string; events: TodayEvent[]; next: { id: number; title: string; starts_at: string } | null; tomorrow_count: number; pending_private_requests: number | null }
+
+const HM = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: '2-digit' })
+const DAYHM = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const z = (s: string) => new Date(s.endsWith('Z') ? s : `${s}Z`)
+
+/** E9 task 10: today's events, sign-ups and what still needs doing. */
+function TodayCard({ d }: { d: TodayEvents }) {
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded shadow p-4 mb-6 text-sm">
+      <div className="flex items-baseline justify-between mb-2"><h2 className="font-semibold">Eventos de hoy</h2><a href="/tienda/eventos" className="text-xs text-indigo-500">Calendario →</a></div>
+      {d.events.length === 0 ? <p className="text-gray-500">No hay eventos hoy.{d.next ? ` El próximo: ${d.next.title}, ${DAYHM.format(z(d.next.starts_at))}.` : ''}</p> : (
+        <ul className="divide-y dark:divide-gray-700">{d.events.map(e => (
+          <li key={e.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-mono text-xs text-gray-500 w-24">{HM.format(z(e.starts_at))}–{HM.format(z(e.ends_at))}</span>
+            <a href={e.tournament_id ? `/tienda/torneos?id=${e.tournament_id}` : '/tienda/eventos'} className="font-medium hover:text-indigo-500 flex-1 min-w-40">{e.title}{e.space ? <span className="text-xs text-gray-500"> · {e.space}</span> : null}</a>
+            <span className="text-xs">{e.signed_up}{e.capacity ? `/${e.capacity}` : ''} inscritos{e.waitlist ? ` · ${e.waitlist} en espera` : ''}{e.tournament_id ? ` · ${e.checked_in} presentes` : ''}</span>
+            {!!e.unpaid && <span className="text-xs text-amber-500">{e.unpaid} sin pagar</span>}
+            {e.tournament_status && e.tournament_status !== 'registration' && <span className="text-xs text-indigo-400">{e.tournament_status === 'completed' ? 'terminado' : 'en juego'}</span>}
+          </li>))}</ul>)}
+      {d.tomorrow_count > 0 && <p className="text-xs text-gray-500 mt-2">Mañana: {d.tomorrow_count} {d.tomorrow_count === 1 ? 'evento' : 'eventos'}.</p>}
     </div>
   )
 }

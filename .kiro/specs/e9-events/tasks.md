@@ -44,9 +44,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - Spaces and "Celebra en Sector Seven" section; request form; staff inbox with accept/propose/decline and emails; private events in admin calendar only.
   - _R7_
 
-- [ ] 10. Staff daily summary
+- [x] 10. Staff daily summary
   - Dashboard card: today's events, sign-ups, pending private requests.
   - _R8.2_
+  - Done 2026-12-30: `services/daily_summary.py`, `events_today` in `GET /dashboard`; «Eventos de hoy» card: time, title, space, sign-ups/capacity, waiting list, tournaments with present players and unpaid entries, link to the torneo; next event on an empty day; tomorrow's count. Pending private requests: none until task 9 (field returns null).
 
 ## Order
 

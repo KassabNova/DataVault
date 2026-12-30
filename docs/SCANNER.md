@@ -71,15 +71,40 @@ A4-sized (2480×3508), automatic size detection is off; the server still finds t
    remaining pile, and continue.
 5. Review and commit in the app (task 11).
 
-## 4. Calibration scans (for task 1)
+## 4. Pending: calibration, once the scanner is set up
 
-To measure and tune recognition we need about **200 cards per game** (MTG, Riftbound, Pokémon)
-scanned with this profile, including foils, reprints, tokens, old MTG frames, **Spanish and Japanese**
-cards and **penny-sleeved** cards. Scan them into a batch as usual; the review screen's
-"etiquetar" button will save the correct card for each.
+> **Status 2026-12-30:** the tools are built; the scans aren't. Recognition was tuned on only 15 test
+> scans (all correct, but too few to trust). Do this once sections 1–2 work on the real hardware.
 
-Things to note while doing it: does ultrasonic multifeed trigger falsely on penny sleeves? Do sleeves
-add glare on the code strip? Do the rollers leave marks?
+Checklist:
+
+1. [ ] **First test pile (~20 cards)** of one game with the «Cartas» profile. Check: files arrive in the
+   batch, crop is ~745×1040, no false double-feed stops. Note how long it took.
+2. [ ] **Calibration piles, about 200 cards per game** (Riftbound, MTG, Pokémon). Mix in: foils,
+   reprints and promos, MTG tokens and pre-2015 frames, **Spanish and Japanese** cards, and
+   **penny-sleeved** cards. Pokémon has never been tested.
+3. [ ] **Review each pile carefully**, then on **Confirmar al inventario** tick **«Guardar todas para
+   calibración»**. (Single cards: «Guardar para calibración» or key `e` in the review panel.)
+   Progress shows in the «Calibración» card on Escanear lotes (x / 200 per game).
+4. [ ] **Check the labels:** «Calibración → Ver y corregir» shows every saved scan with its card;
+   **Quitar** anything wrong. A wrong label makes the thresholds worse.
+5. [ ] **Measure** on the server:
+   ```bash
+   docker compose exec backend python -m scripts.eval_code_reader - db
+   ```
+   Per game it prints how many codes were read, how many found the right card, and the time per card.
+   Lines marked `XX` / `AMB` are the cards to look at.
+6. [ ] **Ask for the threshold update** (send the eval output): `recognition_image_min` (0.56) and
+   `recognition_image_margin` (0.08) in Configuración → Ubicaciones get set so accepted cards are
+   ≥ 99.5 % correct, and the image check is recalibrated (E5 task 1, `SCANNING-WORKFLOW.md`).
+7. [ ] **Card backs:** save one scanned back per game as `data/recognition/backs/<game>.jpg` (section 5).
+
+Things to write down while doing it: false multifeed stops on penny sleeves, glare on the code strip,
+roller marks, cards per minute.
+
+Scans from elsewhere (already labeled) can be imported instead:
+`python -m scripts.import_calibration <folder> <folder>/labels.json`, where labels.json maps each file
+to `[game_id, card_id]`, like `backend/tests/fixtures/scans/labels.json`.
 
 ## 5. Card backs (optional)
 
