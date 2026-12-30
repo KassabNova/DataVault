@@ -297,3 +297,11 @@ register(SettingDef(key="recognition_image_min", kind="decimal", default="0.56",
 register(SettingDef(key="recognition_image_margin", kind="decimal", default="0.08", min=Decimal("0"), max=Decimal("1"),
                     label="Escaneo: ventaja mínima sobre la segunda impresión",
                     description="Cuando el código coincide con varias impresiones.", group="locations"))
+# E9 task 9: «Celebra en Sector Seven» texts on /eventos (R7.1)
+register(SettingDef(key="private_events_included", kind="str", group="store", label="Eventos privados: qué incluye",
+                    default="Mesas y sillas para tu grupo\nUso de la ludoteca\nPuedes traer pastel y decoración",
+                    description="Una línea por punto."))
+register(SettingDef(key="private_events_prices", kind="str", group="store", label="Eventos privados: precios",
+                    default="Cotiza según la zona, el horario y las personas."))
+register(SettingDef(key="private_events_rules", kind="str", group="store", label="Eventos privados: reglas de la casa",
+                    default="Reserva con al menos 3 días de anticipación.\nEl horario incluye montaje y limpieza.\nTexto provisional: ajústalo a las reglas de la tienda."))

@@ -40,9 +40,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - Confirm the locator data source; adapter or paste-URL fallback; same job and locking.
   - _R6_
 
-- [ ] 9. Private events
+- [x] 9. Private events
   - Spaces and "Celebra en Sector Seven" section; request form; staff inbox with accept/propose/decline and emails; private events in admin calendar only.
   - _R7_
+  - Done 2026-12-30: `services/private_events.py`; public `GET /public/events/private/info` (spaces + texts from settings `private_events_included/prices/rules`), `POST /public/events/private` (logged-in customers, ≥1 day ahead, capacity of the zone, max 3 pending), `/private/mine`, `/private/{id}/accept-proposal`, `/private/{id}/cancel`; staff `GET/POST /private-event-requests[/{id}]` accept (creates a `private` event; refuses clashes in the same zone or its parent/child zone unless forced) / propose / decline; emails private_received/accepted/proposed/declined. UI: «Celebra aquí» section with form on /eventos, «Mis eventos privados» in Mi cuenta, staff page Eventos → «Eventos privados», Dashboard pending count. Browser-tested on a demo container. Space photos: field exists, no upload UI yet.
 
 - [x] 10. Staff daily summary
   - Dashboard card: today's events, sign-ups, pending private requests.

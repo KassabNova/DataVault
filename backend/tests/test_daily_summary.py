@@ -20,5 +20,5 @@ async def test_dashboard_events_today(client):
     assert by["Noche de Lorcana"]["signed_up"] == 1 and by["Noche de Lorcana"]["capacity"] == 8
     rt = next(e for e in d["events"] if e.get("tournament_id") == t["id"])
     assert (rt["signed_up"], rt["checked_in"], rt["unpaid"]) == (2, 1, 2)
-    assert d["date"] == today().isoformat() and d["pending_private_requests"] is None
+    assert d["date"] == today().isoformat() and d["pending_private_requests"] == 0
     assert d["tomorrow_count"] >= 1 and d["next"] is not None or datetime.utcnow() >= end

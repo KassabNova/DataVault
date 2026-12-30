@@ -6,7 +6,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.event import Event, EventSpace
+from app.models.event import Event, EventSpace, PrivateEventRequest
 from app.models.tournament import Tournament, TournamentPlayer
 from app.services import signups as su
 from app.store_time import day_bounds_utc, today
@@ -41,9 +41,9 @@ async def today_events(db: AsyncSession) -> dict:
     # The next event after today, so a quiet day still says what's coming.
     nxt = (await db.execute(select(Event).where(Event.starts_at >= end, Event.status == "scheduled")
                             .order_by(Event.starts_at).limit(1))).scalar_one_or_none()
-    # Private-event requests arrive with E9 task 9; until then there are none to show.
     return {"date": day.isoformat(), "events": out,
             "next": {"id": nxt.id, "title": nxt.title, "starts_at": nxt.starts_at.isoformat()} if nxt else None,
-            "pending_private_requests": None,
+            "pending_private_requests": (await db.execute(select(func.count()).select_from(PrivateEventRequest)
+                                                          .where(PrivateEventRequest.status == "new"))).scalar() or 0,
             "tomorrow_count": (await db.execute(select(func.count()).select_from(Event).where(
                 Event.starts_at >= end, Event.starts_at < end + timedelta(days=1), Event.status == "scheduled"))).scalar() or 0}

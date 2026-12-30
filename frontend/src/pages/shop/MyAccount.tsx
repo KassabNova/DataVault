@@ -75,6 +75,7 @@ export default function MyAccount() {
 
       <MyEvents />
       <MyTournaments />
+      <MyPrivate />
 
       <div className="grid md:grid-cols-[3fr_2fr] gap-4">
         <section className={panel}>
@@ -130,6 +131,37 @@ function BirthdayForm({ onSave }: { onSave: (day: number, month: number) => void
 
 interface MyEvent { id: number; title: string; starts_at: string; status: string; space_name: string | null; signup_status: string }
 const WHEN = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+interface PrivReq { id: number; when: string; space: string | null; people: number; occasion: string | null; status: string; staff_reply: string | null }
+const PST: Record<string, string> = { new: 'En revisión', proposed: 'Te propusimos otra fecha', accepted: 'Confirmado', declined: 'No disponible', cancelled: 'Cancelado' }
+
+function MyPrivate() {
+  const [rows, setRows] = useState<PrivReq[] | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const load = useCallback(() => api.get<PrivReq[]>('/public/events/private/mine').then(r => setRows(r.data)).catch(() => setRows([])), [])
+  useEffect(() => { load() }, [load])
+  if (!rows || rows.length === 0) return null
+  const call = async (id: number, what: string) => {
+    setErr(null)
+    try { await api.post(`/public/events/private/${id}/${what}`); load() } catch (e) { setErr((e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'No se pudo') }
+  }
+  return (
+    <section className={`${panel} mb-6`}>
+      <h2 className="text-xs uppercase tracking-widest text-gray-400 mb-3">Mis eventos privados</h2>
+      <ul className="divide-y divide-s7-line">{rows.map(r => (
+        <li key={r.id} className="py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2"><span className="text-white">{r.occasion || 'Evento privado'}</span><span className="text-gray-400">{r.when}{r.space ? ` · ${r.space}` : ''} · {r.people} personas</span>
+            <span className={r.status === 'accepted' ? 'text-green-400' : r.status === 'proposed' ? 'text-amber-400' : 'text-s7-cyan'}>{PST[r.status] ?? r.status}</span></div>
+          {r.staff_reply && <p className="text-gray-400 text-xs mt-1">{r.staff_reply}</p>}
+          <div className="flex gap-3 mt-1 text-xs">
+            {r.status === 'proposed' && <button onClick={() => call(r.id, 'accept-proposal')} className="text-s7-neon">Aceptar esta fecha</button>}
+            {['new', 'proposed', 'accepted'].includes(r.status) && <button onClick={() => call(r.id, 'cancel')} className="text-s7-pink">Cancelar</button>}
+          </div>
+        </li>))}</ul>
+      {err && <p className="text-s7-pink text-xs mt-2">{err}</p>}
+    </section>
+  )
+}
 
 function MyTournaments() {
   const rows = useTournamentHistory('/public/me/tournaments')

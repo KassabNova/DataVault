@@ -205,6 +205,7 @@ function TodayCard({ d }: { d: TodayEvents }) {
             {!!e.unpaid && <span className="text-xs text-amber-500">{e.unpaid} sin pagar</span>}
             {e.tournament_status && e.tournament_status !== 'registration' && <span className="text-xs text-indigo-400">{e.tournament_status === 'completed' ? 'terminado' : 'en juego'}</span>}
           </li>))}</ul>)}
+      {!!d.pending_private_requests && <a href="/tienda/privados" className="block text-xs text-amber-500 mt-2">{d.pending_private_requests} {d.pending_private_requests === 1 ? 'solicitud de evento privado' : 'solicitudes de eventos privados'} por responder →</a>}
       {d.tomorrow_count > 0 && <p className="text-xs text-gray-500 mt-2">Mañana: {d.tomorrow_count} {d.tomorrow_count === 1 ? 'evento' : 'eventos'}.</p>}
     </div>
   )

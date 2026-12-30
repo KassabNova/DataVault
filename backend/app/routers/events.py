@@ -455,3 +455,126 @@ async def staff_set_signup(sid: int, body: SignupStatusIn, db: AsyncSession = De
     await log_action(db, "event_signup", s.id, "status", {"from": old, "to": body.status}, actor=who)
     await db.commit()
     return su.signup_dict(s, await db.get(Customer, s.customer_id) if s.customer_id else None)
+
+
+# ---- private events (E9 task 9, R7) ---------------------------------------------------------------
+
+from datetime import date as _date  # noqa: E402
+
+from app.models.event import PrivateEventRequest  # noqa: E402
+from app.services import private_events as pe  # noqa: E402
+
+
+class PrivateRequestIn(BaseModel):
+    date: _date
+    start_time: str = Field(..., max_length=5)
+    hours: int = Field(..., ge=1, le=12)
+    people: int = Field(..., ge=1, le=200)
+    space_id: int | None = None
+    occasion: str | None = Field(None, max_length=80)
+    contact_phone: str | None = Field(None, max_length=30)
+    notes: str | None = Field(None, max_length=1000)
+
+
+@public_router.get("/private/info")
+async def private_info(db: AsyncSession = Depends(get_db)):
+    """«Celebra en Sector Seven»: bookable spaces and the store's texts (R7.1)."""
+    from app.settings_registry import get_setting
+    rows = (await db.execute(select(EventSpace).where(EventSpace.active.is_(True), EventSpace.private_bookable.is_(True))
+                             .order_by(EventSpace.sort, EventSpace.id))).scalars().all()
+    lines = lambda v: [x.strip() for x in (v or "").splitlines() if x.strip()]  # noqa: E731
+    return {"spaces": [{"id": x.id, "name": x.name, "capacity": x.capacity, "description": x.description, "photo_url": x.photo_url} for x in rows],
+            "included": lines(await get_setting(db, "private_events_included")),
+            "prices": await get_setting(db, "private_events_prices"),
+            "rules": lines(await get_setting(db, "private_events_rules"))}
+
+
+@public_router.post("/private", status_code=201)
+async def request_private(body: PrivateRequestIn, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    try:
+        r = await pe.create(db, customer, body.model_dump())
+    except pe.PrivateError as exc:
+        raise HTTPException(422, str(exc))
+    await db.commit()
+    return await pe.to_dict(db, r)
+
+
+@public_router.get("/private/mine")
+async def my_private(db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    rows = (await db.execute(select(PrivateEventRequest).where(PrivateEventRequest.customer_id == customer.id)
+                             .order_by(PrivateEventRequest.date.desc()).limit(20))).scalars().all()
+    return [await pe.to_dict(db, r) for r in rows]
+
+
+async def _mine(db, rid: int, customer: Customer) -> PrivateEventRequest:
+    r = await db.get(PrivateEventRequest, rid)
+    if r is None or r.customer_id != customer.id:
+        raise HTTPException(404, "solicitud no encontrada")
+    return r
+
+
+@public_router.post("/private/{rid}/accept-proposal")
+async def accept_proposal(rid: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    """The customer takes the date staff proposed: the event is confirmed (staff already checked the space)."""
+    r = await _mine(db, rid, customer)
+    if r.status != "proposed":
+        raise HTTPException(409, "no hay una propuesta que aceptar")
+    try:
+        await pe.accept(db, r, None, None)
+    except pe.PrivateError as exc:
+        raise HTTPException(409, f"{exc}; escríbenos para ver otra fecha")
+    await db.commit()
+    return await pe.to_dict(db, r)
+
+
+@public_router.post("/private/{rid}/cancel")
+async def cancel_private(rid: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
+    r = await _mine(db, rid, customer)
+    try:
+        await pe.cancel_by_customer(db, r)
+    except pe.PrivateError as exc:
+        raise HTTPException(409, str(exc))
+    await db.commit()
+    return await pe.to_dict(db, r)
+
+
+@router.get("/private-event-requests")
+async def staff_private_list(status: str | None = None, db: AsyncSession = Depends(get_db)):
+    q = select(PrivateEventRequest).order_by(PrivateEventRequest.date)
+    q = q.where(PrivateEventRequest.status == status) if status else q.where(PrivateEventRequest.status.in_(pe.OPEN))
+    return [await pe.to_dict(db, r, staff=True) for r in (await db.execute(q.limit(200))).scalars()]
+
+
+class PrivateActionIn(BaseModel):
+    action: str                       # accept | propose | decline
+    reply: str | None = Field(None, max_length=1000)
+    force: bool = False               # accept despite a clash (staff knows better)
+    date: _date | None = None         # propose
+    start_time: str | None = None
+    hours: int | None = None
+    space_id: int | None = None
+
+
+@router.post("/private-event-requests/{rid}")
+async def staff_private_action(rid: int, body: PrivateActionIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    r = await db.get(PrivateEventRequest, rid)
+    if r is None:
+        raise HTTPException(404, "solicitud no encontrada")
+    staff_id = who.staff.id if who.staff else None
+    try:
+        if body.action == "accept":
+            await pe.accept(db, r, body.reply, staff_id, force=body.force)
+        elif body.action == "propose":
+            if not (body.date and body.start_time):
+                raise pe.PrivateError("indica la fecha y hora propuestas")
+            await pe.propose(db, r, body.date, body.start_time, body.hours or r.hours, body.space_id if body.space_id is not None else r.space_id, body.reply)
+        elif body.action == "decline":
+            await pe.decline(db, r, body.reply)
+        else:
+            raise pe.PrivateError("acción inválida")
+    except pe.PrivateError as exc:
+        await db.rollback()
+        raise HTTPException(409, str(exc))
+    await log_action(db, "private_event_request", r.id, body.action, {"reply": body.reply, "event_id": r.event_id}, actor=who)
+    await db.commit()
+    return await pe.to_dict(db, r, staff=True)

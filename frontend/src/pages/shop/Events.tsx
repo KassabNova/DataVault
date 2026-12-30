@@ -9,6 +9,7 @@ import { gameStyle, money } from '../../components/shop/data'
 import { SectionHeading } from '../../components/shop/ui'
 import { Mascot } from '../../components/Mascot'
 import { useGames } from '../../services/games'
+import { Celebra } from './Celebra'
 
 export interface PublicEvent {
   id: number; title: string; kind: string; game_id: string | null; format: string | null; starts_at: string; ends_at: string
@@ -58,8 +59,6 @@ export default function Events() {
   const [view, setView] = useState<'list' | 'month'>('list')
   const [month, setMonth] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date()).slice(0, 7))
   const [rows, setRows] = useState<PublicEvent[] | null>(null)
-  const [spaces, setSpaces] = useState<{ id: number; name: string; capacity: number; description: string | null }[]>([])
-  useEffect(() => { api.get('/public/events/spaces').then(r => setSpaces(r.data)).catch(() => {}) }, [])
   useEffect(() => {
     const params: Record<string, string> = {}
     if (game) params.game = game
@@ -108,15 +107,7 @@ export default function Events() {
         </div>
       )}
 
-      <section id="celebra" className={`${panel} mt-12 p-6 grid md:grid-cols-[1fr_auto] gap-6 scroll-mt-32`}>
-        <div>
-          <SectionHeading kicker="privado" title="CELEBRA AQUI" />
-          <p className="text-gray-300 mb-3">Cumpleaños, grupos de amigos, equipos o empresas: reserva una zona de juego o la zona completa.</p>
-          <ul className="text-gray-200 space-y-1 mb-4">{spaces.map(s => <li key={s.id}>· {s.name}: hasta {s.capacity} personas</li>)}</ul>
-          <p className="text-sm text-gray-400">Pídelo en tienda o por WhatsApp; muy pronto también desde aquí.</p>
-        </div>
-        <Mascot pose="welcome" className="w-40 self-center" />
-      </section>
+      <Celebra />
       <p className="text-xs text-gray-500 mt-6">Agrega la cartelera a tu calendario: <a href="/api/v1/public/events/calendar.ics" className="text-s7-neon">calendario .ics</a></p>
     </div>
   )

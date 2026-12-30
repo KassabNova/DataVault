@@ -25,6 +25,7 @@ import StaffUsers from '../pages/StaffUsers'
 import TallerInbox from '../pages/taller/TallerInbox'
 import StaffLudoteca from '../pages/ludoteca/StaffLudoteca'
 import Locations from '../pages/locations/Locations'
+import PrivateRequests from '../pages/events/PrivateRequests'
 
 export type StaffGroup = 'inicio' | 'venta' | 'inventario' | 'juego' | 'admin'
 export interface StaffPage { path: string; old?: string; label: string; icon: string; group: StaffGroup; owner?: boolean; element: ReactElement }
@@ -54,6 +55,7 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/escanear', old: '/scanner', label: 'Escanear', icon: '📷', group: 'inventario', element: <Scanner /> },
   { path: '/tienda/intake', old: '/scan-intake', label: 'Escanear lotes', icon: '📠', group: 'inventario', element: <ScanIntake /> },
   { path: '/tienda/eventos', label: 'Calendario', icon: '📅', group: 'juego', element: <StaffCalendar /> },
+  { path: '/tienda/privados', label: 'Eventos privados', icon: '🎂', group: 'juego', element: <PrivateRequests /> },
   { path: '/tienda/ludoteca', label: 'Ludoteca', icon: '🎲', group: 'juego', element: <StaffLudoteca /> },
   { path: '/tienda/torneos', old: '/tournaments', label: 'Torneos', icon: '🏆', group: 'juego', element: <Tournaments /> },
   { path: '/tienda/reportes', old: '/reports', label: 'Reportes', icon: '📈', group: 'admin', owner: true, element: <Reports /> },

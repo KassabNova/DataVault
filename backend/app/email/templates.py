@@ -96,6 +96,38 @@ TEMPLATES = {
          "Si ya no puedes venir, cancela para que pase la siguiente persona."],
         ("Ver el evento", url),
         "Recibes este correo porque estabas en la lista de espera de un evento de Sector Seven."),
+    # E9 task 9: private events. `when` is the requested (or proposed) date and time, `place` the space.
+    ("private_received", "es"): lambda name, url, when="", place="", people=0, **_: (
+        f"Recibimos tu solicitud · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Recibimos tu solicitud de evento privado para el <b>{escape(when)}</b>" + (f" en {escape(place)}" if place else "") + f", {people} personas.",
+         "Te respondemos por correo en cuanto la revisemos. Puedes ver su estado en Mi cuenta."],
+        ("Ver mi solicitud", url),
+        "Recibes este correo porque pediste un evento privado en Sector Seven."),
+    ("private_accepted", "es"): lambda name, url, when="", place="", reply="", **_: (
+        f"¡Tu evento está confirmado! · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Confirmamos tu evento privado el <b>{escape(when)}</b>" + (f" en {escape(place)}" if place else "") + ".",
+         *([escape(reply)] if reply else []),
+         "Si necesitas cambiar algo, responde a este correo o escríbenos por WhatsApp."],
+        ("Ver en Mi cuenta", url),
+        "Recibes este correo porque pediste un evento privado en Sector Seven."),
+    ("private_proposed", "es"): lambda name, url, when="", place="", reply="", **_: (
+        f"Te proponemos otra fecha · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"No tenemos lugar a la hora que pediste. Te proponemos el <b>{escape(when)}</b>" + (f" en {escape(place)}" if place else "") + ".",
+         *([escape(reply)] if reply else []),
+         "Si te funciona, acéptala desde Mi cuenta y queda confirmada."],
+        ("Aceptar o rechazar", url),
+        "Recibes este correo porque pediste un evento privado en Sector Seven."),
+    ("private_declined", "es"): lambda name, url, when="", place="", reply="", **_: (
+        f"Sobre tu solicitud de evento · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Lo sentimos: no podemos recibir tu evento del <b>{escape(when)}</b>.",
+         *([escape(reply)] if reply else []),
+         "Con gusto vemos otra fecha: pídela de nuevo o escríbenos por WhatsApp."],
+        ("Ver otras opciones", url),
+        "Recibes este correo porque pediste un evento privado en Sector Seven."),
     ("event_reminder", "es"): lambda name, url, title="", when="", place="", staff=False: (
         f"Mañana: {escape(title)} · {_BRAND}",
         ["Hola " + escape(name) + ",",
