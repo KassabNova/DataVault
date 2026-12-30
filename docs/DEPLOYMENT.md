@@ -19,6 +19,46 @@ through a Cloudflare Tunnel.
   staff login.
 - Nothing is published on the router: the tunnel is an outgoing connection.
 
+Which section you need:
+
+| Situation | Follow |
+|---|---|
+| Demo on a laptop or a spare PC (`demo.sectorseven.mx`) | [Demo on a laptop](#demo-on-a-laptop), then sections 2–5 with the changes listed there |
+| The store server (first install) | Sections 1–8 and the checklist at the end |
+| Moving to a new machine (laptop → store server, or replacing the server) | [10. Moving to a new server](#10-moving-to-a-new-server) |
+
+Home Assistant OS can't run this: it only runs Home Assistant add-ons, not
+Docker Compose projects. Use a laptop, a spare PC, or a Linux VM on another machine.
+
+## Demo on a laptop
+
+For showing the system before the store server exists. Same steps as the store
+server, with these differences:
+
+- **Docker:** on Linux, install Docker Engine as in section 1. On Windows or
+  macOS, install Docker Desktop (it includes Compose) and run the commands in
+  a terminal (on Windows, in WSL 2 / Ubuntu so the `deploy/*.sh` scripts work).
+- **Keep it awake:** turn off sleep while it's plugged in, or the site goes down
+  when the lid closes. The demo is only up while the laptop is on.
+- **Its own address and tunnel:** create a second tunnel named `sector-seven-demo`
+  (section 5) with the public hostname `demo` · `sectorseven.mx` → `HTTP` →
+  `frontend:80`, and set `TCG_PUBLIC_BASE_URL=https://demo.sectorseven.mx`.
+  Leave the root domain for the store server. Section 4 (moving DNS to
+  Cloudflare) is needed once even for the demo; check the email records there.
+- **No real email unless you need it:** keep `TCG_EMAIL_BACKEND=file`; emails
+  are written to `data/outbox/` inside the container
+  (`docker compose exec backend ls data/outbox`). Set-password links can be
+  printed instead with `app.cli create-owner --password`.
+- **Production settings anyway:** `TCG_ENV=production` and a generated
+  `TCG_SECRET_KEY`. The demo is on the internet like the real site.
+- **Test data only:** don't load real customers on the laptop. Products,
+  prices and events are fine; they move to the store server with section 10
+  if you want to keep them.
+- **No backup disk:** skip section 8. The dashboard will warn that there's no
+  backup; take a copy now and then with `docker compose exec backend python -m scripts.backup_db`.
+- Skip section 7 unless the laptop runs Linux with systemd; start it with
+  `docker compose --profile tunnel up -d` when you need it.
+
 ## 1. The server
 
 - A small always-on PC or mini-PC with Linux (Ubuntu 24.04 LTS or Debian 12), 8 GB RAM, an SSD for the system and the
@@ -244,6 +284,50 @@ docker compose exec backend python -m scripts.backup_db
 - Too many failed logins: the limit (5 failures per IP or per email in 15 minutes)
   clears by itself; restarting the backend also clears it.
 - Rotating `TCG_SECRET_KEY` logs everyone out; do it if you think a session was stolen.
+
+## 10. Moving to a new server
+
+Moves everything in the data volume: database, product photos, uploaded files
+and the price archive. Do it outside store hours; sales made on the old machine
+after step 2 are not copied.
+
+On the **old** machine, in the repo folder:
+
+```bash
+docker compose stop backend                       # nothing writes while copying
+docker compose run --rm --no-deps -v "$PWD":/out backend \
+  tar czf /out/tcg-data.tgz -C /app/data --exclude=./scans .
+docker compose start backend                      # only if it keeps working until the switch
+```
+
+Copy `tcg-data.tgz`, `backend/.env` and `.env` (tunnel token, backup folder) to
+the new machine, for example with a USB stick or `scp`. They contain secrets:
+delete the copies from the stick afterwards.
+
+On the **new** machine:
+
+1. Sections 1–2: Docker, `git clone`, then put the copied `backend/.env` and
+   `.env` in place (`chmod 600` both). Change `TCG_PUBLIC_BASE_URL` if the
+   address changes (demo → `https://sectorseven.mx`). Keeping the same
+   `TCG_SECRET_KEY` keeps everyone logged in; a new one logs them out.
+2. Restore the data before the first start:
+   ```bash
+   docker compose build
+   docker compose run --rm --no-deps -v "$PWD":/in backend tar xzf /in/tcg-data.tgz -C /app/data
+   docker compose up -d                            # migrations run on start, after a backup
+   ```
+3. Stop the old machine (`docker compose down`) **before** starting the tunnel
+   on the new one; with the same token both would answer.
+4. Tunnel: the same token works on the new machine (`docker compose --profile tunnel up -d`).
+   Moving from the demo tunnel to the store: edit the public hostnames in
+   Cloudflare (section 5) instead.
+5. Section 7 (start at boot) and section 8 (backup disk) on the new machine,
+   then the checklist below. On the store devices, bookmark the new server's
+   local IP.
+
+`restore_db` only puts back the database; the nightly backup keeps photos and
+the price archive as plain folders on the backup disk. To move a whole
+installation, use this section.
 
 ## Checklist before opening to the public
 
