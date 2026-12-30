@@ -316,7 +316,7 @@ export default function Pos() {
         onClose={() => setDialog(null)} onAdd={(entry, players) => {
           let c = cart
           for (const p of players) c = addEntry(c, entry, p)
-          setCart(c); setDialog(null); toast(`${players.length} inscripción${players.length === 1 ? '' : 'es'} en el ticket`)
+          setCart(c); setDialog(null); toast(`${players.length} ${players.length === 1 ? 'inscripción' : 'inscripciones'} en el ticket`)
         }} />}
       {dialog === 'return' && <ReturnDialog shiftOpen={shiftOpen} onClose={() => setDialog(null)} onDone={() => { setDialog(null); refreshShift() }} />}
       {pick && <CardPickDialog card={pick} onClose={() => setPick(null)} onAdd={(sku, n) => { add(sku, n); setPick(null) }} />}

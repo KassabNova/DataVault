@@ -93,7 +93,7 @@ export function addSku(cart: Cart, sku: SkuLike, qty = 1): Cart {
 export function addEntry(cart: Cart, entry: { sku_id: number; tournament: string; fee_cents: number; rate_bp: number }, player: { id: number; name: string }): Cart {
   if (cart.lines.some(l => l.tournament_player_id === player.id)) return cart
   const line: CartLine = {
-    key: `entry-${player.id}`, sku_id: entry.sku_id, description: `Inscripción ${entry.tournament} · ${player.name}`, category_id: 'event',
+    key: `entry-${player.id}`, sku_id: entry.sku_id, description: `${player.name} · Inscripción ${entry.tournament}`, category_id: 'event',
     rate_bp: entry.rate_bp, unit_shelf_cents: entry.fee_cents, shelf_cents: entry.fee_cents, cost_cents: null, quantity: 1, max: 1,
     discount: null, tournament_player_id: player.id,
   }
