@@ -166,6 +166,21 @@ register(SettingDef(
                 "12:00-22:00,12:00-23:00,11:00-23:00,11:00-20:00. Usa 'cerrado' para un día sin servicio. "
                 "Vacío: el calendario no revisa eventos fuera de horario.",
 ))
+register(SettingDef(key="ludoteca_access_sku_id", kind="int", default=0, min=0, max=10**9, group="ludoteca",
+                    label="Producto de acceso a la ludoteca (id)",
+                    description="SKU de servicio que se cobra por persona. 0: se crea «Acceso ludoteca» a $70 la primera vez."))
+register(SettingDef(key="ludoteca_included_drink_sku_id", kind="int", default=0, min=0, max=10**9, group="ludoteca",
+                    label="Bebida incluida con el acceso (id del producto)",
+                    description="Se agrega al ticket a $0 por persona (p. ej. Calpis). 0: ninguna."))
+register(SettingDef(key="bgg_api_token", kind="str", default="", group="ludoteca", label="Token de la API de BoardGameGeek",
+                    description="Token de aplicación registrada en boardgamegeek.com/applications. Vacío: la ficha se llena a mano."))
+register(SettingDef(key="ludoteca_rules_text", kind="str", group="ludoteca", label="Reglas de la ludoteca (una por línea)",
+                    default="Un juego a la vez por mesa: pide el siguiente cuando regreses el anterior.\n"
+                            "Revisa que el juego esté completo al abrirlo y al regresarlo.\n"
+                            "Nada de comida grasosa sobre los componentes; las bebidas, lejos de las cartas.\n"
+                            "Si algo se rompe o se pierde, avísanos: no pasa nada, solo queremos saberlo.\n"
+                            "Los juegos de la ludoteca no salen de la tienda.\n"
+                            "Texto provisional: ajústalo a las reglas de la tienda."))
 register(SettingDef(
     key="currency", kind="choice", default="MXN", choices=("MXN",),
     label="Store currency", group="general",
