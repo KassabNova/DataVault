@@ -6,6 +6,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 
 ## Part A: recognition
 
+> 2026-12-30: `SCANNING-WORKFLOW.md` proposes a code-first order for Part A (calibration → code reader → image check → batches/review), with embeddings and the webcam page as phase 2. Waiting for the owner's answers before these tasks are rewritten.
+
 - [ ] 1. Calibration set and baseline evaluation
   - `calibration_sample` table; `scripts/import_calibration.py` imports a folder of `<card_id>.<ext>` scans; label your existing `data/scans/processed/` files.
   - `scripts/eval_recognition.py` with a matcher interface; run it on the current pHash matcher and record the baseline per game in the task notes.
