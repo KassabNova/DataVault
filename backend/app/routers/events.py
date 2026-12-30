@@ -51,7 +51,10 @@ async def _list(db, start: date, end: date, game: str | None, kind: str | None, 
         q = q.where(Event.kind == kind)
     rows = (await db.execute(q.order_by(Event.starts_at))).scalars().all()
     spaces, signed = await _spaces(db), await _signed(db, [e.id for e in rows])
-    return [{**svc.event_dict(e, spaces.get(e.space_id), signed.get(e.id)), "signup_open": su.open_for_signup(e)} for e in rows]
+    tstat = dict((await db.execute(select(Tournament.event_id, Tournament.status).where(
+        Tournament.event_id.in_([e.id for e in rows])))).all()) if rows else {}
+    return [{**svc.event_dict(e, spaces.get(e.space_id), signed.get(e.id)),
+             "signup_open": su.open_for_signup(e, tournament_status=tstat.get(e.id))} for e in rows]
 
 
 @public_router.get("")
@@ -122,18 +125,54 @@ async def public_detail(eid: int, db: AsyncSession = Depends(get_db),
     t = (await db.execute(select(Tournament).where(Tournament.event_id == e.id))).scalar_one_or_none()
     out["tournament"] = {"id": t.id, "status": t.status, "public_code": t.public_code} if t else None
     out["waitlist"] = c["waitlist"]
-    out["signup_open"] = su.open_for_signup(e)
+    out["signup_open"] = su.open_for_signup(e, tournament_status=t.status if t else None)
     mine = None
     if customer is not None:
-        mine = (await db.execute(select(EventSignup.status).where(EventSignup.event_id == e.id,
-                                                                  EventSignup.customer_id == customer.id))).scalar_one_or_none()
+        if e.signup_mode == "tournament" and t is not None:
+            st = (await db.execute(select(TournamentPlayer.status).where(TournamentPlayer.tournament_id == t.id,
+                                                                         TournamentPlayer.customer_id == customer.id))).scalar_one_or_none()
+            mine = {"registered": "signed_up", "checked_in": "signed_up", "waitlist": "waitlist", "dropped": "attended"}.get(st or "")
+        else:
+            mine = (await db.execute(select(EventSignup.status).where(EventSignup.event_id == e.id,
+                                                                      EventSignup.customer_id == customer.id))).scalar_one_or_none()
     out["my_signup"] = mine if mine != "cancelled" else None
+    if t is not None:
+        waiting = (await db.execute(select(func.count()).select_from(TournamentPlayer).where(
+            TournamentPlayer.tournament_id == t.id, TournamentPlayer.status == "waitlist"))).scalar()
+        out["waitlist"] = waiting
     return out
+
+
+async def _tournament_signup(db, e: Event, customer: Customer, cancel: bool = False) -> dict:
+    from app.routers import tournaments as tr
+    t = (await db.execute(select(Tournament).where(Tournament.event_id == e.id))).scalar_one_or_none()
+    if not su.open_for_signup(e, tournament_status=t.status if t else None):
+        raise HTTPException(409, "la inscripción en línea a este torneo está cerrada")
+    t = t or await tr.ensure_tournament(db, e)
+    if cancel:
+        p = (await db.execute(select(TournamentPlayer).where(TournamentPlayer.tournament_id == t.id,
+                                                             TournamentPlayer.customer_id == customer.id))).scalar_one_or_none()
+        if p is None or p.status in ("cancelled", "dropped"):
+            raise HTTPException(404, "no estás inscrito a este evento")
+        p.status = "cancelled"
+        await db.flush()
+        await tr.promote_waitlist(db, t)
+        status = "cancelled"
+    else:
+        p = await tr.add_player(db, t, customer.name, customer.id, check_in=False)
+        status = "waitlist" if p.status == "waitlist" else "signed_up"
+        await su.mail_tournament(db, customer, e, waitlist=p.status == "waitlist")
+    await db.commit()
+    seated = (await db.execute(select(func.count()).select_from(TournamentPlayer).where(
+        TournamentPlayer.tournament_id == t.id, TournamentPlayer.status.in_(("registered", "checked_in"))))).scalar()
+    return {"status": status, "signed_up": seated}
 
 
 @public_router.post("/{eid}/signup")
 async def public_signup(eid: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
     e = await _public_event(db, eid)
+    if e.signup_mode == "tournament":
+        return await _tournament_signup(db, e, customer)
     try:
         s = await su.sign_up(db, e, customer=customer)
     except su.SignupError as exc:
@@ -145,6 +184,8 @@ async def public_signup(eid: int, db: AsyncSession = Depends(get_db), customer: 
 @public_router.delete("/{eid}/signup")
 async def public_cancel_signup(eid: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer)):
     e = await _public_event(db, eid)
+    if e.signup_mode == "tournament":
+        return await _tournament_signup(db, e, customer, cancel=True)
     s = (await db.execute(select(EventSignup).where(EventSignup.event_id == e.id,
                                                     EventSignup.customer_id == customer.id))).scalar_one_or_none()
     if s is None or s.status in ("cancelled", "attended"):

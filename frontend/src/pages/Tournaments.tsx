@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast'
 import { useGames } from '../services/games'
 
 interface Tournament { id: number; name: string; game_id: string; format: string | null; status: string; max_players: number | null; entry_fee_cents: number; current_round: number }
-interface Player { id: number; name: string; wins: number; losses: number; draws: number; dropped: boolean }
+interface Player { id: number; name: string; wins: number; losses: number; draws: number; dropped: boolean; status?: string }
 interface Pairing { p1_id: number; p1_name: string; p2_id: number | null; p2_name: string; reported?: boolean; result?: { p1_wins: number; p2_wins: number; draw: boolean } }
 
 export default function Tournaments() {
@@ -119,7 +119,12 @@ export default function Tournaments() {
                 {players.sort((a, b) => b.wins - a.wins || a.losses - b.losses).map((p, i) => (
                   <tr key={p.id} className="border-t dark:border-gray-700">
                     <td className="py-1 text-gray-400">{i + 1}</td>
-                    <td className="py-1 font-medium">{p.name}</td>
+                    <td className="py-1 font-medium">{p.name}
+                      {p.status === 'registered' && <><span className="ml-2 text-xs text-amber-500">en línea · sin check-in</span>
+                        <button onClick={async () => { await api.post(`/tournaments/${selected.id}/players/${p.id}/check-in`); fetchDetail(selected.id) }} className="ml-2 text-xs text-indigo-500 hover:underline">Check-in</button></>}
+                      {p.status === 'waitlist' && <span className="ml-2 text-xs text-gray-500">lista de espera</span>}
+                      {p.status === 'cancelled' && <span className="ml-2 text-xs text-gray-500 line-through">canceló</span>}
+                    </td>
                     <td className="py-1 text-green-600">{p.wins}</td>
                     <td className="py-1 text-red-500">{p.losses}</td>
                     <td className="py-1 text-gray-400">{p.draws}</td>

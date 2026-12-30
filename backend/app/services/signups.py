@@ -39,9 +39,13 @@ async def counts(db: AsyncSession, event_id: int) -> dict:
     return {"signed_up": sum(rows.get(s, 0) for s in LIVE), "waitlist": rows.get("waitlist", 0)}
 
 
-def open_for_signup(e: Event, now: datetime | None = None) -> bool:
-    return (e.signup_mode == "list" and e.status == "scheduled" and e.visibility != "private"
-            and e.starts_at > (now or datetime.utcnow()))
+def open_for_signup(e: Event, now: datetime | None = None, tournament_status: str | None = None) -> bool:
+    """List events: until the start. Tournament events: while their tournament (if created) takes registrations."""
+    if e.status != "scheduled" or e.visibility == "private" or e.starts_at <= (now or datetime.utcnow()):
+        return False
+    if e.signup_mode == "list":
+        return True
+    return e.signup_mode == "tournament" and bool(e.game_id) and tournament_status in (None, "registration")
 
 
 async def _mail(db, s: EventSignup, e: Event, template: str, **extra) -> None:
@@ -131,3 +135,9 @@ def signup_dict(s: EventSignup, c: Customer | None) -> dict:
     return {"id": s.id, "status": s.status, "customer_id": s.customer_id,
             "name": (c.name if c else s.guest_name) or "Invitado", "code": c.code if c else None,
             "email": c.email if c else None, "created_at": s.created_at.isoformat() if s.created_at else None}
+
+
+async def mail_tournament(db: AsyncSession, c: Customer, e: Event, waitlist: bool = False) -> None:
+    place = (await db.get(EventSpace, e.space_id)).name if e.space_id else ""
+    await email.send(db, c.email, "event_signup", c.locale, name=c.name.split(" ")[0], url=event_url(e), title=e.title,
+                     when=when_text(e), place=place, waitlist=waitlist)

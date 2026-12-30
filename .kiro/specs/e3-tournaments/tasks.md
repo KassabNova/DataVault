@@ -14,13 +14,15 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R11_
   - Notes (2026-12-29): migration a7c4e5f6b100 (one migration for both epics). New `event_space` (with `parent_id` for parts: Zona completa 24 = A 8 + B 16, seeded), `event_series` (two example series seeded, D12), `event`, `event_signup`, `external_event`, `private_event_request`; `tournament` rebuilt with `event_id` (required), `kind`, rounds config, `public_code`; `tournament_player` (status, payment, customer), `tournament_round`, `tournament_match`, `prize_rule`, `tournament_prize`; `sale_line.tournament_player_id`. The migration refuses to run if the old tournament tables have rows (they were emptied at the E1 switch-over). `routers/tournaments.py` rewired onto the new tables with the Swiss engine, same response shape, so the current staff page works; creating a tournament creates its event. Shop home lists upcoming public events (next 21 days) from `event`.
 
-- [ ] 3. Event management API
+- [x] 3. Event management API
   - Create/edit/cancel events and series, registration (customer or guest), check-in, drop, late registration rule, waiting list; series generation job.
   - _R1.1, R1.2, R1.4, R2_
+  - Done 2026-12-29: online sign-up for `signup_mode=tournament` events (tournament created on first sign-up or by staff `POST /tournaments/for-event/{eid}`), statuses registered/checked_in/waitlist/cancelled/dropped, waiting list promotion on cancel or larger cap, check-in, late registration, `PATCH /tournaments/{id}` settings, cancel. Event/series CRUD lives in E9 (`/events`, `/event-series`).
 
-- [ ] 4. Rounds and results API
+- [x] 4. Rounds and results API
   - Pair next round (Swiss or bracket), swap, undo pairing, results entry and edit lock, standings with CSV, timer, complete with final places.
   - _R4, R5, R6, R10.2_
+  - Done 2026-12-29: Swiss, Swiss + top cut (power-of-two cut, bracket seeded from standings, no draws) and single elimination; swap two players, undo the current pairing, timer (start/pause/resume/add/reset, `GET /timer`), standings CSV, complete with final places from the bracket.
 
 - [ ] 5. Fees through the POS
   - Entry SKU per event, `sale_line.tournament_player_id`, charge endpoint, paid/unpaid on sale, void and return; waive with reason; fee summary.
