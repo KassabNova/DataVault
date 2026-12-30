@@ -63,7 +63,7 @@ const hm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0'
 const todayLocal = () => parts(new Date()).day
 const dayTitle = (day: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', ...o }).format(new Date(`${day}T12:00:00Z`))
 
-type Draft = Partial<StaffEvent> & { day: string; start: string; end: string; fee: string }
+type Draft = Partial<StaffEvent> & { day: string; start: string; end: string; fee: string; pokemon_id?: string }
 const draftOf = (e: StaffEvent): Draft => ({ ...e, day: localDay(e.starts_at), start: localHm(e.starts_at), end: localHm(e.ends_at), fee: String(e.entry_fee_cents / 100) })
 const blank = (day: string, start: string): Draft => ({
   title: '', kind: 'tournament', game_id: null, format: null, space_id: null, capacity: null, signup_mode: 'tournament', visibility: 'public',
@@ -77,6 +77,7 @@ function payload(d: Draft) {
     capacity: d.capacity || null, entry_fee_cents: Math.round(Number(d.fee || 0) * 100), signup_mode: d.signup_mode, visibility: d.visibility,
     summary: d.summary || null, description_md: d.description_md || null, prizes_text: d.prizes_text || null,
     starts_at: toUtc(d.day, d.start), ends_at: toUtc(endDay, d.end),
+    ...(d.pokemon_id && !d.id ? { pokemon_id: d.pokemon_id } : {}),
   }
 }
 
@@ -107,6 +108,7 @@ export default function StaffCalendar() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [ask, setAsk] = useState<{ ev: StaffEvent; body: ReturnType<typeof payload> | Record<string, unknown> } | null>(null)
   const [seriesOpen, setSeriesOpen] = useState(false)
+  const [pkmOpen, setPkmOpen] = useState(false)
   const [showCancelled, setShowCancelled] = useState(true)
   const [grab, setGrab] = useState(0)
 
@@ -181,6 +183,7 @@ export default function StaffCalendar() {
         <div className="flex-1" />
         {conflictCount > 0 && <span className="text-xs px-2 py-1 bg-amber-500/15 text-amber-400 border border-amber-500/40">⚠ {conflictCount} con conflicto</span>}
         <button onClick={() => setSeriesOpen(true)} className={btn}>Series semanales</button>
+        <button onClick={() => setPkmOpen(true)} className={btn}>Play! Pokémon</button>
         <button onClick={() => setDraft(blank(view === 'week' && anchor < range.start ? range.start : anchor, '18:00'))} className={`${btn} ${on}`}>+ Nuevo evento</button>
       </div>
       {meta && !meta.open_hours && (
@@ -214,6 +217,7 @@ export default function StaffCalendar() {
           </div>
         </Modal>
       )}
+      {pkmOpen && <PokemonDialog onClose={() => setPkmOpen(false)} onDraft={d => { setPkmOpen(false); setDraft(d) }} />}
       {seriesOpen && <SeriesDialog onClose={() => setSeriesOpen(false)} onChanged={load} spaces={meta?.spaces ?? []} games={games} />}
     </div>
   )
@@ -365,7 +369,8 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
         <div className="text-xs space-y-1">
           {original.status === 'cancelled' && <p className="text-red-400">Cancelado</p>}
           {original.series_id && <p className="text-gray-400">🔁 Parte de una serie{original.edited_by_hand ? ' (editado a mano)' : ''}</p>}
-          {imported && <p className="text-gray-400"><span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">de {original.source === 'wizards' ? 'Wizards' : original.source}</span>
+          {original.source === 'pokemon' && <p className="text-gray-400"><span className="px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300">Oficial Play! Pokémon</span> · torneo {original.external_id}</p>}
+          {imported && original.source !== 'pokemon' && <p className="text-gray-400"><span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">de {original.source === 'wizards' ? 'Wizards' : original.source}</span>
             {original.source === 'wizards' && original.external_id && <> · <a href={`https://locator.wizards.com/events/${original.external_id}`} target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">ver en el localizador</a></>}
             {' · '}<button type="button" onClick={async () => { await api.post(`/events/${original.id}/unlink`); onChanged() }} className="text-indigo-400 hover:underline">desvincular</button>
             <span className="block mt-1">Título, fecha, formato y entrada vienen de {original.source === 'wizards' ? 'Wizards' : original.source}; lo demás se puede editar.</span></p>}
@@ -378,6 +383,7 @@ function Editor({ draft, setDraft, original, spaces, games, onSave, onStatus, on
         </div>
       )}
       {original && original.signup_mode === 'list' && <SignupList ev={original} onChanged={onChanged} />}
+      {!original && draft.pokemon_id && <p className="text-xs"><span className="px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300">Oficial Play! Pokémon</span> · torneo {draft.pokemon_id}</p>}
       <label className={label}>Título<input required disabled={original?.locked_fields?.includes('title') ?? false} value={draft.title ?? ''} onChange={e => set('title', e.target.value)} className={field} /></label>
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>Tipo
@@ -586,6 +592,40 @@ function SignupList({ ev, onChanged }: { ev: StaffEvent; onChanged: () => void }
       <CustomerPicker value={pick} onChange={setPick} compact />
       {!pick && <input value={guest} onChange={e => setGuest(e.target.value)} placeholder="…o nombre de invitado sin cuenta" className={field} />}
       <button type="button" disabled={!pick && !guest.trim()} onClick={add} className="w-full bg-s7-violet text-white py-1.5 disabled:opacity-40">Inscribir</button>
+    </div>
+  )
+}
+
+/** E9 task 8: the Play! Pokémon locator can't be read automatically (it blocks bots), so staff paste the
+ * event page's text (and/or URL) and the server pre-fills a new event linked by the tournament id. */
+function PokemonDialog({ onClose, onDraft }: { onClose: () => void; onDraft: (d: Draft) => void }) {
+  const [text, setText] = useState('')
+  const [url, setUrl] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  const go = async () => {
+    setErr(null)
+    try {
+      const { data } = await api.post('/events/pokemon/parse', { text, url })
+      if (data.existing_event_id) { setErr(`El torneo ${data.pokemon_id} ya está en el calendario.`); return }
+      const d = blank(data.day ?? new Date().toISOString().slice(0, 10), data.start ?? '18:00')
+      onDraft({ ...d, title: data.title ?? 'Evento Play! Pokémon', kind: data.kind, game_id: 'pokemon', format: data.format ?? null,
+        capacity: data.capacity ?? null, fee: String((data.entry_fee_cents ?? 0) / 100), pokemon_id: data.pokemon_id,
+        summary: data.category ? `${data.category} oficial Play! Pokémon` : 'Evento oficial Play! Pokémon', signup_mode: 'tournament' })
+    } catch { setErr('No se pudo leer el texto') }
+  }
+  return (
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} className="bg-s7-panel border border-s7-line p-5 w-full max-w-lg space-y-3">
+        <h3 className="font-semibold">Evento oficial Play! Pokémon</h3>
+        <p className="text-xs text-gray-400">Abre el evento en el localizador de Play! Pokémon, selecciona todo el texto de la página (Ctrl+A, Ctrl+C) y pégalo aquí. Tomamos el ID del torneo, fecha, hora, tipo, formato y cuota; revisa el formulario antes de guardar.</p>
+        <textarea autoFocus rows={8} value={text} onChange={e => setText(e.target.value)} placeholder="Texto de la página del evento…" className={field} />
+        <input value={url} onChange={e => setUrl(e.target.value)} placeholder="URL del evento (opcional)" className={field} />
+        {err && <p className="text-xs text-amber-400">{err}</p>}
+        <div className="flex gap-2 justify-end">
+          <button onClick={onClose} className="px-3 py-1.5 text-sm text-gray-400">Cancelar</button>
+          <button disabled={!text.trim() && !url.trim()} onClick={go} className="px-3 py-1.5 text-sm bg-s7-violet text-white disabled:opacity-40">Llenar formulario</button>
+        </div>
+      </div>
     </div>
   )
 }

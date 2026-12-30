@@ -16,6 +16,7 @@ export interface PublicEvent {
   status: string; capacity: number | null; entry_fee_cents: number; space_name: string | null; summary: string | null
   description_md: string | null; prizes_text: string | null; signed_up: number | null; signup_mode: string
   tournament?: { id: number; status: string; public_code: string } | null
+  source?: string
   signup_open?: boolean; waitlist?: number; my_signup?: 'signed_up' | 'waitlist' | 'attended' | null
 }
 const TZ = 'America/Mexico_City'
@@ -44,7 +45,7 @@ function EventRow({ e }: { e: PublicEvent }) {
       <span className="font-s7-mono text-xs w-12 shrink-0 hidden sm:block" style={{ color: g.accent }}>{e.game_id ? g.short : KIND[e.kind]?.slice(0, 4).toUpperCase()}</span>
       <span className="flex-1 min-w-0">
         <span className="block text-white line-clamp-2 sm:truncate">{e.title}</span>
-        <span className="block text-xs text-gray-400 break-words"><span className="sm:hidden" style={{ color: g.accent }}>{e.game_id ? `${g.short} · ` : ''}</span>{[KIND[e.kind], e.format, e.space_name, e.entry_fee_cents ? `entrada ${money(e.entry_fee_cents / 100)}` : 'entrada libre'].filter(Boolean).join(' · ')}</span>
+        <span className="block text-xs text-gray-400 break-words"><span className="sm:hidden" style={{ color: g.accent }}>{e.game_id ? `${g.short} · ` : ''}</span>{[e.source === 'pokemon' ? 'Oficial Play! Pokémon' : e.source === 'wizards' ? 'Wizards Play Network' : null, KIND[e.kind], e.format, e.space_name, e.entry_fee_cents ? `entrada ${money(e.entry_fee_cents / 100)}` : 'entrada libre'].filter(Boolean).join(' · ')}</span>
       </span>
       {e.signup_open && <span className="hidden sm:inline font-s7-mono text-[10px] uppercase px-2 py-1 border border-s7-neon text-s7-neon">Inscríbete</span>}
       {left !== null && <span className={`shrink-0 whitespace-nowrap font-s7-mono text-[10px] uppercase px-2 py-1 ${left > 0 ? 'bg-s7-cyan text-s7-ink' : 'bg-s7-pink text-s7-ink'}`}>{left > 0 ? `${left} lugares` : 'lleno'}</span>}
@@ -164,7 +165,7 @@ export function EventDetail() {
     <div className="max-w-4xl mx-auto px-4 py-10 grid md:grid-cols-[1fr_auto] gap-8">
       <div>
         <Link to="/eventos" className="text-sm text-s7-neon">← Cartelera</Link>
-        <p className="font-s7-mono text-xs tracking-[0.3em] uppercase mt-4" style={{ color: gameStyle(e.game_id).accent }}>// {KIND[e.kind] ?? 'evento'}{e.format ? ` · ${e.format}` : ''}</p>
+        <p className="font-s7-mono text-xs tracking-[0.3em] uppercase mt-4" style={{ color: gameStyle(e.game_id).accent }}>// {KIND[e.kind] ?? 'evento'}{e.format ? ` · ${e.format}` : ''}{e.source === 'pokemon' ? ' · oficial Play! Pokémon' : e.source === 'wizards' ? ' · Wizards Play Network' : ''}</p>
         <h1 className="text-3xl sm:text-4xl font-bold text-white mt-1">{e.title}</h1>
         {e.status === 'cancelled' && <p className="mt-2 inline-block bg-s7-pink text-s7-ink px-2 py-1 font-semibold">Cancelado</p>}
         <p className="text-lg text-gray-200 mt-3 capitalize">{fmt(e.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })} · {fmt(e.starts_at, { hour: '2-digit', minute: '2-digit' })}–{fmt(e.ends_at, { hour: '2-digit', minute: '2-digit' })}</p>

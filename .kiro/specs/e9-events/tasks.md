@@ -37,10 +37,11 @@ Each task leaves the tests passing and `npm run build` succeeding. Tasks 1–4 n
   - _R5_
   - Done 2026-12-30: `app/events_import/wizards.py` decodes the locator page's turbo-stream data (`loaderData → ($lang).search → selectedStoreEvents`; exact UTC start, capacity, format, fee, description), `SourceChanged` on any shape change; `events_import/sync.py` (create linked public events with title/starts_at/ends_at/format/entry_fee_cents locked, update on hash change, cancel after 2 missing runs if not started, unlinked events are never recreated); job `events_import` every 6 h, skipped while setting `wizards_store_id` is empty; `POST /events/{id}/unlink`; PATCH refuses locked-field changes; staff calendar shows «de Wizards», locks those inputs, link to the locator, «desvincular». Contract test on the recorded page; live fetch of store 13279 parsed 13 events. Live setting left empty: Sector Seven has no Wizards id yet (13279 is Deathstar Games). End time = start + 4 h (the locator has none). D&D events import with no game.
 
-- [ ] 8. Play! Pokémon import
+- [x] 8. Play! Pokémon import
   - Confirm the locator data source; adapter or paste-URL fallback; same job and locking.
   - _R6_
 
+  - Done 2026-12-30 with the R6.2 fallback: events.pokemon.com answers automated requests with an Incapsula bot-protection challenge (checked 2026-12-30), so no automatic import; we don't work around it. Staff paste the event page's text/URL in «Play! Pokémon» (staff calendar): `app/events_import/pokemon.py` parses tournament id (YY-MM-NNNNNN), date (English/Spanish/numeric), time, category (League Challenge/Cup, Prerelease…), format, fee, max players → pre-filled new event linked as source `pokemon` + `external_id` (duplicates refused). «Oficial Play! Pokémon» badge in the staff editor and the public calendar. Parser tested on made-up page text, not a real copied page.
 - [x] 9. Private events
   - Spaces and "Celebra en Sector Seven" section; request form; staff inbox with accept/propose/decline and emails; private events in admin calendar only.
   - _R7_

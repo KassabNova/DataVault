@@ -215,6 +215,23 @@ class EventIn(BaseModel):
     signup_mode: str | None = Field(None, pattern="^(none|list|tournament)$")
     visibility: str | None = Field(None, pattern="^(public|unlisted|private)$")
     status: str | None = Field(None, pattern="^(scheduled|cancelled|completed)$")
+    pokemon_id: str | None = Field(None, pattern=r"^\d{2}-\d{2}-\d{6}$")   # E9 task 8: sanctioned Play! Pokémon tournament id
+
+
+class PokemonPasteIn(BaseModel):
+    text: str = Field("", max_length=20000)
+    url: str = Field("", max_length=1000)
+
+
+@router.post("/events/pokemon/parse")
+async def pokemon_parse(body: PokemonPasteIn, db: AsyncSession = Depends(get_db)):
+    """Pre-fill a Play! Pokémon event from text copied off its event page (the locator can't be read automatically)."""
+    from app.events_import import pokemon
+    out = pokemon.parse(body.text, body.url)
+    if out.get("pokemon_id"):
+        dup = (await db.execute(select(Event.id).where(Event.source == "pokemon", Event.external_id == out["pokemon_id"]))).scalar()
+        out["existing_event_id"] = dup
+    return out
 
 
 @router.get("/events")
@@ -257,6 +274,11 @@ async def create_event(body: EventIn, db: AsyncSession = Depends(get_db), who: A
     if not body.title or not body.starts_at:
         raise HTTPException(422, "falta el título o la fecha")
     data = body.model_dump(exclude_none=True)
+    pid = data.pop("pokemon_id", None)
+    if pid:
+        if (await db.execute(select(Event.id).where(Event.source == "pokemon", Event.external_id == pid))).first():
+            raise HTTPException(409, f"el torneo {pid} ya está en el calendario")
+        data.update(source="pokemon", external_id=pid, game_id=data.get("game_id") or "pokemon")
     data["starts_at"] = body.starts_at.replace(tzinfo=None)
     data["ends_at"] = (body.ends_at or body.starts_at + timedelta(hours=4)).replace(tzinfo=None)
     if data["ends_at"] <= data["starts_at"]:
@@ -290,6 +312,7 @@ async def edit_event(eid: int, body: EventIn, db: AsyncSession = Depends(get_db)
     if e is None:
         raise HTTPException(404, "evento no encontrado")
     data = body.model_dump(exclude_unset=True)
+    data.pop("pokemon_id", None)
     for k in ("starts_at", "ends_at"):
         if data.get(k):
             data[k] = data[k].replace(tzinfo=None)
