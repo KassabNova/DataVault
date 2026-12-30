@@ -83,10 +83,11 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R8.4, R10.1, R10.4_
   - Done 2026-12-30: Ubicaciones page (tree, create drawer/stack/binder, contents) with location labels (furniture name large, code + Code 128, 62/102 mm) and price-less card labels (SKU code barcode, «Precio en caja») per unit of a location. Owner 2026-12-30: binder tier by market price (TCGplayer × rate, shelf price fallback), card labels without price.
 
-- [ ] 13. Audit and disband
+- [x] 13. Audit and disband
   - Audit batch diff and accept/discard; disband to `TRANSIT` and rescan-from-transit commit; leftover transit report.
   - Tests: audit corrections adjust stock and log; disband + rescan keeps total stock; leftovers reported.
   - _R10.2, R10.3_
+  - Done 2026-12-30: `POST /locations/{id}/disband` (stack/binder → «Sin ubicar», code kept; refile with Acomodar) and `POST /locations/{id}/audit` (scanned SKU codes → diff vs recorded; accepted diffs apply adjust_found / adjust_lost in that location, audit log). UI in Ubicaciones (Auditar, Deshacer pila). «Sin ubicar» plays the in-transit role of R10.2. Audit input is label scans until the Part A recognizer can do it from scanner batches.
 
 - [ ] 14. Binder report, POS location pick, order reservations
   - `binder_tier_report` weekly job and page with "moved".

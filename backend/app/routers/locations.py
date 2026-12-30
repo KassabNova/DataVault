@@ -145,6 +145,62 @@ async def apply_plan(body: PlanIn, db: AsyncSession = Depends(get_db), who: Acto
     return p
 
 
+@router.post("/{lid}/disband")
+async def disband(lid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    try:
+        n = await loc.disband(db, lid)
+    except loc.LocationError as exc:
+        await db.rollback()
+        raise HTTPException(409, str(exc))
+    await log_action(db, "location", lid, "disband", {"moved_to_sin_ubicar": n}, actor=who)
+    await db.commit()
+    return {"moved": n}
+
+
+class AuditIn(BaseModel):
+    codes: list[str] = Field(default_factory=list, max_length=5000)   # one entry per card scanned (SKU code or barcode)
+    accept: list[int] | None = None                                   # sku ids whose difference is accepted; None = preview
+
+
+async def _counted(db, codes: list[str]) -> tuple[dict[int, int], list[str]]:
+    from app.services import skus as sku_svc
+    counted: dict[int, int] = {}
+    unknown, cache = [], {}
+    for raw in codes:
+        c = raw.strip()
+        if not c:
+            continue
+        if c not in cache:
+            s = await sku_svc.lookup(db, c)
+            cache[c] = s.id if s else None
+        if cache[c] is None:
+            unknown.append(c)
+        else:
+            counted[cache[c]] = counted.get(cache[c], 0) + 1
+    return counted, unknown
+
+
+@router.post("/{lid}/audit")
+async def audit(lid: int, body: AuditIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """Scan every card in a stack or binder. Without `accept`: the differences. With it: apply the accepted ones."""
+    l = await db.get(Location, lid)
+    if l is None or l.kind not in ("stack", "binder", "case"):
+        raise HTTPException(422, "solo se auditan pilas o carpetas")
+    counted, unknown = await _counted(db, body.codes)
+    if body.accept is None:
+        rows = await loc.audit_diff(db, lid, counted)
+        return {"rows": rows, "unknown": unknown, "scanned": sum(counted.values()),
+                "differences": sum(1 for r in rows if r["diff"])}
+    try:
+        n = await loc.audit_apply(db, lid, counted, set(body.accept), staff_id=who.staff.id if who.staff else None)
+    except Exception as exc:   # noqa: BLE001 — inventory or location errors become a message, nothing is half-applied
+        await db.rollback()
+        raise HTTPException(409, str(exc))
+    await log_action(db, "location", lid, "audit", {"scanned": sum(counted.values()), "units_changed": n, "accepted": body.accept}, actor=who)
+    await db.commit()
+    return {"changed": n}
+
+
 @router.get("/health/invariant")
 async def invariant(db: AsyncSession = Depends(get_db)):
     bad = await loc.mismatches(db)

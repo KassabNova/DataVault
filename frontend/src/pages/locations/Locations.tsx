@@ -31,6 +31,7 @@ export default function Locations() {
   const [newBinder, setNewBinder] = useState({ label: '', game_id: '', tier: 'special' })
   const [pf, setPf] = useState({ drawer: '', game: '' })
   const [plan, setPlan] = useState<Plan | null>(null)
+  const [auditing, setAuditing] = useState(false)
   const [print, setPrint] = useState<{ kind: 'places' | 'cards'; places: Loc[] } | null>(null)
   const load = useCallback(() => api.get<Tree>('/locations').then(r => setTree(r.data)), [])
   useEffect(() => { load() }, [load])
@@ -121,7 +122,13 @@ export default function Locations() {
               <p className="font-semibold mr-auto"><span className="font-mono">{open.code}</span> {open.label} · {open.units} cartas</p>
               {open.kind !== 'holding' && <button onClick={() => setPrint({ kind: 'places', places: open.kind === 'drawer' ? [open, ...L.filter(x => x.parent_id === open.id && x.active)] : [open] })} className={btn2}>Etiqueta{open.kind === 'drawer' ? 's del cajón y sus pilas' : ''}</button>}
               {contents.length > 0 && <button onClick={() => setPrint({ kind: 'cards', places: [open] })} className={btn2}>Etiquetas de cartas ({open.units})</button>}
+              {['stack', 'binder', 'case'].includes(open.kind) && <button onClick={() => setAuditing(a => !a)} className={btn2}>Auditar</button>}
+              {['stack', 'binder', 'case'].includes(open.kind) && open.units > 0 && <button onClick={async () => {
+                if (!(await confirm({ message: `¿Deshacer ${open.code}? Sus ${open.units} cartas pasan a «Sin ubicar» para acomodarlas de nuevo. La pila conserva su código.`, confirmText: 'Deshacer', danger: true }))) return
+                try { const { data } = await api.post(`/locations/${open.id}/disband`); toast(`${data.moved} cartas a «Sin ubicar»`); setOpen({ ...open, units: 0 }); setContents([]); load() } catch (e) { toast(errorText(e), 'error') }
+              }} className="text-xs text-red-500 hover:underline">Deshacer pila</button>}
             </div>
+            {auditing && <Audit loc={open} onDone={() => { setAuditing(false); load(); api.get(`/locations/${open.id}/contents`).then(r => setContents(r.data)) }} />}
             {contents.length === 0 ? <p className="text-gray-500">Vacía.</p> : <ul className="max-h-80 overflow-y-auto space-y-0.5">{contents.map(c => <li key={c.sku_id}>{c.qty}× {c.name} <span className="text-xs text-gray-500">{c.code}</span></li>)}</ul>}
           </section>}
         </div>
@@ -153,5 +160,46 @@ function PrintDialog({ kind, places, cards, drawers, onClose }: {
       <p className="text-xs text-gray-500 mt-2">En el diálogo de impresión elige la QL-1110NWB, márgenes «ninguno» y escala 100 %.</p>
       <div id="s7-print" aria-hidden className="s7-labels">{items}</div>
     </Modal>
+  )
+}
+
+interface AuditRow { sku_id: number; code: string; name: string; recorded: number; counted: number; diff: number; single: boolean }
+
+/** Scan every card of the place (each scan = one card), see the differences, accept the ones that are real. */
+function Audit({ loc, onDone }: { loc: Loc; onDone: () => void }) {
+  const toast = useToast()
+  const [codes, setCodes] = useState<string[]>([])
+  const [input, setInput] = useState('')
+  const [res, setRes] = useState<{ rows: AuditRow[]; unknown: string[]; scanned: number; differences: number } | null>(null)
+  const [accept, setAccept] = useState<Set<number>>(new Set())
+  const scan = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter' && input.trim()) { setCodes(c => [...c, input.trim()]); setInput(''); setRes(null) } }
+  const compare = async () => {
+    try { const { data } = await api.post(`/locations/${loc.id}/audit`, { codes }); setRes(data); setAccept(new Set(data.rows.filter((r: AuditRow) => r.diff && r.single).map((r: AuditRow) => r.sku_id))) } catch (e) { toast(errorText(e), 'error') }
+  }
+  const apply = async () => {
+    try { const { data } = await api.post(`/locations/${loc.id}/audit`, { codes, accept: [...accept] }); toast(`Auditoría aplicada: ${data.changed} cartas ajustadas`); onDone() } catch (e) { toast(errorText(e), 'error') }
+  }
+  return (
+    <div className="border dark:border-gray-700 rounded p-3 mb-3 space-y-2">
+      <p className="text-xs text-gray-500">Escanea la etiqueta de cada carta de {loc.code} (una lectura = una carta) o escribe su código y Enter.</p>
+      <div className="flex gap-2"><input autoFocus value={input} onChange={e => setInput(e.target.value)} onKeyDown={scan} placeholder="Escanea…" className={`${field} flex-1`} />
+        <span className="text-sm self-center">{codes.length} leídas</span>
+        {codes.length > 0 && <button onClick={() => { setCodes(c => c.slice(0, -1)); setRes(null) }} className="text-xs text-gray-500">↺ última</button>}</div>
+      <button onClick={compare} className={btn}>Comparar con lo registrado</button>
+      {res && <>
+        {res.unknown.length > 0 && <p className="text-xs text-amber-500">Códigos que no reconocemos: {res.unknown.join(', ')}</p>}
+        {res.differences === 0 ? <p className="text-sm text-green-600">Todo cuadra ({res.scanned} cartas).</p> : (
+          <table className="w-full text-xs"><thead><tr className="text-left text-gray-500"><th /><th>Carta</th><th>Registro</th><th>Contadas</th><th>Diferencia</th></tr></thead>
+            <tbody>{res.rows.filter(r => r.diff).map(r => (
+              <tr key={r.sku_id} className="border-t dark:border-gray-700">
+                <td><input type="checkbox" disabled={!r.single} checked={accept.has(r.sku_id)} onChange={() => setAccept(a => { const n = new Set(a); if (n.has(r.sku_id)) n.delete(r.sku_id); else n.add(r.sku_id); return n })} /></td>
+                <td>{r.name} <span className="text-gray-500">{r.code}</span></td><td>{r.recorded}</td><td>{r.counted}</td>
+                <td className={r.diff > 0 ? 'text-green-600' : 'text-red-500'}>{r.diff > 0 ? `+${r.diff} encontrada` : `${r.diff} faltante`}</td>
+              </tr>))}</tbody></table>
+        )}
+        {res.differences > 0 && <button disabled={accept.size === 0} onClick={apply} className={btn}>Aceptar {accept.size} correcciones</button>}
+        {res.differences > 0 && <p className="text-xs text-gray-500">Lo que no marques se queda como estaba. Lo aceptado cambia la existencia y queda en Actividad.</p>}
+      </>}
+    </div>
   )
 }

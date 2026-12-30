@@ -215,3 +215,47 @@ async def apply_plan(db: AsyncSession, drawer_id: int, game_id: str | None = Non
             moved += b["qty"]
     p["moved"] = moved
     return p
+
+
+# ---- maintenance: disband and audit (E5 task 13) --------------------------------------------
+
+async def disband(db: AsyncSession, location_id: int) -> int:
+    """Send everything in a stack or binder back to 'Sin ubicar' (to be refiled with Acomodar). The stack keeps its code."""
+    l = await db.get(Location, location_id)
+    if l is None or l.kind not in ("stack", "binder", "case"):
+        raise LocationError("solo se deshacen pilas o carpetas")
+    hold = (await holding(db)).id
+    moved = 0
+    for row in (await db.execute(select(LocationStock).where(LocationStock.location_id == location_id))).scalars().all():
+        qty = row.qty
+        await move(db, row.sku_id, location_id, hold, qty)
+        moved += qty
+    return moved
+
+
+async def audit_diff(db: AsyncSession, location_id: int, counted: dict[int, int]) -> list[dict]:
+    """Recorded vs counted per SKU for one place. `counted` = sku_id -> units found."""
+    from app.models.sku import Sku
+    rec = {r.sku_id: r.qty for r in (await db.execute(select(LocationStock).where(LocationStock.location_id == location_id))).scalars()}
+    ids = set(rec) | set(counted)
+    names = {s.id: s for s in (await db.execute(select(Sku).where(Sku.id.in_(ids)))).scalars()} if ids else {}
+    out = []
+    for sid in sorted(ids, key=lambda i: names[i].name if i in names else ""):
+        r, c = rec.get(sid, 0), counted.get(sid, 0)
+        out.append({"sku_id": sid, "code": names[sid].code, "name": names[sid].name, "recorded": r, "counted": c, "diff": c - r,
+                    "single": names[sid].category_id == "single"})
+    return out
+
+
+async def audit_apply(db: AsyncSession, location_id: int, counted: dict[int, int], accept: set[int], staff_id: int | None = None) -> int:
+    """Accepted differences change stock in this place (found / lost); the rest are left as they were."""
+    from app.services import inventory
+    changed = 0
+    for d in await audit_diff(db, location_id, counted):
+        if d["sku_id"] not in accept or not d["diff"] or not d["single"]:
+            continue
+        reason = "adjust_found" if d["diff"] > 0 else "adjust_lost"
+        await inventory.apply(db, d["sku_id"], d["diff"], reason, location_id=location_id, ref_type="location_audit",
+                              ref_id=location_id, staff_user_id=staff_id, note="auditoría de ubicación")
+        changed += abs(d["diff"])
+    return changed

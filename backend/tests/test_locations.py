@@ -118,3 +118,31 @@ async def test_planner_binder_tier_uses_market_price(synced, client, db, monkeyp
     d = (await client.post("/api/v1/locations", json={"kind": "drawer"})).json()
     p = (await client.post("/api/v1/locations/plan", json={"drawer_id": d["id"]})).json()
     assert p["binders"][0]["tier"] == "special" and p["binders"][0]["market_cents"] == 40000 and p["stacks"] == []
+
+
+async def test_audit_and_disband(synced, client, db):
+    from sqlalchemy import select as _s
+    from app.models.card import Card
+    from app.services import skus as sku_svc
+    ids = list((await db.execute(_s(Card.id).where(Card.game_id == "riftbound").limit(3))).scalars())
+    a = await sku_svc.add_single_stock(db, ids[0], 3, shelf_price_cents=100)
+    b = await sku_svc.add_single_stock(db, ids[1], 2, shelf_price_cents=100)
+    c = await sku_svc.add_single_stock(db, ids[2], 1, shelf_price_cents=100)
+    await db.commit()
+    d = (await client.post("/api/v1/locations", json={"kind": "drawer"})).json()
+    st = (await client.post("/api/v1/locations", json={"kind": "stack", "parent_id": d["id"]})).json()
+    await client.post("/api/v1/locations/plan/apply", json={"drawer_id": d["id"]})
+    # the stack has a×3, b×2, c×1; the count finds a×2, b×3, c×1 and an unknown code
+    codes = [a.code, a.code, b.code, b.code, b.code.lower(), c.code, "NOEXISTE"]
+    p = (await client.post(f"/api/v1/locations/{st['id']}/audit", json={"codes": codes})).json()
+    diffs = {r["sku_id"]: r["diff"] for r in p["rows"]}
+    assert diffs == {a.id: -1, b.id: 1, c.id: 0} and p["unknown"] == ["NOEXISTE"] and p["differences"] == 2
+    r = (await client.post(f"/api/v1/locations/{st['id']}/audit", json={"codes": codes, "accept": [a.id]})).json()
+    assert r["changed"] == 1
+    assert (await client.get(f"/api/v1/skus/{a.id}")).json()["quantity"] == 2          # lost one, accepted
+    assert (await client.get(f"/api/v1/skus/{b.id}")).json()["quantity"] == 2          # found one, not accepted
+    assert (await client.get("/api/v1/locations/health/invariant")).json()["ok"]
+    assert (await client.post(f"/api/v1/locations/{st['id']}/disband")).json()["moved"] == 5
+    tree = {l["code"]: l["units"] for l in (await client.get("/api/v1/locations")).json()["locations"]}
+    assert tree["SIN"] == 5 and tree[st["code"]] == 0
+    assert (await client.post(f"/api/v1/locations/{d['id']}/disband")).status_code == 409
