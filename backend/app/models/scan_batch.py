@@ -48,3 +48,16 @@ class ScanItem(Base):
     timings_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     recognized_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class CalibrationSample(Base):
+    """E5 task 1: a scan with its correct card. Files live in data/recognition/calibration/<game>/ and
+    are kept (the 30-day cleanup only touches batch folders)."""
+    __tablename__ = "calibration_sample"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    game_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    card_id: Mapped[str] = mapped_column(String, nullable=False)
+    image_path: Mapped[str] = mapped_column(String, nullable=False)     # relative to data_dir
+    source: Mapped[str] = mapped_column(String, nullable=False)
+    scan_item_id: Mapped[int | None] = mapped_column(Integer, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

@@ -14,7 +14,8 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - Collect with the new profile ~200 labeled scans each for MTG, Riftbound, Pokémon, including foils, reprints, old MTG frames, tokens, **Spanish and Japanese** prints and **penny-sleeved** cards (glare, and whether ultrasonic multifeed false-triggers on the sleeve).
   - `scripts/eval_recognition.py` with a matcher interface; baseline on the current pHash matcher. Commit ~20 fixture scans under `backend/tests/fixtures/scans/`.
   - _R5_
-  - Profile guide done 2026-12-30: `docs/SCANNER.md` (Samba share, PaperStream «Cartas» settings, daily use, what to collect for calibration). Still open: `calibration_sample` table, import script, 200 scans per game (owner), pHash baseline.
+  - Profile guide done 2026-12-30: `docs/SCANNER.md`.
+  - Tooling done 2026-12-30: migration d3c4d5e6f700 `calibration_sample`; `app/recognition/calibration.py` (copies the scan to `data/recognition/calibration/<game>/`, kept past the 30-day cleanup); review button / key `e` «Guardar para calibración», «Guardar todas para calibración» on commit; `scripts/import_calibration.py <folder> <labels.json>`; `scripts/eval_code_reader - db` evaluates the stored set; counts per game vs 200 in the Escanear progress cards. **Still open: the owner's ~200 scans per game**, then recalibrate `recognition_image_min/margin`. pHash baseline dropped (it scored 0/8; nothing to compare). No delete for a wrongly labeled sample yet.
 
 - [x] 2. Crop, orient and card checks
   - `app/recognition/detect.py`: accept PaperStream's crop when the image is card-shaped (63:88 ± 12 %); otherwise background mask + quad + warp (OpenCV); rotate 180° when the code strip is at the top (try OCR on both ends, cheapest first); `multiple_cards`; `no_card_detected`; `card_back` (per-game back image, colour/histogram compare).
@@ -97,10 +98,11 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - Done 2026-12-30: SKU describe() returns `locations` for singles (POS search, Cartas sueltas list, SKU detail); POS line shows «📍 D01-S01×3 · B01×1» and lets staff pick where the card comes from (`location_id` on the sale line → inventory.sell); order pick list shows locations. Order reservations by location left for later (reservations stay SKU-level).
   - Weekly binder report done 2026-12-30 (`GET /locations/binder-report`, Monday job, Dashboard line, «Hecho» per move).
 
-- [ ] 15. Initial load of the existing ~15,000 cards
+- [x] 15. Initial load of the existing ~15,000 cards
   - Owner 2026-12-30: the ~15,000 cards are **not** in the system yet, so the initial load is ordinary intake batches (they add stock and place it); no reconciliation needed. What this task adds is throughput: a progress view (batches done, cards added, cards still in «Sin ubicar») and planning for drawer space.
   - Progress view: batches done, cards placed, cards still in «Sin ubicar».
   - At ~100 cards per batch this is ~150 batches; plan it outside store hours over a few weeks.
+  - Done 2026-12-30: «Carga inicial» checkbox on the new-batch form (kind `initial_load`); `GET /scan-batches/progress` and three cards on Escanear lotes: initial load (cards vs an editable goal, 15,000 by default; batches; per game), still to file (units in «Sin ubicar», stacks needed vs free stack slots in drawers, warning when they don't fit), calibration counts. Browser-tested on a demo container.
 
 ## Phase 2 (after E7 on the store server)
 

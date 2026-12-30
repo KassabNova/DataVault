@@ -126,3 +126,42 @@ async def test_reject_changes_nothing(client, db, folders):
     await intake.recognize_pending(async_session, recognizer=fake)
     r = (await client.post(f"/api/v1/scan-batches/{b['id']}/close", json={"reject": True})).json()
     assert r["status"] == "rejected" and r["problems"]
+
+
+async def test_calibration_and_progress(client, db, folders):
+    await _cards(db)
+    b = (await client.post("/api/v1/scan-batches", json={"game_id": "riftbound", "kind": "initial_load"})).json()
+    for i, body in enumerate([b"168", b"172", b"999"]):
+        (folders / f"c{i}.jpg").write_bytes(body)
+    await intake.collect(async_session, stable=False)
+    await intake.recognize_pending(async_session, recognizer=fake, scorer=lambda card, g, refs: {c: 0.7 for c, _ in refs})
+    items = {i["original_name"]: i for i in (await client.get(f"/api/v1/scan-batches/{b['id']}")).json()["items"]}
+    unknown = items["c2.jpg"]
+    assert (await client.post(f"/api/v1/scan-batches/{b['id']}/items/{unknown['id']}/label")).status_code == 409   # no card yet
+    await client.patch(f"/api/v1/scan-batches/{b['id']}/items/{unknown['id']}", json={"card_id": "riftbound:origins:168/298"})
+    r = (await client.post(f"/api/v1/scan-batches/{b['id']}/items/{unknown['id']}/label")).json()
+    assert r["counts"] == {"riftbound": 1}
+    await client.post(f"/api/v1/scan-batches/{b['id']}/items/{unknown['id']}/label")                 # same item twice: still one
+    assert (await client.post(f"/api/v1/scan-batches/{b['id']}/close", json={})).json()["status"] == "closed"
+    c = (await client.post(f"/api/v1/scan-batches/{b['id']}/commit", json={"calibration": True})).json()
+    assert c["cards"] == 3 and c["labeled"] == 3
+    p = (await client.get("/api/v1/scan-batches/progress")).json()
+    assert p["initial_load"]["committed"] == 1 and p["initial_load"]["cards"] == 3 and p["initial_load"]["by_game"] == {"riftbound": 3}
+    assert p["unfiled"] == 3 and p["stacks_needed_for_unfiled"] == 1 and p["calibration"] == {"riftbound": 3}
+    files = list((folders.parent.parent / "recognition" / "calibration" / "riftbound").iterdir())
+    assert len(files) == 3
+
+
+async def test_import_calibration(db, tmp_path, monkeypatch):
+    from app.recognition import calibration
+    monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
+    await _cards(db)
+    src = tmp_path / "in"
+    src.mkdir()
+    (src / "a.jpg").write_bytes(b"x")
+    labels = {"_note": "x", "a.jpg": ["riftbound", "riftbound:origins:168/298"], "b.jpg": ["riftbound", "riftbound:origins:168/298"],
+              "a2.jpg": ["riftbound", "riftbound:nope:1/1"]}
+    (src / "a2.jpg").write_bytes(b"x")
+    added, problems = await calibration.import_folder(db, src, labels)
+    assert added == 1 and len(problems) == 2
+    assert (await calibration.import_folder(db, src, {"a.jpg": labels["a.jpg"]}))[0] == 0    # re-run skips it

@@ -46,9 +46,51 @@ export default function ScanIntake() {
         <a href="https://github.com/KassabNova/DataVault/blob/main/docs/SCANNER.md" target="_blank" rel="noreferrer" className="text-xs text-indigo-500">Cómo configurar el escáner</a>
       </div>
       {list.unassigned_files > 0 && <p className="text-xs text-amber-500 mb-3">{list.unassigned_files} archivos llegaron sin lote abierto (en <code>scans/unassigned</code>). Vuelve a escanearlos con un lote abierto.</p>}
+      <Progress key={list.batches.map(b => `${b.id}${b.status}`).join()} />
       {open ? <BatchView id={open.id} onDone={load} /> : <StartForm onStarted={load} />}
       <Recent batches={list.batches.filter(b => b.id !== open?.id)} />
     </div>
+  )
+}
+
+interface Prog {
+  initial_load: { committed: number; rejected: number; cards: number; by_game: Record<string, number> }
+  intake: { committed: number; cards: number }
+  unfiled: number; filed: number; stacks: number; drawers: number; stacks_needed_for_unfiled: number; stack_capacity: number; drawer_capacity: number
+  calibration: Record<string, number>; calibration_target: number
+}
+
+/** E5 task 15 and task 1: how the initial load goes, what still needs filing, and the calibration set. */
+function Progress() {
+  const [p, setP] = useState<Prog | null>(null)
+  const [goal, setGoal] = useState(() => localStorage.getItem('s7_initial_goal') ?? '15000')
+  useEffect(() => { api.get<Prog>('/scan-batches/progress').then(r => setP(r.data)).catch(() => {}) }, [])
+  if (!p) return null
+  const il = p.initial_load
+  const g = Number(goal) || 0
+  const pct = g ? Math.min(100, Math.round(il.cards * 100 / g)) : 0
+  const freeStacks = p.drawers * p.drawer_capacity - p.stacks
+  return (
+    <section className="grid md:grid-cols-3 gap-3 mb-4 text-sm">
+      <div className="bg-white dark:bg-gray-800 rounded p-4">
+        <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Carga inicial</p>
+        <p><b className="text-xl">{il.cards.toLocaleString('es-MX')}</b> de <input value={goal} onChange={e => { setGoal(e.target.value.replace(/\D/g, '')); localStorage.setItem('s7_initial_goal', e.target.value.replace(/\D/g, '')) }} className="w-20 bg-transparent border-b dark:border-gray-600 text-right" inputMode="numeric" /> cartas</p>
+        <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded mt-2"><div className="h-2 bg-indigo-500 rounded" style={{ width: `${pct}%` }} /></div>
+        <p className="text-xs text-gray-500 mt-1">{pct} % · {il.committed} {il.committed === 1 ? "lote" : "lotes"}{il.rejected ? ` · ${il.rejected} rechazados` : ''}{Object.keys(il.by_game).length ? ' · ' + Object.entries(il.by_game).map(([k, v]) => `${k} ${v.toLocaleString('es-MX')}`).join(' · ') : ''}</p>
+      </div>
+      <div className="bg-white dark:bg-gray-800 rounded p-4">
+        <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Por acomodar</p>
+        <p><b className="text-xl">{p.unfiled.toLocaleString('es-MX')}</b> cartas en «Sin ubicar» · {p.filed.toLocaleString('es-MX')} ya en pilas y carpetas</p>
+        <p className="text-xs text-gray-500 mt-1">Necesitan ~{p.stacks_needed_for_unfiled} pilas de {p.stack_capacity}. Hay {p.stacks} pilas en {p.drawers} cajones{p.drawers ? ` (caben ${Math.max(0, freeStacks)} más)` : ''}.</p>
+        {p.drawers > 0 && p.stacks_needed_for_unfiled > freeStacks && <p className="text-xs text-amber-500">No caben: agrega cajones en Ubicaciones.</p>}
+        {p.unfiled > 0 && <Link to="/tienda/ubicaciones" className="text-xs text-indigo-500">Acomodar →</Link>}
+      </div>
+      <div className="bg-white dark:bg-gray-800 rounded p-4">
+        <p className="text-xs font-semibold text-gray-500 uppercase mb-1">Calibración</p>
+        {['riftbound', 'mtg', 'pokemon'].map(k => <p key={k} className="flex justify-between"><span>{k}</span><span className={(p.calibration[k] ?? 0) >= p.calibration_target ? 'text-green-600' : 'text-gray-500'}>{p.calibration[k] ?? 0} / {p.calibration_target}</span></p>)}
+        <p className="text-xs text-gray-500 mt-1">Cartas revisadas con su carta correcta, para medir y ajustar el reconocimiento.</p>
+      </div>
+    </section>
   )
 }
 
@@ -89,7 +131,7 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
   const [problems, setProblems] = useState<string[]>([])
   const [search, setSearch] = useState<string | null>(null)
   const [hits, setHits] = useState<{ id: string; name: string; set_id: string; collector_number?: string }[]>([])
-  const [done, setDone] = useState<{ cards: number; skus: number; unpriced: number } | null>(null)
+  const [done, setDone] = useState<{ cards: number; skus: number; unpriced: number; labeled: number } | null>(null)
   const load = useCallback(() => api.get<Batch>(`/scan-batches/${id}`).then(r => setB(r.data)), [id])
   useEffect(() => { load(); const t = setInterval(load, 1500); return () => clearInterval(t) }, [load])
   const items = useMemo(() => b?.items ?? [], [b])
@@ -98,6 +140,11 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
   const patch = useCallback(async (i: Item, body: Record<string, unknown>) => {
     try { await api.patch(`/scan-batches/${id}/items/${i.id}`, body); await load() } catch (e) { toast(errorText(e), 'error') }
   }, [id, load, toast])
+  const [labeled, setLabeled] = useState<Set<number>>(new Set())
+  const [calib, setCalib] = useState(false)
+  const label = useCallback(async (i: Item) => {
+    try { await api.post(`/scan-batches/${id}/items/${i.id}/label`); setLabeled(s => new Set(s).add(i.id)); toast('Guardada para calibración') } catch (e) { toast(errorText(e), 'error') }
+  }, [id, toast])
   const searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!search || search.length < 2 || !b) return
@@ -115,11 +162,12 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
       else if (e.key === 'l') patch(cur, { language: LANGS[(LANGS.findIndex(l => l[0] === cur.language) + 1) % LANGS.length][0] })
       else if (e.key === 'f') patch(cur, { finish: cur.finish === 'foil' ? 'normal' : 'foil' })
       else if (e.key === 'x') { patch(cur, { removed: !cur.removed }); setSel(null) }
+      else if (e.key === 'e') label(cur)
       else if (e.key === '/') { setSearch(''); e.preventDefault(); setTimeout(() => searchRef.current?.focus(), 0) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [cur, queue, patch, search, b?.status])
+  }, [cur, queue, patch, label, search, b?.status])
   if (!b) return <p className="text-gray-500">Cargando lote…</p>
   const c = b.counts
   const close = async (reject = false) => {
@@ -127,12 +175,13 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
     catch (e) { const p = (e as { response?: { data?: { detail?: { problems?: string[] } } } }).response?.data?.detail?.problems; if (p) setProblems(p); else toast(errorText(e), 'error') }
   }
   const commit = async () => {
-    try { const { data } = await api.post(`/scan-batches/${id}/commit`); setDone(data) } catch (e) { toast(errorText(e), 'error') }
+    try { const { data } = await api.post(`/scan-batches/${id}/commit`, { calibration: calib }); setDone(data) } catch (e) { toast(errorText(e), 'error') }
   }
   if (done) return (
     <section className="bg-white dark:bg-gray-800 rounded p-6 mb-6 space-y-2">
       <p className="text-lg font-semibold text-green-600">Listo: {done.cards} cartas en inventario ({done.skus} productos)</p>
       <p className="text-sm text-gray-500">Están en «Sin ubicar». Acomódalas en pilas y carpetas desde Ubicaciones, que te dice dónde cortar el montón.</p>
+      {done.labeled > 0 && <p className="text-sm text-gray-500">{done.labeled} guardadas para calibración.</p>}
       {done.unpriced > 0 && <p className="text-sm text-amber-500">{done.unpriced} productos sin precio de mercado: ponles precio en Cartas sueltas antes de venderlos.</p>}
       <div className="flex gap-2"><Link to="/tienda/ubicaciones" className={btn}>Acomodar en Ubicaciones</Link><button onClick={() => { setDone(null); onDone() }} className={btn2}>Otro lote</button></div>
     </section>
@@ -147,6 +196,7 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
           <button onClick={() => close()} disabled={c.pending > 0} className={btn}>Cerrar lote</button>
           <button onClick={async () => (await confirm({ message: '¿Cancelar el lote? Nada entra al inventario.', danger: true, confirmText: 'Cancelar lote' })) && api.post(`/scan-batches/${id}/cancel`).then(onDone)} className="text-xs text-red-500">Cancelar</button>
         </> : <>
+          <label className="flex items-center gap-1 text-xs" title="Solo si revisaste todas las cartas"><input type="checkbox" checked={calib} onChange={e => setCalib(e.target.checked)} /> Guardar todas para calibración</label>
           <button onClick={commit} className={btn}>Confirmar al inventario</button>
           <button onClick={() => api.post(`/scan-batches/${id}/reopen`).then(load)} className={btn2}>Reabrir</button>
         </>}
@@ -160,9 +210,9 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
       {b.status === 'closed' && <p className="text-sm text-green-600 mb-3">Revisión completa. Confirma para meter las cartas al inventario.</p>}
       <div className="grid lg:grid-cols-[22rem_1fr] gap-4 items-start">
         <div className="bg-white dark:bg-gray-800 rounded p-4">
-          {cur && b.status === 'open' ? <Review item={cur} b={b} onPatch={patch} search={search} setSearch={setSearch} hits={search && search.length >= 2 ? hits : []} searchRef={searchRef} />
+          {cur && b.status === 'open' ? <Review item={cur} b={b} onPatch={patch} onLabel={label} labeled={labeled.has(cur.id)} search={search} setSearch={setSearch} hits={search && search.length >= 2 ? hits : []} searchRef={searchRef} />
             : <p className="text-sm text-gray-500">{c.pending ? 'Reconociendo…' : queue.length === 0 ? 'Nada por revisar. Cierra el lote cuando termines de escanear.' : ''}</p>}
-          {b.status === 'open' && <p className="text-[11px] text-gray-500 mt-3"><b>j/k</b> siguiente/anterior · <b>1–5</b> elegir · <b>/</b> buscar · <b>c</b> condición · <b>l</b> idioma · <b>f</b> foil · <b>x</b> quitar</p>}
+          {b.status === 'open' && <p className="text-[11px] text-gray-500 mt-3"><b>j/k</b> siguiente/anterior · <b>1–5</b> elegir · <b>/</b> buscar · <b>c</b> condición · <b>l</b> idioma · <b>f</b> foil · <b>x</b> quitar · <b>e</b> calibración</p>}
         </div>
         <div className="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-8 gap-2">
           {items.map(i => (
@@ -178,8 +228,8 @@ function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
   )
 }
 
-function Review({ item: i, b, onPatch, search, setSearch, hits, searchRef }: {
-  item: Item; b: Batch; onPatch: (i: Item, body: Record<string, unknown>) => void; search: string | null; setSearch: (s: string | null) => void
+function Review({ item: i, b, onPatch, onLabel, labeled, search, setSearch, hits, searchRef }: {
+  item: Item; b: Batch; onPatch: (i: Item, body: Record<string, unknown>) => void; onLabel: (i: Item) => void; labeled: boolean; search: string | null; setSearch: (s: string | null) => void
   hits: { id: string; name: string; set_id: string; collector_number?: string }[]; searchRef: React.RefObject<HTMLInputElement | null>
 }) {
   return (
@@ -200,6 +250,7 @@ function Review({ item: i, b, onPatch, search, setSearch, hits, searchRef }: {
         <select value={i.language} onChange={e => onPatch(i, { language: e.target.value })} className={field}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select value={i.finish} onChange={e => onPatch(i, { finish: e.target.value })} className={field}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
         <button onClick={() => onPatch(i, { removed: !i.removed })} className="text-xs text-red-500">{i.removed ? 'Volver a contar' : 'Quitar (x)'}</button>
+        {i.card_id && <button onClick={() => onLabel(i)} disabled={labeled} className="text-xs text-indigo-500 disabled:text-green-600">{labeled ? '✓ en calibración' : 'Guardar para calibración (e)'}</button>}
       </div>
     </div>
   )

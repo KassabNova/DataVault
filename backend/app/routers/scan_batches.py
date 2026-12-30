@@ -95,6 +95,39 @@ async def identify(image: UploadFile = File(...), game_id: str = Form(...), db: 
             "candidates": [{"card_id": c, "name": names.get(c), "image_score": scores.get(c)} for c in sorted(ids, key=lambda c: -(scores.get(c) or 0))]}
 
 
+@router.get("/progress")
+async def progress(db: AsyncSession = Depends(get_db)):
+    """E5 task 15: how the initial load (and weekly intake) is going, and how much still needs filing."""
+    import math
+    from app.models.location import Location, LocationStock
+    from app.recognition import calibration
+    from app.settings_registry import get_setting
+    out = {}
+    for kind in ("initial_load", "intake"):
+        rows = (await db.execute(select(ScanBatch.status, func.count()).where(ScanBatch.kind == kind).group_by(ScanBatch.status))).all()
+        st = dict(rows)
+        cards = (await db.execute(select(func.count()).select_from(ScanItem).join(ScanBatch, ScanBatch.id == ScanItem.batch_id)
+                                  .where(ScanBatch.kind == kind, ScanBatch.status == "committed", ScanItem.status == "ok",
+                                         ScanItem.removed.is_(False)))).scalar() or 0
+        by_game = dict((await db.execute(select(ScanBatch.game_id, func.count()).select_from(ScanItem).join(ScanBatch, ScanBatch.id == ScanItem.batch_id)
+                                         .where(ScanBatch.kind == kind, ScanBatch.status == "committed", ScanItem.status == "ok",
+                                                ScanItem.removed.is_(False)).group_by(ScanBatch.game_id))).all())
+        out[kind] = {"committed": st.get("committed", 0), "rejected": st.get("rejected", 0), "cancelled": st.get("cancelled", 0),
+                     "cards": cards, "by_game": by_game}
+    sin = (await db.execute(select(func.coalesce(func.sum(LocationStock.qty), 0)).join(Location, Location.id == LocationStock.location_id)
+                            .where(Location.kind == "holding"))).scalar() or 0
+    filed = (await db.execute(select(func.coalesce(func.sum(LocationStock.qty), 0)).join(Location, Location.id == LocationStock.location_id)
+                              .where(Location.kind != "holding"))).scalar() or 0
+    cap = int(await get_setting(db, "stack_capacity"))
+    stacks = (await db.execute(select(func.count()).select_from(Location).where(Location.kind == "stack", Location.active.is_(True)))).scalar() or 0
+    drawers = (await db.execute(select(func.count()).select_from(Location).where(Location.kind == "drawer", Location.active.is_(True)))).scalar() or 0
+    out.update({"unfiled": int(sin), "filed": int(filed), "stacks": stacks, "drawers": drawers,
+                "stacks_needed_for_unfiled": math.ceil(sin / cap) if cap else 0, "stack_capacity": cap,
+                "drawer_capacity": int(await get_setting(db, "drawer_capacity")),
+                "calibration": await calibration.counts(db), "calibration_target": calibration.TARGET})
+    return out
+
+
 @router.get("")
 async def list_batches(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(ScanBatch).order_by(ScanBatch.id.desc()).limit(30))).scalars().all()
@@ -169,6 +202,21 @@ async def patch_item(bid: int, iid: int, body: ItemPatch, db: AsyncSession = Dep
     want = set(json.loads(i.candidates or "[]")) | {i.card_id}
     names = dict((await db.execute(select(Card.id, Card.name_en).where(Card.id.in_(want)))).all())
     return await _item(db, i, b, names)
+
+
+@router.post("/{bid}/items/{iid}/label")
+async def label_item(bid: int, iid: int, db: AsyncSession = Depends(get_db)):
+    """«Guardar para calibración»: keep this scan with its (chosen) card in the calibration set."""
+    from app.recognition import calibration
+    b = await _get(db, bid)
+    i = await db.get(ScanItem, iid)
+    if i is None or i.batch_id != bid:
+        raise HTTPException(404, "carta no encontrada")
+    s = await calibration.add_from_item(db, i, b, "review")
+    if s is None:
+        raise HTTPException(409, "elige la carta antes de guardarla para calibración")
+    await db.commit()
+    return {"id": s.id, "card_id": s.card_id, "counts": await calibration.counts(db)}
 
 
 @router.post("/{bid}/cancel")
@@ -247,8 +295,12 @@ async def reopen_batch(bid: int, db: AsyncSession = Depends(get_db)):
     return _batch(b, await _counts(db, bid))
 
 
+class CommitIn(BaseModel):
+    calibration: bool = False   # also keep every card of this batch in the calibration set (after a careful review)
+
+
 @router.post("/{bid}/commit")
-async def commit_batch(bid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+async def commit_batch(bid: int, body: CommitIn | None = None, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
     """One transaction: each card becomes stock of its single SKU (card + condition + language + finish),
     placed in «Sin ubicar»; new SKUs get the suggested price. Filing into stacks is «Acomodar» in Ubicaciones."""
     from app.services import skus as sku_svc
@@ -275,10 +327,15 @@ async def commit_batch(bid: int, db: AsyncSession = Depends(get_db), who: Actor 
                     sku.shelf_price_cents = sug["shelf_price_cents"]
                 else:
                     unpriced += 1
+        labeled = 0
+        if body and body.calibration:
+            from app.recognition import calibration
+            for i in items:
+                labeled += (await calibration.add_from_item(db, i, b, "batch")) is not None
         b.status = "committed"
         await log_action(db, "scan_batch", b.id, "commit", {"cards": len(items), "skus": len(groups), "unpriced": unpriced}, actor=who)
         await db.commit()
     except Exception as exc:
         await db.rollback()
         raise HTTPException(409, f"no se pudo confirmar; nada cambió: {exc}")
-    return {"cards": len(items), "skus": len(groups), "unpriced": unpriced}
+    return {"cards": len(items), "skus": len(groups), "unpriced": unpriced, "labeled": labeled}

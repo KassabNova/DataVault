@@ -4,7 +4,8 @@
         python -m scripts.eval_code_reader /scans tests/fixtures/scans/labels.json
 
 Per game: code read rate (a number was parsed), correct-card rate (the right card is among the lookup
-results), unique rate (it is the only result), and time per card. Needs the Docker image (RapidOCR)."""
+results), unique rate (it is the only result), and time per card. Needs the Docker image (RapidOCR).
+``python -m scripts.eval_code_reader - db`` evaluates the calibration set stored in the database."""
 import asyncio
 import json
 import statistics
@@ -17,9 +18,14 @@ async def main(folder: str, labels_path: str) -> int:
     from app.database import async_session
     from app.recognition import code
     from app.recognition.service import recognize_file
-    labels = {k: v for k, v in json.loads(Path(labels_path).read_text()).items() if not k.startswith("_")}
     per: dict[str, dict] = {}
     async with async_session() as db:
+        if labels_path == "db":          # the calibration set in the database (E5 task 1)
+            from app.recognition import calibration
+            base, labels = await calibration.labels_for_eval(db)
+            folder = str(base)
+        else:
+            labels = {k: v for k, v in json.loads(Path(labels_path).read_text()).items() if not k.startswith("_")}
         for name, (game, want) in sorted(labels.items()):
             f = Path(folder) / name
             if not f.exists():
