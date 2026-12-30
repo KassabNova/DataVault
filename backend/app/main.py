@@ -37,7 +37,7 @@ app.add_middleware(
 
 # Every route has an audience (E0 R4, D8). tests/test_route_classification.py
 # fails if a route is added without one.
-PUBLIC = [auth.router, shop.router, orders.public_router, public_catalog.router, customers.public_router, events.public_router, taller.public_router, library.public_router]
+PUBLIC = [auth.router, shop.router, orders.public_router, public_catalog.router, customers.public_router, events.public_router, taller.public_router, library.public_router, tournaments.public_router]
 STAFF = [dashboard.router, cards.router, catalog.router, jobs.router,
          skus.router, prices.router, sales.router, orders.router, buylist.router, scan.router, scan_intake.router,
          system.router, tournaments.router, staff_users.router, shifts.router, stock_counts.router, imports.router, status.router, customers.router, customers.loyalty_router, events.router, taller.router, library.router, locations.router]

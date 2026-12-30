@@ -127,6 +127,8 @@ function Runner({ id, onBack }: { id: number; onBack: () => void }) {
           {t.status === 'registration' && <button disabled={here < 2} onClick={() => act('start', 'Ronda 1 emparejada')} className={btn}>Iniciar con {here} presentes</button>}
           {t.status === 'in_progress' && <button disabled={pending > 0} onClick={() => act('next-round', 'Siguiente ronda emparejada')} className={btn} title={pending ? `Faltan ${pending} resultados` : ''}>Siguiente ronda</button>}
           {t.status === 'in_progress' && <button disabled={pending > 0} onClick={async () => (await confirm({ message: '¿Cerrar el torneo con estas posiciones?', confirmText: 'Cerrar' })) && act('complete', 'Torneo terminado')} className={btn2}>Cerrar torneo</button>}
+          <a href={`/torneo/${t.public_code}/pantalla`} target="_blank" rel="noreferrer" className={btn2}>📺 Pantalla</a>
+          <a href={`/torneo/${t.public_code}`} target="_blank" rel="noreferrer" className={btn2}>Página pública</a>
           <a href={`/api/v1/tournaments/${id}/standings.csv`} className={btn2}>CSV</a>
           {['registration', 'in_progress'].includes(t.status) && <button onClick={async () => (await confirm({ message: '¿Cancelar el torneo?', danger: true, confirmText: 'Cancelar torneo' })) && act('cancel', 'Torneo cancelado')} className="text-xs text-red-500">Cancelar</button>}
         </div>

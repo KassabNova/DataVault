@@ -185,6 +185,9 @@ export function EventDetail() {
         {e.summary && <p className="text-gray-300 mt-6">{e.summary}</p>}
         {e.description_md && <p className="text-gray-300 mt-3 whitespace-pre-line">{e.description_md}</p>}
         {e.prizes_text && <><h2 className="text-white font-semibold mt-6">Premios</h2><p className="text-gray-300 whitespace-pre-line">{e.prizes_text}</p></>}
+        {e.tournament && ['in_progress', 'top_cut', 'completed'].includes(e.tournament.status) && (
+          <Link to={`/torneo/${e.tournament.public_code}`} className="inline-block mt-6 s7-cut-sm border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink font-semibold px-5 py-2">{e.tournament.status === 'completed' ? 'Ver resultados' : 'Ver emparejamientos y mi mesa'}</Link>
+        )}
         <SignupBox e={e} reload={load} />
       </div>
       <Mascot pose={e.kind === 'tournament' ? 'throw' : 'wink'} className="w-44 hidden md:block self-start mt-16" />

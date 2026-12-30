@@ -1,3 +1,4 @@
+import { TournamentLive, TournamentScreen } from './pages/shop/TournamentLive'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import './i18n'
 import { ToastProvider } from './components/Toast'
@@ -57,6 +58,9 @@ export default function App() {
         <Route path="/shop/login" element={<Navigate to="/entrar" replace />} />
 
         {/* Customer storefront */}
+        {/* Store TV screen (E3 R7): full screen, no shop chrome, no login */}
+        <Route path="/torneo/:code/pantalla" element={<TournamentScreen />} />
+
         {/* Login and password links use the shop's look */}
         <Route element={<ShopLayout />}>
           <Route path="/entrar" element={<Login />} />
@@ -71,6 +75,7 @@ export default function App() {
           <Route index element={<ShopHome />} />
           <Route path="eventos" element={<Events />} />
           <Route path="eventos/:id" element={<EventDetail />} />
+          <Route path="torneo/:code" element={<TournamentLive />} />
           <Route path="catalogo" element={<ShopBrowse />} />
           <Route path="carta" element={<ShopCard />} />
           <Route path="producto/:id" element={<ProductPage />} />

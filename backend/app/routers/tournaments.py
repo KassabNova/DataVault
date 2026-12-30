@@ -201,6 +201,16 @@ async def promote_waitlist(db, t: Tournament) -> list[TournamentPlayer]:
             break
         p.status, free = "registered", free - 1
         moved.append(p)
+    if moved:   # R2.1: tell them a seat opened up
+        from app.models.customer import Customer
+        from app import email
+        from app.services.signups import event_url, when_text
+        ev = await db.get(Event, t.event_id)
+        for p in moved:
+            c = await db.get(Customer, p.customer_id) if p.customer_id else None
+            if ev and c and c.is_active and c.anonymized_at is None:
+                await email.send(db, c.email, "event_spot", c.locale, name=c.name.split(" ")[0], url=event_url(ev),
+                                 title=ev.title, when=when_text(ev), place="")
     return moved
 
 
@@ -612,6 +622,55 @@ async def ensure_tournament(db, ev: Event) -> Tournament:
         db.add(t)
         await db.flush()
     return t
+
+
+# ---- public player page and store screen (E3 R7) --------------------------------------------------
+
+public_router = APIRouter(prefix="/api/v1/public/tournaments", tags=["tournaments"])
+
+
+def _short(name: str | None) -> str | None:
+    """Public pages show "Ana G." rather than a full name."""
+    if not name:
+        return name
+    parts = name.split()
+    return parts[0] if len(parts) == 1 else f"{parts[0]} {parts[-1][0]}."
+
+
+@public_router.get("/{code}")
+async def public_tournament(code: str, db: AsyncSession = Depends(get_db)):
+    t = (await db.execute(select(Tournament).where(Tournament.public_code == code.upper()))).scalar_one_or_none()
+    if t is None or t.status == "cancelled":
+        raise HTTPException(404, "no encontramos ese torneo")
+    ev = await db.get(Event, t.event_id)
+    players = await _players(db, t.id)
+    names = {p.id: _short(p.display_name) for p in players}
+    rounds = await _rounds(db, t.id)
+    cur = rounds[-1] if rounds and t.status == "in_progress" else None
+    pairings = []
+    if cur:
+        for m in sorted(await _matches(db, [cur.id]), key=lambda m: m.table_number):
+            pairings.append({"table": m.table_number, "p1": names.get(m.player1_id), "p2": names.get(m.player2_id) if m.player2_id else None,
+                             "reported": m.result != "pending",
+                             "score": None if m.result in ("pending", "bye") else f"{m.p1_games}-{m.p2_games}" + (f"-{m.draws}" if m.draws else "")})
+    if t.status == "completed":
+        _, st = await _standings(db, t)
+        rec = {r.player: r for r in st}
+        standings = [{"rank": p.final_place, "name": names[p.id], "points": rec[p.id].mp if p.id in rec else 0,
+                      "record": f"{rec[p.id].wins}-{rec[p.id].losses}-{rec[p.id].draws}" if p.id in rec else "",
+                      "omw": round(float(rec[p.id].omw) * 100, 1) if p.id in rec else None}
+                     for p in sorted((p for p in players if p.final_place), key=lambda p: p.final_place)]
+    else:
+        _, st = await _standings(db, t)
+        standings = [{"rank": r.rank, "name": names.get(r.player), "points": r.mp, "record": f"{r.wins}-{r.losses}-{r.draws}",
+                      "omw": round(float(r.omw) * 100, 1)} for r in st] if rounds else []
+    return {"code": t.public_code, "name": t.name, "game_id": t.game_id, "format": t.format, "status": t.status,
+            "starts_at": ev.starts_at.isoformat() if ev else None, "event_id": t.event_id,
+            "round": cur.number if cur else (rounds[-1].number if rounds else 0), "stage": cur.stage if cur else None,
+            "round_complete": bool(cur) and all(p["reported"] for p in pairings),
+            "total_rounds": t.swiss_rounds or swiss.suggested_rounds(sum(1 for p in players if p.status in ("checked_in", "dropped")) or 1),
+            "players": sum(1 for p in players if p.status in ("registered", "checked_in", "dropped")),
+            "timer": _timer(cur, t), "pairings": pairings, "standings": standings}
 
 
 @router.get("/entries/unpaid")
