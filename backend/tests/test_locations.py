@@ -167,3 +167,29 @@ async def test_search_shows_locations_and_sale_takes_from_chosen_stack(synced, c
                                                  "payments": [{"method": "card", "amount_cents": 1000, "reference": "x"}]})
     assert r.status_code == 201, r.text
     assert {x["code"]: x["qty"] for x in (await client.get(f"/api/v1/skus/{s.id}")).json()["locations"]} == {a["code"]: 3}
+
+
+async def test_binder_report(synced, client, db, monkeypatch):
+    from sqlalchemy import select as _s
+    from app.models.card import Card
+    from app.services import skus as sku_svc
+    ids = list((await db.execute(_s(Card.id).where(Card.game_id == "riftbound").limit(3))).scalars())
+    a = await sku_svc.add_single_stock(db, ids[0], 1, shelf_price_cents=100)
+    b = await sku_svc.add_single_stock(db, ids[1], 1, shelf_price_cents=100)
+    c = await sku_svc.add_single_stock(db, ids[2], 2, shelf_price_cents=100)
+    await db.commit()
+    price = {a.id: 40000, b.id: 1000, c.id: 200000}
+
+    async def fake(db_, sku, **kw):
+        return {"available": True, "base_mxn_cents": price[sku.id]}
+    monkeypatch.setattr(sku_svc, "price_suggestion", fake)
+    d = (await client.post("/api/v1/locations", json={"kind": "drawer"})).json()
+    sp = (await client.post("/api/v1/locations", json={"kind": "binder", "game_id": "riftbound", "tier": "special"})).json()
+    su = (await client.post("/api/v1/locations", json={"kind": "binder", "game_id": "riftbound", "tier": "super"})).json()
+    await client.post("/api/v1/locations/plan/apply", json={"drawer_id": d["id"]})   # a→special, c→super, b→stack
+    price.update({a.id: 1000, b.id: 35000, c.id: 50000})                             # the week's price changes
+    r = (await client.get("/api/v1/locations/binder-report")).json()
+    assert [(i["sku_id"], i["to_code"]) for i in r["to_binder"]] == [(b.id, sp["code"])]
+    assert [i["sku_id"] for i in r["to_stacks"]] == [a.id]
+    assert [(i["sku_id"], i["qty"], i["to_code"]) for i in r["downgrade"]] == [(c.id, 2, sp["code"])] and r["upgrade"] == []
+    assert su["code"] and (await client.get("/api/v1/dashboard")).json()["binders"]["downgrade"] == 2

@@ -11,6 +11,12 @@ from app.models.sale import Sale
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
 
 
+async def _binder_counts(db) -> dict:
+    from app.services import locations
+    r = await locations.binder_report(db)
+    return {k: sum(i["qty"] for i in v) for k, v in r.items() if isinstance(v, list)}
+
+
 @router.get("")
 async def get_dashboard(db: AsyncSession = Depends(get_db)):
     tracked = (Sku.tracked.is_(True), Sku.active.is_(True))
@@ -43,6 +49,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
     from app.services import price_check
     return {
         "prices": await price_check.summary(db),
+        "binders": await _binder_counts(db),
         "inventory": {"total_items": inv[0], "total_cards": inv[1], "estimated_value": inv[2] / 100,
                       "estimated_value_cents": inv[2], "low_stock_count": low_stock, "breakdown": breakdown,
                       "low_stock": [{"id": k.id, "code": k.code, "name": k.name, "quantity": k.quantity,

@@ -11,6 +11,7 @@ interface PriceSummary {
 const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 
 interface DashboardData {
+  binders?: Record<string, number>
   prices?: PriceSummary
   inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[]; breakdown?: Record<'singles' | 'sealed' | 'other', { skus: number; units: number; value_cents: number; cost_cents: number }> }
   catalog: { total_cards: number; by_game: Record<string, number> }
@@ -61,6 +62,11 @@ export default function Dashboard() {
       )}
 
       {data.prices && <PricesCard p={data.prices} />}
+      {data.binders && Object.values(data.binders).some(n => n > 0) && (
+        <a href="/tienda/ubicaciones" className="block bg-white dark:bg-gray-800 rounded shadow p-4 mb-6 text-sm hover:ring-1 hover:ring-indigo-500">
+          <b>Carpetas por actualizar:</b> {data.binders.to_binder ? `${data.binders.to_binder} a carpeta · ` : ''}{data.binders.upgrade ? `${data.binders.upgrade} a súper · ` : ''}{data.binders.downgrade ? `${data.binders.downgrade} a especial · ` : ''}{data.binders.to_stacks ? `${data.binders.to_stacks} de regreso a las pilas` : ''} <span className="text-indigo-500">→ Ubicaciones</span>
+        </a>
+      )}
 
       {/* Two columns */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -201,6 +201,11 @@ async def audit(lid: int, body: AuditIn, db: AsyncSession = Depends(get_db), who
     return {"changed": n}
 
 
+@router.get("/binder-report")
+async def binder_report(db: AsyncSession = Depends(get_db)):
+    return await loc.binder_report(db)
+
+
 @router.get("/health/invariant")
 async def invariant(db: AsyncSession = Depends(get_db)):
     bad = await loc.mismatches(db)

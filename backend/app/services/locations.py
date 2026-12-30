@@ -259,3 +259,42 @@ async def audit_apply(db: AsyncSession, location_id: int, counted: dict[int, int
                               ref_id=location_id, staff_user_id=staff_id, note="auditoría de ubicación")
         changed += abs(d["diff"])
     return changed
+
+
+# ---- binder move report (E5 R11) -------------------------------------------------------------
+
+async def binder_report(db: AsyncSession) -> dict:
+    """Singles whose place no longer matches their market price: into a binder, up to súper, down to
+    especial, or back to the stacks. Market = TCGplayer × rate before tax; shelf price when there's none."""
+    from app.models.sku import Sku
+    from app.services import skus as sku_svc
+    from app.settings_registry import get_setting
+    special, super_ = int(await get_setting(db, "binder_special_cents")), int(await get_setting(db, "binder_super_cents"))
+    rows = (await db.execute(select(LocationStock, Location, Sku).join(Location, Location.id == LocationStock.location_id)
+                             .join(Sku, Sku.id == LocationStock.sku_id).where(Sku.category_id == "single"))).all()
+    binders = (await db.execute(select(Location).where(Location.kind == "binder", Location.active.is_(True)))).scalars().all()
+    prices: dict[int, int] = {}
+    out: dict[str, list] = {"to_binder": [], "upgrade": [], "downgrade": [], "to_stacks": []}
+    for ls, l, s in rows:
+        if s.id not in prices:
+            try:
+                sug = await sku_svc.price_suggestion(db, s, basis="market")
+            except sku_svc.SkuError:
+                sug = {}
+            prices[s.id] = sug.get("base_mxn_cents") if sug.get("available") else (s.shelf_price_cents or 0)
+        price = prices[s.id]
+        want = "super" if price >= super_ else "special" if price >= special else None
+        have = l.tier if l.kind == "binder" else None
+        if want == have or (l.kind == "case"):
+            continue
+        target = next((b for b in binders if b.tier == want and b.game_id == s.game_id), None) or \
+            next((b for b in binders if b.tier == want and not b.game_id), None) if want else None
+        item = {"sku_id": s.id, "code": s.code, "name": s.name, "game_id": s.game_id, "qty": ls.qty, "market_cents": price,
+                "from_id": l.id, "from_code": l.code, "from_label": l.label, "to_tier": want,
+                "to_id": target.id if target else None, "to_code": target.code if target else None}
+        key = "to_binder" if have is None else "to_stacks" if want is None else "upgrade" if want == "super" else "downgrade"
+        out[key].append(item)
+    for k in out:
+        out[k].sort(key=lambda i: -i["market_cents"])
+    out["total"] = sum(len(v) for k, v in out.items() if isinstance(v, list))
+    return out

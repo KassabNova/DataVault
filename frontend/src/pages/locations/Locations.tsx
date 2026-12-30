@@ -90,6 +90,8 @@ export default function Locations() {
         )}
       </section>
 
+      <BinderReport onMoved={load} />
+
       <div className="grid md:grid-cols-[1fr_1fr] gap-4 items-start">
         <section className="bg-white dark:bg-gray-800 rounded py-2">
           {hold && row(hold)}
@@ -201,5 +203,45 @@ function Audit({ loc, onDone }: { loc: Loc; onDone: () => void }) {
         {res.differences > 0 && <p className="text-xs text-gray-500">Lo que no marques se queda como estaba. Lo aceptado cambia la existencia y queda en Actividad.</p>}
       </>}
     </div>
+  )
+}
+
+interface Move { sku_id: number; code: string; name: string; qty: number; market_cents: number; from_id: number; from_code: string; to_tier: string | null; to_id: number | null; to_code: string | null }
+type Report = Record<'to_binder' | 'upgrade' | 'downgrade' | 'to_stacks', Move[]> & { total: number }
+const GROUPS: [keyof Omit<Report, 'total'>, string][] = [['to_binder', 'Subir a carpeta'], ['upgrade', 'Pasar a súper'], ['downgrade', 'Bajar a especial'], ['to_stacks', 'Regresar a las pilas']]
+
+/** Weekly binder move report (E5 R11): what to move after the week's market changes. */
+function BinderReport({ onMoved }: { onMoved: () => void }) {
+  const toast = useToast()
+  const [r, setR] = useState<Report | null>(null)
+  const [open, setOpen] = useState(false)
+  const load = useCallback(() => api.get<Report>('/locations/binder-report').then(x => setR(x.data)), [])
+  useEffect(() => { load() }, [load])
+  const hold = async () => (await api.get<Tree>('/locations')).data.locations.find(l => l.kind === 'holding')!.id
+  const move = async (m: Move) => {
+    try {
+      const to = m.to_id ?? (m.to_tier === null ? await hold() : null)
+      if (!to) return toast(`Falta una carpeta ${m.to_tier === 'super' ? 'súper' : 'especial'} de ese juego`, 'error')
+      await api.post('/locations/move', { sku_id: m.sku_id, from_id: m.from_id, to_id: to, qty: m.qty }); toast(`Movida: ${m.name}`); load(); onMoved()
+    } catch (e) { toast(errorText(e), 'error') }
+  }
+  if (!r || r.total === 0) return <p className="text-sm text-gray-500">Carpetas al día: ninguna carta tiene que cambiar de lugar por su precio de mercado.</p>
+  return (
+    <section className="bg-white dark:bg-gray-800 rounded p-4">
+      <button onClick={() => setOpen(o => !o)} className="w-full flex justify-between font-semibold">
+        <span>Movimientos de carpetas <span className="text-amber-500">· {r.total}</span> <span className="text-xs font-normal text-gray-500">(precio de mercado; se revisa cada lunes)</span></span><span>{open ? '▴' : '▾'}</span>
+      </button>
+      {open && <div className="grid md:grid-cols-2 gap-4 mt-3 text-sm">
+        {GROUPS.map(([k, title]) => r[k].length > 0 && (
+          <div key={k}><p className="text-xs text-gray-500 uppercase mb-1">{title} ({r[k].length})</p>
+            <ul className="space-y-1">{r[k].map(m => (
+              <li key={`${m.sku_id}-${m.from_id}`} className="flex items-center gap-2">
+                <span className="flex-1 truncate">{m.qty}× {m.name} <span className="text-xs text-gray-500">${(m.market_cents / 100).toLocaleString('es-MX')}</span></span>
+                <span className="font-mono text-xs">{m.from_code} → {m.to_code ?? (m.to_tier ? '¿carpeta?' : 'Sin ubicar')}</span>
+                <button onClick={() => move(m)} className="text-xs text-indigo-500 hover:underline">Hecho</button>
+              </li>))}</ul></div>))}
+        <p className="text-xs text-gray-500 md:col-span-2">«Hecho» registra el cambio cuando ya moviste la carta. Las que regresan a las pilas quedan en «Sin ubicar» para acomodarlas con «Acomodar».</p>
+      </div>}
+    </section>
   )
 }
