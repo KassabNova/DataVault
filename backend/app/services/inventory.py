@@ -60,7 +60,7 @@ async def state(db: AsyncSession, sku_id: int) -> StockState:
 
 async def apply(db: AsyncSession, sku_id: int, delta: int, reason: str, *, reserved_delta: int = 0,
                 ref_type: str | None = None, ref_id: str | int | None = None, unit_cost_cents: int | None = None,
-                staff_user_id: int | None = None, note: str | None = None) -> StockState:
+                staff_user_id: int | None = None, note: str | None = None, location_id: int | None = None) -> StockState:
     """Change quantity by `delta` and reserved by `reserved_delta` atomically.
     Raises InsufficientStock when the result would break 0 <= reserved <= quantity.
     The caller owns the transaction (commit/rollback)."""
@@ -95,6 +95,14 @@ async def apply(db: AsyncSession, sku_id: int, delta: int, reason: str, *, reser
             (old_qty * cost + delta * unit_cost_cents + (old_qty + delta) // 2) // (old_qty + delta)
         await db.execute(text("UPDATE sku SET cost_cents = :c WHERE id = :id"), {"c": cost, "id": sku_id})
 
+    if delta:   # singles also live in drawers and stacks (E5): keep sum(location_stock) == quantity
+        cat = (await db.execute(text("SELECT category_id FROM sku WHERE id = :id"), {"id": sku_id})).scalar()
+        if cat == "single":
+            from app.services import locations
+            try:
+                await locations.on_stock_change(db, sku_id, delta, location_id)
+            except locations.LocationError as exc:
+                raise InventoryError(str(exc)) from exc
     db.add(StockMovement(sku_id=sku_id, delta=delta, reserved_delta=reserved_delta, quantity_after=quantity,
                          reason=reason, ref_type=ref_type, ref_id=str(ref_id) if ref_id is not None else None,
                          unit_cost_cents=unit_cost_cents, staff_user_id=staff_user_id, note=note))

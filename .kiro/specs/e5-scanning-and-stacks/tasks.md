@@ -51,12 +51,13 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 
 ## Part B: intake, locations, binder tiers
 
-- [ ] 8. Locations and the inventory service
+- [x] 8. Locations and the inventory service
   - `location`, `sku_location` tables; seed `BIN-SPECIAL`, `BIN-SUPER`, `TRANSIT`, `EXCEPTION`; `sku.reserved_quantity` if E1 hasn't added it.
   - `app/services/inventory_moves.py`: the only code that changes SKU quantity or location counts (add, remove, move, reserve, release, adjust) with audit log entries.
   - Locations API (CRUD, where-is-a-card, move, missing).
   - Tests: property-based invariant test over random operation sequences; missing card flags the stack for audit.
   - _R8.1–R8.3, R8.5, R12.3_
+  - Done 2026-12-30: `location`, `location_stock` (migration c6e9fa0b1900 moves current singles into «Sin ubicar» SIN), `services/locations.py`, hook in `inventory.apply` (singles only; out from given location, then SIN, then fullest), `/api/v1/locations` (tree with counts and refill state, create D01 / D01-S01 / B01, edit, contents, where, move, invariant check). Randomized invariant test (200 ops).
 
 - [ ] 9. Scan batches, folder watcher and events
   - `scan_batch`, `scan_item` tables; batch API (create, get, patch item, cancel); folder watcher with stable-size check, per-batch file storage, unassigned folder; per-batch WebSocket events with E0 ticket auth.
