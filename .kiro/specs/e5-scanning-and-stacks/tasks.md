@@ -14,12 +14,14 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - Collect with the new profile ~200 labeled scans each for MTG, Riftbound, Pokémon, including foils, reprints, old MTG frames, tokens, **Spanish and Japanese** prints and **penny-sleeved** cards (glare, and whether ultrasonic multifeed false-triggers on the sleeve).
   - `scripts/eval_recognition.py` with a matcher interface; baseline on the current pHash matcher. Commit ~20 fixture scans under `backend/tests/fixtures/scans/`.
   - _R5_
+  - Profile guide done 2026-12-30: `docs/SCANNER.md` (Samba share, PaperStream «Cartas» settings, daily use, what to collect for calibration). Still open: `calibration_sample` table, import script, 200 scans per game (owner), pHash baseline.
 
-- [ ] 2. Crop, orient and card checks
+- [x] 2. Crop, orient and card checks
   - `app/recognition/detect.py`: accept PaperStream's crop when the image is card-shaped (63:88 ± 12 %); otherwise background mask + quad + warp (OpenCV); rotate 180° when the code strip is at the top (try OCR on both ends, cheapest first); `multiple_cards`; `no_card_detected`; `card_back` (per-game back image, colour/histogram compare).
   - Add `numpy`, `opencv-python-headless`; recognition tests run in Docker (glibc ≥ 2.28), skipped with a marker locally.
   - Tests: synthetic rotated / two-card / back / blank images; every fixture scan yields one upright card.
   - _R1_
+  - Done 2026-12-30: `app/recognition/detect.py` (OpenCV): pre-cropped PaperStream image used as is (card-shaped and < 50 % background, so an A4 page isn't mistaken for a card), otherwise background mask + edges → minAreaRect → warp to 745×1040 (300 dpi), sideways → portrait; `blank`, `no_card_detected`, `multiple_cards`, `bad_shape` (solidity < 0.9: overlapping cards), `card_back` against `data/recognition/backs/<game>.jpg` when present. Upside-down is handled by the code reader. `tests/test_detect.py` (Docker): synthetic cases + all 15 real scans crop to one card. Eval with detect: 15/15, median ~0.8 s per card. Not verified: card backs on real scans (no reference back scanned), black scanner background on real scans.
 
 - [x] 3. Printed code reader
   - `app/recognition/code.py`: RapidOCR (ONNX) on per-game strips of the normalized card; parsers with OCR-confusion fixes: Riftbound `SET · nnn/ttt`, Pokémon `nnn/ttt` (+ set total to narrow sets), MTG 2015+ `rarity nnnn / SET • LANG`.
@@ -51,12 +53,13 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - _R8.1–R8.3, R8.5, R12.3_
   - Done 2026-12-30: `location`, `location_stock` (migration c6e9fa0b1900 moves current singles into «Sin ubicar» SIN), `services/locations.py`, hook in `inventory.apply` (singles only; out from given location, then SIN, then fullest), `/api/v1/locations` (tree with counts and refill state, create D01 / D01-S01 / B01, edit, contents, where, move, invariant check). Randomized invariant test (200 ops).
 
-- [ ] 9. Scan batches, folder watcher and events
+- [x] 9. Scan batches, folder watcher and events
   - `scan_batch` (game, condition, language, finish, expected count, kind `intake` | `initial_load`), `scan_item` tables; batch API (create, get, patch item, cancel); folder watcher with stable-size check, per-batch file storage, unassigned folder; per-batch WebSocket events with E0 ticket auth.
   - Server side of the scanner: Samba share of `scans/incoming` on the store network only, documented in `docs/DEPLOYMENT.md`; the PaperStream PC saves there.
   - Replace the old in-memory intake router; keep `scan_session` rows read-only.
   - Tests: files dropped into a temp incoming folder become items in order; restart mid-batch loses nothing; back pages and unreadable files are marked, not counted.
   - _R6.1–R6.3, R6.7_
+  - Done 2026-12-30: migration d1a2b3c4e500 (`scan_batch`, `scan_item`); `app/recognition/intake.py` polling watcher started with the app (size-stable check, arrival order, `batches/<id>/<seq>.jpg`, `unassigned/` without an open batch, restart-safe), `service.recognize_file` (detect → code → lookup; unique match = accept, else review; MTG language from the card); `/api/v1/scan-batches` (open: one at a time; get with `after=<seq>` for polling; patch item; cancel; item image). Old intake WebSocket no longer reads the folder (page replaced in task 11). Deviation: live updates by polling instead of WebSocket. Samba share in `docs/SCANNER.md`. End-to-end on a demo container: 3 real scans dropped in the folder → 3 accepted with the right cards in ~12 s. Not done: 30-day file cleanup, close/commit (task 11).
 
 - [x] 10. Batch checks and placement planner
   - Close endpoint with checks (count, multiple cards, all chosen) → `rejected` with reasons or a plan.

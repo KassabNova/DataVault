@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, buylist, cards, catalog, games, jobs, customers, dashboard, events, imports, library, locations, status, orders, stock_counts, prices, reports, sales, scan, scan_intake, settings as settings_router, shop, public_catalog, shifts, skus, staff_users, system, taller, tournaments
+from app.routers import auth, buylist, cards, catalog, games, jobs, customers, dashboard, events, imports, library, locations, status, orders, stock_counts, prices, reports, sales, scan, scan_batches, scan_intake, settings as settings_router, shop, public_catalog, shifts, skus, staff_users, system, taller, tournaments
 from app.config import secret_key, settings
 from app.security.deps import require_owner, require_staff
 from app.database import async_session
@@ -21,8 +21,11 @@ async def lifespan(app: FastAPI):
     # state assume a single uvicorn worker.
     secret_key()  # refuse to start in production without TCG_SECRET_KEY (E0 R3.2)
     task = asyncio.create_task(scheduler_loop(async_session))
+    from app.recognition.intake import watcher_loop
+    watcher = asyncio.create_task(watcher_loop(async_session))   # E5: scanner folder → open batch
     yield
     task.cancel()
+    watcher.cancel()
 
 
 app = FastAPI(title="TCG Store API", version="0.1.0", lifespan=lifespan)
@@ -39,7 +42,7 @@ app.add_middleware(
 # fails if a route is added without one.
 PUBLIC = [auth.router, shop.router, orders.public_router, public_catalog.router, customers.public_router, events.public_router, taller.public_router, library.public_router, tournaments.public_router]
 STAFF = [dashboard.router, cards.router, catalog.router, jobs.router,
-         skus.router, prices.router, sales.router, orders.router, buylist.router, scan.router, scan_intake.router,
+         skus.router, prices.router, sales.router, orders.router, buylist.router, scan.router, scan_batches.router, scan_intake.router,
          system.router, tournaments.router, staff_users.router, shifts.router, stock_counts.router, imports.router, status.router, customers.router, customers.loyalty_router, events.router, taller.router, library.router, locations.router]
 OWNER = [games.router, settings_router.router, reports.router, status.admin_router]
 

@@ -122,8 +122,12 @@ async def scan_intake_ws(websocket: WebSocket, session_id: int):
         await websocket.close(code=4401)  # not logged in as staff
         return
     await websocket.accept()
+    # E5 task 9: the folder now belongs to the batch watcher (app.recognition.intake); this old live view stops reading it.
+    await websocket.send_json({"error": "El escaneo ahora va por lotes (Escanear → nuevo lote)."})
+    await websocket.close()
+    return
 
-    state = _active_sessions.get(session_id)
+    state = _active_sessions.get(session_id)  # noqa: unreachable — kept until task 11 replaces the page
     if not state:
         await websocket.send_json({"error": "Session not found or inactive"})
         await websocket.close()

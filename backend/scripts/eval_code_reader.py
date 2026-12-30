@@ -14,9 +14,9 @@ from pathlib import Path
 
 
 async def main(folder: str, labels_path: str) -> int:
-    from PIL import Image
     from app.database import async_session
     from app.recognition import code
+    from app.recognition.service import recognize_file
     labels = {k: v for k, v in json.loads(Path(labels_path).read_text()).items() if not k.startswith("_")}
     per: dict[str, dict] = {}
     async with async_session() as db:
@@ -26,9 +26,9 @@ async def main(folder: str, labels_path: str) -> int:
                 print(f"  missing {name}")
                 continue
             t = time.perf_counter()
-            card = code.card_from_scan(Image.open(f))
-            r = code.read_card(card, game)
-            ids = await code.lookup(db, r)
+            res = recognize_file(f, game)          # detect (crop/checks) → code reader, as the intake runs it
+            r = res.get("read") or code.CodeRead(game)
+            ids = await code.lookup(db, r) if res["status"] == "ok" else []
             ms = (time.perf_counter() - t) * 1000
             g = per.setdefault(game, {"n": 0, "read": 0, "correct": 0, "unique": 0, "ms": []})
             g["n"] += 1; g["read"] += r.found; g["correct"] += want in ids; g["unique"] += ids == [want]; g["ms"].append(ms)

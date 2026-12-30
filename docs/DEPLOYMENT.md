@@ -277,6 +277,10 @@ A manual copy at any time (safe while the app runs):
 docker compose exec backend python -m scripts.backup_db
 ```
 
+## Scanner
+
+The fi-8170 setup (Samba share of `scans/`, PaperStream profile) is in [SCANNER.md](SCANNER.md).
+
 ## 9. Recovering access
 
 - Owner forgot the password: `docker compose exec backend python -m app.cli reset-staff-password --email <email>`
