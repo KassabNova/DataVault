@@ -44,6 +44,7 @@ class LineRequest:
     unit_shelf_cents: int | None = None  # override; default the SKU's shelf price
     line_discount_cents: int = 0
     line_discount_bp: int | None = None  # percent discount alternative (1000 = 10 %)
+    location_id: int | None = None       # singles: the stack or binder the card was taken from (E5 R12)
 
 
 @dataclass
@@ -163,7 +164,8 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
             if order_id is not None:
                 await inventory.pickup(db, sku.id, req.quantity, ref_type="sale", ref_id=sale.id, staff_user_id=staff_user_id)
             else:
-                await inventory.sell(db, sku.id, req.quantity, ref_type="sale", ref_id=sale.id, staff_user_id=staff_user_id)
+                await inventory.sell(db, sku.id, req.quantity, ref_type="sale", ref_id=sale.id, staff_user_id=staff_user_id,
+                                     location_id=req.location_id)
     for p in payments:
         db.add(SalePayment(sale_id=sale.id, method=p.method, amount_cents=p.amount_cents,
                            tendered_cents=p.tendered_cents, reference=p.reference))

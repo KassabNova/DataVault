@@ -102,6 +102,10 @@ async def _staff_order(db: AsyncSession, o: Order, with_lines: bool = True) -> d
         for item, line in zip(out["items"], lines):
             sku = await db.get(Sku, line.sku_id)
             item["code"] = sku.code if sku else None
+        from app.services import locations
+        where = await locations.where(db, [l.sku_id for l in lines])
+        for item, line in zip(out["items"], lines):
+            item["locations"] = where.get(line.sku_id, [])   # pick list: where to find it
     return out
 
 

@@ -14,7 +14,7 @@ import { errorText, utc } from '../pos/util'
 import { MascotEmpty } from '../../components/Mascot'
 
 interface Customer { id: number; name: string; email: string; phone: string | null }
-interface Item { sku_id: number; code: string | null; item_name: string; quantity: number; unit_price_cents: number; picked: boolean }
+interface Item { sku_id: number; code: string | null; item_name: string; quantity: number; unit_price_cents: number; picked: boolean; locations?: { code: string; label: string | null; qty: number }[] }
 interface Order {
   id: number; status: string; total_cents: number; pickup_date: string; pickup_time: string | null; notes: string | null
   payment_status: string; sale_id: number | null; created_at: string | null; customer: Customer | null; item_count: number; items?: Item[]
@@ -170,7 +170,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
             <tbody>
               {order.items?.map(it => (
                 <tr key={it.sku_id} className="border-t dark:border-gray-700">
-                  <td className="py-2">{it.item_name}<div className="text-xs text-gray-500">{it.code}</div></td>
+                  <td className="py-2">{it.item_name}<div className="text-xs text-gray-500">{it.code}{it.locations?.length ? <span className="ml-2 text-indigo-400">📍 {it.locations.map(l => `${l.code}${l.label ? ` (${l.label})` : ''} ×${l.qty}`).join(' · ')}</span> : null}</div></td>
                   <td className="text-right">{it.quantity}</td>
                   <td className="text-right">{formatMXN(it.unit_price_cents)}</td>
                   <td className="text-right">{formatMXN(it.unit_price_cents * it.quantity)}</td>

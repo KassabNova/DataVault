@@ -146,3 +146,24 @@ async def test_audit_and_disband(synced, client, db):
     tree = {l["code"]: l["units"] for l in (await client.get("/api/v1/locations")).json()["locations"]}
     assert tree["SIN"] == 5 and tree[st["code"]] == 0
     assert (await client.post(f"/api/v1/locations/{d['id']}/disband")).status_code == 409
+
+
+async def test_search_shows_locations_and_sale_takes_from_chosen_stack(synced, client, db):
+    from sqlalchemy import select as _s
+    from app.models.card import Card
+    from app.services import skus as sku_svc
+    cid = (await db.execute(_s(Card.id).where(Card.game_id == "riftbound").limit(1))).scalar()
+    s = await sku_svc.add_single_stock(db, cid, 4, shelf_price_cents=1000)
+    await db.commit()
+    d = (await client.post("/api/v1/locations", json={"kind": "drawer"})).json()
+    a = (await client.post("/api/v1/locations", json={"kind": "stack", "parent_id": d["id"]})).json()
+    b = (await client.post("/api/v1/locations", json={"kind": "stack", "parent_id": d["id"]})).json()
+    hold = next(l for l in (await client.get("/api/v1/locations")).json()["locations"] if l["code"] == "SIN")
+    for st, n in ((a, 3), (b, 1)):
+        await client.post("/api/v1/locations/move", json={"sku_id": s.id, "from_id": hold["id"], "to_id": st["id"], "qty": n})
+    found = (await client.get(f"/api/v1/skus/{s.id}")).json()
+    assert {x["code"]: x["qty"] for x in found["locations"]} == {a["code"]: 3, b["code"]: 1}
+    r = await client.post("/api/v1/sales", json={"lines": [{"sku_id": s.id, "location_id": b["id"]}], "expected_total_cents": 1000,
+                                                 "payments": [{"method": "card", "amount_cents": 1000, "reference": "x"}]})
+    assert r.status_code == 201, r.text
+    assert {x["code"]: x["qty"] for x in (await client.get(f"/api/v1/skus/{s.id}")).json()["locations"]} == {a["code"]: 3}

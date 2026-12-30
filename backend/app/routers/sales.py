@@ -29,6 +29,7 @@ class LineIn(BaseModel):
     unit_shelf_cents: int | None = Field(None, ge=0)
     line_discount_cents: int = Field(0, ge=0)
     line_discount_bp: int | None = Field(None, ge=0, le=10000)
+    location_id: int | None = None
 
 
 class PaymentIn(BaseModel):

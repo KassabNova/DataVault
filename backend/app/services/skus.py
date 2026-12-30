@@ -226,6 +226,13 @@ async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
             "quick_button": s.quick_button, "quick_sort": s.quick_sort, "notes": s.notes,
             "barcodes": sorted(codes.get(s.id, [])),
         })
+    singles = [o["id"] for o in out if o["category_id"] == "single"]
+    if singles:   # E5 R8.5: where each single is, e.g. "D03-S17 ×2, B01 ×1"
+        from app.services import locations
+        where = await locations.where(db, singles)
+        for o in out:
+            if o["category_id"] == "single":
+                o["locations"] = where.get(o["id"], [])
     return out
 
 

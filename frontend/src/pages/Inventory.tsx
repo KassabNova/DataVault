@@ -11,6 +11,7 @@ import { errorText } from './pos/util'
 import { MascotEmpty } from '../components/Mascot'
 
 interface Single {
+  locations?: { code: string; label: string | null; qty: number }[]
   id: number; code: string; name: string; card_id: string; game_id: string | null; condition: string; language: string
   finish: string; quantity: number; reserved_quantity: number; shelf_price_cents: number | null; cost_cents: number | null
   image_url: string | null; set_id?: string; collector_number?: string; rarity?: string | null; market_mxn_cents?: number | null
@@ -125,6 +126,7 @@ export default function Inventory() {
                       <div>
                         <div className="font-medium">{s.name.split(" · ")[0]}{FINISH[s.finish] && <span className="ml-1 text-xs text-amber-300">✨ {FINISH[s.finish]}</span>}</div>
                         <div className="text-xs text-gray-500">{s.code} · {s.set_id?.split(':')[1]?.toUpperCase()} {s.collector_number} · {s.language.toUpperCase()}{s.rarity && ` · ${s.rarity}`}</div>
+                        {s.locations?.length ? <div className="text-xs text-indigo-400">📍 {s.locations.map(l => `${l.code}${l.label ? ` (${l.label})` : ''} ×${l.qty}`).join(' · ')}</div> : null}
                       </div>
                     </div>
                   </td>

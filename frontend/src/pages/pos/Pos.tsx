@@ -218,6 +218,14 @@ export default function Pos() {
                       <span className="block text-sm truncate">{l.description}</span>
                       <span className="block text-xs text-gray-500">
                         {[l.meta?.condition, l.meta?.language?.toUpperCase(), l.meta?.finish === 'foil' ? 'Foil' : null, l.sku_id === null ? 'libre' : null].filter(Boolean).join(' · ')}
+                        {(l.meta?.locations?.length ?? 0) > 0 && (
+                          <select value={l.location_id ?? ''} onClick={e => e.stopPropagation()} title="De dónde sale la carta"
+                            onChange={e => setCart({ ...cart, lines: cart.lines.map(x => x.key === l.key ? { ...x, location_id: e.target.value ? Number(e.target.value) : null } : x) })}
+                            className="ml-2 text-[11px] bg-transparent border dark:border-gray-700 rounded px-1">
+                            <option value="">📍 {l.meta!.locations!.map(x => `${x.code}×${x.qty}`).join(' · ')}</option>
+                            {l.meta!.locations!.map(x => <option key={x.location_id} value={x.location_id}>de {x.code}{x.label ? ` (${x.label})` : ''} · {x.qty}</option>)}
+                          </select>
+                        )}
                         {' '}{formatMXN(l.unit_shelf_cents)} c/u{disc > 0 ? ` · −${formatMXN(disc)}` : ''}
                         {l.shelf_cents !== null && l.unit_shelf_cents !== l.shelf_cents ? ' · precio cambiado' : ''}
                       </span>

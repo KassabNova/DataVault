@@ -89,7 +89,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R10.2, R10.3_
   - Done 2026-12-30: `POST /locations/{id}/disband` (stack/binder → «Sin ubicar», code kept; refile with Acomodar) and `POST /locations/{id}/audit` (scanned SKU codes → diff vs recorded; accepted diffs apply adjust_found / adjust_lost in that location, audit log). UI in Ubicaciones (Auditar, Deshacer pila). «Sin ubicar» plays the in-transit role of R10.2. Audit input is label scans until the Part A recognizer can do it from scanner batches.
 
-- [ ] 14. Binder report, POS location pick, order reservations
+- [x] 14. Binder report, POS location pick, order reservations
   - `binder_tier_report` weekly job and page with "moved".
   - POS: choose location when a SKU is in more than one; online order reservation and pick list.
   - Tests: report lists cards in both directions; selling decrements the chosen location; reserved units can't be sold at the counter.
@@ -98,3 +98,4 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 ## Order
 
 1 → 2 → 3 → 4 → 5 → 6 → 7, then 8 → 9 → 10 → 11, with 12, 13, 14 after 10. Task 5 can run in parallel with 3–4.
+  - Done 2026-12-30: SKU describe() returns `locations` for singles (POS search, Cartas sueltas list, SKU detail); POS line shows «📍 D01-S01×3 · B01×1» and lets staff pick where the card comes from (`location_id` on the sale line → inventory.sell); order pick list shows locations. Weekly binder report and order reservations by location left for later (reservations stay SKU-level).

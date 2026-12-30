@@ -17,7 +17,8 @@ export interface CartLine {
   quantity: number
   max: number | null             // sellable units for tracked SKUs
   discount: Discount | null
-  meta?: { condition?: string | null; language?: string | null; finish?: string | null; image?: string | null; code?: string | null }
+  meta?: { condition?: string | null; language?: string | null; finish?: string | null; image?: string | null; code?: string | null; locations?: Loc[] }
+  location_id?: number | null    // singles: stack or binder the card comes from (E5)
 }
 
 /** Customer on the ticket (E2): balances as they were when selected. */
@@ -32,10 +33,12 @@ export interface Cart {
 export const EMPTY_CART: Cart = { lines: [], ticketDiscount: null, customer: null, pointsRedeem: 0 }
 export const STORAGE_KEY = 's7_pos_cart'
 
+export interface Loc { location_id: number; code: string; label: string | null; qty: number }
+
 export interface SkuLike {
   id: number; name: string; code?: string | null; category_id: string; tax: { rate_bp: number }
   shelf_price_cents: number | null; cost_cents?: number | null; sellable: number | null; tracked: boolean
-  condition?: string | null; language?: string | null; finish?: string | null; image_url?: string | null
+  condition?: string | null; language?: string | null; finish?: string | null; image_url?: string | null; locations?: Loc[]
 }
 
 export class CartError extends Error {}
@@ -80,7 +83,7 @@ export function addSku(cart: Cart, sku: SkuLike, qty = 1): Cart {
     key: `sku-${sku.id}`, sku_id: sku.id, description: sku.name, category_id: sku.category_id, rate_bp: sku.tax.rate_bp,
     unit_shelf_cents: sku.shelf_price_cents, shelf_cents: sku.shelf_price_cents, cost_cents: sku.cost_cents ?? null,
     quantity: qty, max, discount: null,
-    meta: { condition: sku.condition, language: sku.language, finish: sku.finish, image: sku.image_url, code: sku.code },
+    meta: { condition: sku.condition, language: sku.language, finish: sku.finish, image: sku.image_url, code: sku.code, locations: sku.locations },
   }
   return { ...cart, lines: [...cart.lines, line] }
 }
@@ -126,6 +129,7 @@ export function salePayload(cart: Cart, payments: PaymentDraft[], notes?: string
     lines: cart.lines.map(l => ({
       ...(l.sku_id !== null ? { sku_id: l.sku_id } : { description: l.description, category_id: l.category_id }),
       quantity: l.quantity, unit_shelf_cents: l.unit_shelf_cents, line_discount_cents: lineDiscountCents(l),
+      ...(l.location_id ? { location_id: l.location_id } : {}),
     })),
     ticket_discount_cents: ticketDiscountCents(cart),
     expected_total_cents: t.total_cents,
