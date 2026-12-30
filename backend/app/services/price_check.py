@@ -76,3 +76,35 @@ async def refresh_one(db: AsyncSession, sku: Sku) -> None:
         db.add(row)
     row.current_cents, row.suggested_cents, row.diff_pct, row.flag = r["current_cents"], r["suggested_cents"], r["diff_pct"], r["flag"]
     row.checked_at = datetime.utcnow()
+
+
+async def rate_impact(db: AsyncSession, new_rate) -> dict:
+    """What a new exchange rate would do (E4 R5.3), before saving it. Market-based prices scale with the rate,
+    so suggestions and binder levels are scaled from today's numbers (approximate: rounding is ignored)."""
+    from decimal import Decimal
+    old = Decimal(str(await get_setting(db, "usd_to_mxn")))
+    new = Decimal(str(new_rate))
+    ratio = new / old
+    alert = int(await get_setting(db, "price_alert_pct"))
+    skus = (await db.execute(select(Sku).where(Sku.active.is_(True), Sku.quantity > 0).order_by(Sku.id))).scalars().all()
+    rows = [r for r in await check(db, skus, alert) if r["available"] and r["current_cents"]]
+    now_flag = sum(1 for r in rows if r["flag"] in ("up", "down"))
+    later_flag = 0
+    for r in rows:
+        diff = (float(r["suggested_cents"] * ratio) - r["current_cents"]) * 100 / r["current_cents"]
+        later_flag += diff > alert or diff < -alert
+    special, super_ = int(await get_setting(db, "binder_special_cents")), int(await get_setting(db, "binder_super_cents"))
+    tier = lambda c: "super" if c >= super_ else "special" if c >= special else None  # noqa: E731
+    moves = 0
+    for s in skus:
+        if s.category_id != "single":
+            continue
+        try:
+            sug = await svc.price_suggestion(db, s, basis="market")
+        except svc.SkuError:
+            continue
+        if sug.get("available") and tier(sug["base_mxn_cents"]) != tier(int(sug["base_mxn_cents"] * ratio)):
+            moves += s.quantity
+    return {"old_rate": str(old), "new_rate": str(new), "change_pct": round(float((ratio - 1) * 100), 1),
+            "priced_skus": len(rows), "flagged_now": now_flag, "flagged_after": later_flag, "binder_level_changes": moves,
+            "example_10_usd_mxn_cents": int(1000 * new)}

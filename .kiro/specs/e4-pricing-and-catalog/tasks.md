@@ -65,9 +65,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Set alias tables and mapping for Pokémon, Lorcana, FaB, Yu-Gi-Oh, One Piece, SWU; classification rules; unmatched reports. One game per commit.
   - _R8.4_
 
-- [ ] 10. Exchange rate admin view
+- [x] 10. Exchange rate admin view
   - Settings page section for `usd_to_mxn`: current value, last change and author, edit with validation; audit log entry. (Built early with E0 task 3; this task adds the author once staff accounts exist.)
   - _R5.3_
+  - Done 2026-12-30: ExchangeRatePanel in Configuración → Precios (current rate, last change and author, history from the audit log via `GET /admin/settings/usd_to_mxn/history`, «Ver efecto» via `/usd_to_mxn/impact` before «Guardar»: % change, flagged Sugerido count before/after, binder level changes; warning at ≥10 %). Saving triggers the price_check job.
 
 - [ ] 11. Remove the old price pipeline
   - After every enabled game has synced successfully: backup, drop `price_record`, remove `services/tcgtracking.py`, `workers/price_sync.py` and TCGTracking adapter code; point remaining readers at `current_price`.

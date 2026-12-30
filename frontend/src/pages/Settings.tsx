@@ -6,6 +6,7 @@ import GamesPanel from '../components/GamesPanel'
 import TaxPanel from '../components/TaxPanel'
 import ExclusionsPanel from '../components/ExclusionsPanel'
 import MarkupPanel from '../components/MarkupPanel'
+import ExchangeRatePanel from '../components/ExchangeRatePanel'
 
 interface SettingRow {
   key: string; kind: string; group: string; label: string; description: string
@@ -91,7 +92,9 @@ export default function Settings() {
         <section key={g} className="mb-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">{GROUP_TITLES[g] ?? g}</h2>
           <div className="space-y-2">
-            {rows.filter(r => r.group === g).map(s => <SettingEditor key={s.key} s={s} onSaved={replace} />)}
+            {rows.filter(r => r.group === g).map(s => s.key === 'usd_to_mxn'
+              ? <ExchangeRatePanel key={s.key} value={s.value} updatedAt={s.updated_at} updatedBy={s.updated_by} onSaved={replace} />
+              : <SettingEditor key={s.key} s={s} onSaved={replace} />)}
             {g === 'buylist' && <ExclusionsPanel />}
             {g === 'pricing' && <><h3 className="text-xs font-semibold text-gray-500 uppercase pt-2">Márgenes por juego y categoría</h3><MarkupPanel /></>}
           </div>
