@@ -1,6 +1,6 @@
 # E5 Scanning workflow with the fi-8170 (proposal, 2026-12-30)
 
-Status: **proposal, waiting for the owner's answers** (end of this file). It refines
+Status: **agreed 2026-12-30** (answers at the end); tasks rewritten in `tasks.md`. It refines
 `design.md` (recognition pipeline, intake flow) for a fast daily workflow with the
 Ricoh/Fujitsu fi-8170. Nothing here is built yet; `tasks.md` changes after the answers.
 
@@ -132,15 +132,15 @@ Recognition should take well under a second per card on the server (estimate, to
      identify endpoint.
 - Embedding index (tasks 3–4) and the webcam page (task 7) move to phase 2.
 
-## Questions for the owner
+## Owner answers (2026-12-30)
 
-1. Which computer will drive the scanner: a Windows PC/laptop with PaperStream (option A),
-   or the scanner plugged into the server (option B)? How were the 15 test scans made?
-2. Is one game per batch fine, or do you need mixed piles?
-3. Condition: sort into piles by condition before scanning (fast), or set it card by card
-   in the review?
-4. Language: do you stock non-English cards (Spanish, Japanese)? MTG prints the language;
-   for other games it would come from the batch default.
-5. Rough volume: how many cards per week, and how many already in stock need a first scan
-   (initial load)?
-6. Are any cards you need to scan sleeved, or in toploaders?
+| Question | Answer | What it means for the design |
+|---|---|---|
+| Computer for the scanner | Windows PC with PaperStream | Option A: PaperStream crops and detects multifeeds; it saves to a Samba share on the server (task 9) |
+| Mixed piles | One game per pile | `game_id` is a batch field; the code reader uses that game's strip |
+| Condition | Set while sorting | One condition per pile = the batch default; review changes it only for exceptions |
+| Languages | Spanish and Japanese exist | MTG reads the language from the card; other games take it from the batch (sort by language too). The image check compares artwork only, so translated prints still match. Japanese printings with their own numbering go to review until the catalog has them |
+| Volume | ~2,000 cards a week, ~15,000 in stock | ~20 batches a week; a separate initial-load mode (task 15), ~150 batches |
+| Sleeves | Unsleeved or penny-sleeved | The calibration set includes penny-sleeved cards to measure glare on the code and whether ultrasonic multifeed false-triggers on the sleeve |
+
+Open for task 15: are the 15,000 cards already entered as stock in the system (then the scan only places them), or not yet (then the scan adds them)? Probably a mix; the initial-load mode handles both.

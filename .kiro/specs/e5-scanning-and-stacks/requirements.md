@@ -82,7 +82,7 @@ E5 tasks are ordered so recognition (R1–R4) can start once E0 and E7 are done,
 
 **User story:** As staff, I want to drop up to 100 cards into the scanner and get them into inventory after one review.
 
-1. WHEN staff start a batch, THE system SHALL record game, default condition (NM), default language, finish, and optionally the number of cards loaded.
+1. WHEN staff start a batch, THE system SHALL record game, condition (chosen while sorting; NM by default), language, finish, and optionally the number of cards loaded. A batch holds one game; staff sort piles by game, condition and language before scanning.
 2. WHILE a batch is open, THE system SHALL recognize each new file in the scanner folder in arrival order and show results live.
 3. WHEN a file can't be read, has no card, or shows a card back, THE system SHALL mark it without counting it as a card.
 4. WHEN staff close the batch, THE system SHALL check that: the number of card images equals the number loaded (when given), no image was `multiple_cards`, and every card has a chosen candidate.

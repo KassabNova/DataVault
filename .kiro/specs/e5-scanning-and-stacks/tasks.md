@@ -2,54 +2,43 @@
 
 Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`.
 
-**Part A (tasks 1–7)** only needs E0 and the E7 image mirror. **Part B (tasks 8–14)** also needs E1 (SKU) and, for binder tiers, E4 (TCG prices).
+**Part A** is code-first (`SCANNING-WORKFLOW.md`, agreed 2026-12-30): read the printed set and number from fi-8170 scans, confirm with the card's catalog image, and send everything else to review. It needs E0 and the catalog, not the E7 mirror. **Phase 2** (tasks 16–18) adds image search for cards without a readable code and the webcam page, after E7 runs on the store server. **Part B** (locations) is done except the intake parts (9, 11).
 
-## Part A: recognition
+Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one game per pile; staff set the condition while sorting (one condition per pile, so it's the batch default); Spanish and Japanese cards exist; ~2,000 cards a week plus ~15,000 already in stock for a first scan; only unsleeved or penny-sleeved cards go through the scanner.
 
-> 2026-12-30: `SCANNING-WORKFLOW.md` proposes a code-first order for Part A (calibration → code reader → image check → batches/review), with embeddings and the webcam page as phase 2. Waiting for the owner's answers before these tasks are rewritten.
+## Part A: recognition (code first)
 
-- [ ] 1. Calibration set and baseline evaluation
-  - `calibration_sample` table; `scripts/import_calibration.py` imports a folder of `<card_id>.<ext>` scans; label your existing `data/scans/processed/` files.
-  - `scripts/eval_recognition.py` with a matcher interface; run it on the current pHash matcher and record the baseline per game in the task notes.
-  - Commit a ~20-image fixture set under `backend/tests/fixtures/scans/` for CI.
+- [ ] 1. Scanner profile and calibration set
+  - PaperStream profile «Cartas» from `SCANNING-WORKFLOW.md` (300 dpi colour JPEG, automatic size + deskew, simplex face down, ultrasonic multifeed on, numbered names) documented with screenshots in `docs/SCANNER.md`, saving to the server share (task 9).
+  - `calibration_sample` table; `scripts/import_calibration.py` imports a folder of `<card_id>.jpg`; label the 15 existing scans.
+  - Collect with the new profile ~200 labeled scans each for MTG, Riftbound, Pokémon, including foils, reprints, old MTG frames, tokens, **Spanish and Japanese** prints and **penny-sleeved** cards (glare, and whether ultrasonic multifeed false-triggers on the sleeve).
+  - `scripts/eval_recognition.py` with a matcher interface; baseline on the current pHash matcher. Commit ~20 fixture scans under `backend/tests/fixtures/scans/`.
   - _R5_
 
-- [ ] 2. Detection and normalization
-  - `app/recognition/detect.py`: background mask + edges, quad detection, `multiple_cards`, warp to 488×680, CLAHE, PaperStream pre-cropped shortcut.
-  - Add `numpy`, `opencv-python-headless`.
-  - Tests: synthetic rotated / skewed / two-card / no-card images; fixture scans all yield one card.
-  - _R1.1–R1.4_
+- [ ] 2. Crop, orient and card checks
+  - `app/recognition/detect.py`: accept PaperStream's crop when the image is card-shaped (63:88 ± 12 %); otherwise background mask + quad + warp (OpenCV); rotate 180° when the code strip is at the top (try OCR on both ends, cheapest first); `multiple_cards`; `no_card_detected`; `card_back` (per-game back image, colour/histogram compare).
+  - Add `numpy`, `opencv-python-headless`; recognition tests run in Docker (glibc ≥ 2.28), skipped with a marker locally.
+  - Tests: synthetic rotated / two-card / back / blank images; every fixture scan yields one upright card.
+  - _R1_
 
-- [ ] 3. Embedding model and runtime
-  - `scripts/export_dinov2_onnx.py` (one-time export) and `scripts/fetch_models.py` (download + sha256 check into `data/models/`).
-  - `app/recognition/embed.py`: onnxruntime session, preprocessing, batch embedding in a thread pool.
-  - Measure latency on the dev machine and record it (and later on the store server). Decide int8 quantization if > 100 ms.
-  - Tests (Docker / glibc ≥ 2.28 only, skip marker otherwise): deterministic embedding shape and normalization.
-  - _R2.1_
-
-- [ ] 4. Embedding index and build job
-  - `card_embedding_status` table; `recognition_index_build` job (one item per game, chunked, resumable, model-version aware); per-game `.npy` + ids + `meta.json`; memory-mapped loading and hot reload.
-  - Card-back index per game.
-  - `app/recognition/search.py`: top-k per game, artwork grouping.
-  - Tests: small 50-card index built in the test; search returns the right card for its own image; rebuild only embeds changed images; back detection.
-  - _R2.2–R2.4, R1.5_
-
-- [ ] 5. Printed code reading
-  - `app/recognition/code.py`: RapidOCR on per-game strips; parsers for MTG, Riftbound, Pokémon with OCR-confusion normalization; set-code alias table.
-  - Tests: parser cases per game from real OCR output; strip extraction on fixture scans.
+- [ ] 3. Printed code reader
+  - `app/recognition/code.py`: RapidOCR (ONNX) on per-game strips of the normalized card; parsers with OCR-confusion fixes: Riftbound `SET · nnn/ttt`, Pokémon `nnn/ttt` (+ set total to narrow sets), MTG 2015+ `rarity nnnn / SET • LANG`.
+  - Set-code alias table per game (Scryfall codes; Riftbound `OGN` → origins); lookup `(game, set, number)` → card(s).
+  - Language: MTG reads `EN`/`SP`/`JP`… from the strip; other games use the batch default. Japanese printings with their own set codes or numbering are flagged `review` until the catalog has them (Pokémon Japanese is out of E4's scope).
+  - Report per game on the calibration set: code read rate, correct-card rate, time per card.
   - _R3_
 
-- [ ] 6. Fusion, decision and identify endpoint
-  - `app/recognition/service.py`: detect → embed (+180° check) → search → code → fuse → decide; `recognition_log` table and 30-day cleanup job; per-game threshold settings.
-  - `POST /api/v1/scan/identify`.
-  - Run the evaluation on the calibration set; set thresholds that keep accepted precision ≥ 99.5%; record top-1, accept rate and latency per game in the task notes.
-  - Tests: decision rules with fake candidates (margin, code match/conflict, ambiguous printing); endpoint on fixture scans.
-  - _R4, R5.4_
+- [ ] 4. Image check against the candidate
+  - For the card(s) the code points to, fetch the catalog image once and cache it (`data/recognition/refs/<card_id>.jpg`, no full mirror).
+  - Compare the artwork region of the scan and the reference (same normalization; start with perceptual hashes + colour histogram of the art box, upgrade to a small embedding of just those two images if the calibration set needs it). Artwork only, so a Spanish or Japanese print of the same card still matches.
+  - Among several printings with the same code (Pokémon totals, promos), pick the best match or send to review.
+  - _R1, R3.2–R3.3_
 
-- [ ] 7. Webcam page on the new endpoint
-  - `Scanner.tsx` calls `/scan/identify`, shows decision and reasons; batch adds only `accept`; "wrong? label it" adds a calibration sample.
-  - Remove the pHash matcher and `card_hash` usage once the evaluation shows the new recognizer is better (migration leaves the table for history).
-  - _R13, R5.1_
+- [ ] 5. Decision, identify endpoint and log
+  - `app/recognition/service.py`: crop → code → candidates → image check → `accept` / `review` with reasons (`no_code`, `code_not_found`, `image_mismatch`, `ambiguous_printing`, `language_unknown`) and up to 5 candidates (code match, plus name search on OCR'd title as a fallback).
+  - Per-game threshold settings chosen by `eval_recognition` so accepted cards are ≥ 99.5 % correct; record accept rate and latency per game in the task notes.
+  - `POST /api/v1/scan/identify`; `recognition_log` (images, result, staff choice) with a 30-day cleanup job.
+  - _R4, R5.4_
 
 ## Part B: intake, locations, binder tiers
 
@@ -62,7 +51,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Done 2026-12-30: `location`, `location_stock` (migration c6e9fa0b1900 moves current singles into «Sin ubicar» SIN), `services/locations.py`, hook in `inventory.apply` (singles only; out from given location, then SIN, then fullest), `/api/v1/locations` (tree with counts and refill state, create D01 / D01-S01 / B01, edit, contents, where, move, invariant check). Randomized invariant test (200 ops).
 
 - [ ] 9. Scan batches, folder watcher and events
-  - `scan_batch`, `scan_item` tables; batch API (create, get, patch item, cancel); folder watcher with stable-size check, per-batch file storage, unassigned folder; per-batch WebSocket events with E0 ticket auth.
+  - `scan_batch` (game, condition, language, finish, expected count, kind `intake` | `initial_load`), `scan_item` tables; batch API (create, get, patch item, cancel); folder watcher with stable-size check, per-batch file storage, unassigned folder; per-batch WebSocket events with E0 ticket auth.
+  - Server side of the scanner: Samba share of `scans/incoming` on the store network only, documented in `docs/DEPLOYMENT.md`; the PaperStream PC saves there.
   - Replace the old in-memory intake router; keep `scan_session` rows read-only.
   - Tests: files dropped into a temp incoming folder become items in order; restart mid-batch loses nothing; back pages and unreadable files are marked, not counted.
   - _R6.1–R6.3, R6.7_
@@ -77,7 +67,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Done 2026-12-30 (planner part): `locations.plan/apply_plan`, `POST /locations/plan` and `/plan/apply`, «Acomodar» in `/tienda/ubicaciones`: files «Sin ubicar» into the chosen drawer (stacks below refill first, then new stacks), cut points in list order, binder cards (by shelf price ≥ $300 / $1,500) to the binder of their game and tier. Owner 2026-12-30: stacks/drawers may mix games (a drawer with a game set only takes that game); binders stay separated by game. Batch checks from the scanner (R6) wait for the Part A intake.
 
 - [ ] 11. Intake review UI
-  - Rewrite `ScanIntake.tsx`: start form, live grid, keyboard review, close → plan with cut points → commit, rejection screen.
+  - Rewrite `ScanIntake.tsx`: start form (game, condition and language of the pile, remembered from the last batch), live grid with accepted cards collapsed, keyboard review of `review` cards (`1`–`5`, `/` search, `L` language, `F` foil, `X` remove), close → plan with cut points → commit, rejection screen. "Wrong? label it" adds a calibration sample.
+  - Target: 100 cards in about 5 minutes of staff time; measure on the first real batches.
   - _R7_
 
 - [x] 12. Locations UI and labels
@@ -96,8 +87,28 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - POS: choose location when a SKU is in more than one; online order reservation and pick list.
   - Tests: report lists cards in both directions; selling decrements the chosen location; reserved units can't be sold at the counter.
   - _R11.3, R11.4, R12.1, R12.2_
+  - Done 2026-12-30: SKU describe() returns `locations` for singles (POS search, Cartas sueltas list, SKU detail); POS line shows «📍 D01-S01×3 · B01×1» and lets staff pick where the card comes from (`location_id` on the sale line → inventory.sell); order pick list shows locations. Order reservations by location left for later (reservations stay SKU-level).
+  - Weekly binder report done 2026-12-30 (`GET /locations/binder-report`, Monday job, Dashboard line, «Hecho» per move).
+
+- [ ] 15. Initial load of the existing ~15,000 cards
+  - Batch kind `initial_load`: for cards already in the system it sets the location without adding stock, and lists cards that were scanned but had no stock (to add) or had stock but weren't scanned (to check); for cards not yet in the system it adds them like an intake.
+  - Progress view: batches done, cards placed, cards still in «Sin ubicar».
+  - At ~100 cards per batch this is ~150 batches; plan it outside store hours over a few weeks.
+
+## Phase 2 (after E7 on the store server)
+
+- [ ] 16. Embedding model and index
+  - DINOv2-S ONNX (or CLIP if the evaluation says so), `recognition_index_build` job over the E7 mirror, only for sets the store stocks at first; per-game `.npy` matrices with hot reload.
+  - Used as the fallback for `no_code` cards (old MTG frames, tokens, damaged codes).
+  - _R2_
+
+- [ ] 17. Webcam page on the identify endpoint
+  - `Scanner.tsx` calls `/scan/identify`; adds only `accept`; "wrong? label it".
+  - _R13_
+
+- [ ] 18. Retire the pHash matcher
+  - Remove `card_hash` usage once the evaluation shows the new recognizer is better; the table stays for history.
 
 ## Order
 
-1 → 2 → 3 → 4 → 5 → 6 → 7, then 8 → 9 → 10 → 11, with 12, 13, 14 after 10. Task 5 can run in parallel with 3–4.
-  - Done 2026-12-30: SKU describe() returns `locations` for singles (POS search, Cartas sueltas list, SKU detail); POS line shows «📍 D01-S01×3 · B01×1» and lets staff pick where the card comes from (`location_id` on the sale line → inventory.sell); order pick list shows locations. Weekly binder report and order reservations by location left for later (reservations stay SKU-level).
+1 → 2 → 3 → 4 → 5 → 9 → 11 → 15. Task 9 can start in parallel with 3–4 (it only needs a stub identify). Phase 2 (16 → 17 → 18) after E7 task 9 on the store server.

@@ -136,7 +136,7 @@ function ShopHeader({ staff = false }: { staff?: boolean }) {
         <nav className="ml-auto flex items-center gap-4 text-sm">
           {isStaff && <Link to="/tienda/caja" className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-3 py-1.5">Caja</Link>}
           {isStaff && !staff && <Link to="/tienda" className="hover:text-white hidden sm:block">Tienda</Link>}
-          {staff && account && <span className="hidden sm:block text-gray-400 truncate max-w-48" title={account.email}>{account.name} · {account.role === 'owner' ? 'dueño' : 'empleado'}</span>}
+          {staff && account && <span className="hidden sm:block text-gray-400 truncate max-w-48" title={account.email}>{account.name} · {account.role === 'owner' ? 'dueño' : 'staff'}</span>}
           {account?.type === 'customer' && <Link to="/cuenta" className="hover:text-white hidden sm:block">Mi cuenta</Link>}
           {account?.type === 'customer' && <Link to="/mis-pedidos" className="hover:text-white hidden sm:block">Mis pedidos</Link>}
           {account
