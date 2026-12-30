@@ -106,7 +106,7 @@ function Runner({ id, onBack }: { id: number; onBack: () => void }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [t, setT] = useState<Detail | null>(null)
-  const [tab, setTab] = useState<'players' | 'round' | 'standings'>('players')
+  const [tab, setTab] = useState<'players' | 'round' | 'standings' | 'prizes'>('players')
   const load = useCallback(() => api.get<Detail>(`/tournaments/${id}`).then(r => { setT(r.data); return r.data }), [id])
   useEffect(() => { load().then(d => setTab(d.status === 'in_progress' ? 'round' : d.status === 'completed' ? 'standings' : 'players')) }, [load])
   const act = async (path: string, ok: string, body?: unknown) => {
@@ -132,13 +132,14 @@ function Runner({ id, onBack }: { id: number; onBack: () => void }) {
         </div>
       </div>
       <div className="flex gap-1 border-b dark:border-gray-700 mb-4 overflow-x-auto">
-        {([['players', `Jugadores (${t.players.filter(p => ['registered', 'checked_in', 'dropped'].includes(p.status)).length})`], ['round', cur ? `Ronda ${cur.round}${cur.stage === 'top' ? ' · eliminación' : ''}` : 'Rondas'], ['standings', 'Posiciones']] as const).map(([k, v]) => (
+        {([['players', `Jugadores (${t.players.filter(p => ['registered', 'checked_in', 'dropped'].includes(p.status)).length})`], ['round', cur ? `Ronda ${cur.round}${cur.stage === 'top' ? ' · eliminación' : ''}` : 'Rondas'], ['standings', 'Posiciones'], ['prizes', 'Premios']] as const).map(([k, v]) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-sm -mb-px border-b-2 whitespace-nowrap ${tab === k ? 'border-indigo-500 text-white' : 'border-transparent text-gray-400'}`}>{v}</button>
         ))}
       </div>
       {tab === 'players' && <Players t={t} reload={load} />}
       {tab === 'round' && <Rounds t={t} reload={load} />}
       {tab === 'standings' && <Standings t={t} />}
+      {tab === 'prizes' && <Prizes t={t} reload={load} />}
     </div>
   )
 }
@@ -353,6 +354,87 @@ function Standings({ t }: { t: Detail }) {
           {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">Las posiciones aparecen después de la primera ronda.</td></tr>}
         </tbody></table>
       {t.status === 'completed' && <p className="text-xs text-gray-500 p-3">Premios y puntos de asistencia: tarea 6 (todavía se entregan a mano en Caja o Clientes).</p>}
+    </div>
+  )
+}
+
+interface PrizeRow { place: number; player_id: number | null; name: string | null; customer_id: number | null; customer_name: string | null; credit_cents: number; product_text: string | null; needs_customer: boolean }
+interface RuleDraft { place_from: string; place_to: string; basis: 'fixed' | 'pct_of_fees'; amount: string; product_text: string }
+interface PrizeData { rules: { place_from: number; place_to: number; basis: 'fixed' | 'pct_of_fees'; credit_cents: number; pct_bp: number | null; product_text: string | null }[]
+  pool_cents: number; preview: PrizeRow[]; total_credit_cents: number; paid_at: string | null; paid: { place: number; player_id: number; credit_cents: number; product_text: string | null; credited: boolean }[] }
+
+/** E3 R8: prize plan (fixed credit or a share of the collected fees, plus products), preview and one-time payout. */
+function Prizes({ t, reload }: { t: Detail; reload: () => Promise<Detail> }) {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [d, setD] = useState<PrizeData | null>(null)
+  const [draft, setDraft] = useState<RuleDraft[]>([])
+  const [skip, setSkip] = useState<Set<number>>(new Set())
+  const [linking, setLinking] = useState<number | null>(null)
+  const toDraft = (x: PrizeData) => x.rules.map(r => ({ place_from: String(r.place_from), place_to: r.place_to !== r.place_from ? String(r.place_to) : '', basis: r.basis,
+    amount: r.basis === 'fixed' ? (r.credit_cents ? String(r.credit_cents / 100) : '') : String((r.pct_bp ?? 0) / 100), product_text: r.product_text ?? '' }))
+  const load = useCallback(() => api.get<PrizeData>(`/tournaments/${t.id}/prizes`).then(r => { setD(r.data); setDraft(toDraft(r.data)) }), [t.id])
+  useEffect(() => { load() }, [load])
+  if (!d) return <p className="text-sm text-gray-500">Cargando…</p>
+  const paid = !!d.paid_at
+  const names = Object.fromEntries(t.players.map(p => [p.id, p.name]))
+  const set = (i: number, patch: Partial<RuleDraft>) => setDraft(ds => ds.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const save = async () => {
+    try {
+      const rules = draft.filter(r => r.place_from).map(r => ({ place_from: Number(r.place_from), place_to: r.place_to ? Number(r.place_to) : null, basis: r.basis,
+        credit_cents: r.basis === 'fixed' ? (parseMXN(r.amount) ?? 0) : 0, pct_bp: r.basis === 'pct_of_fees' ? Math.round(Number(r.amount) * 100) : null, product_text: r.product_text || null }))
+      const { data } = await api.put<PrizeData>(`/tournaments/${t.id}/prizes/rules`, { rules }); setD(data); setDraft(toDraft(data)); toast('Plan de premios guardado')
+    } catch (e) { toast(errorText(e), 'error') }
+  }
+  const pay = async () => {
+    if (!(await confirm({ message: `¿Pagar ${formatMXN(d.total_credit_cents)} de crédito en premios? Solo se puede hacer una vez.`, confirmText: 'Pagar premios' }))) return
+    try { const { data } = await api.post(`/tournaments/${t.id}/prizes/pay`, { skip_player_ids: [...skip] }); toast(`Premios pagados: ${formatMXN(data.credited_cents)} en crédito`); load(); reload() } catch (e) { toast(errorText(e), 'error') }
+  }
+  const link = async (pid: number, c: CustomerHit | null) => {
+    if (!c) return
+    try { await api.post(`/tournaments/${t.id}/players/${pid}/link`, { customer_id: c.id }); setLinking(null); toast(`Ligado a ${c.name}`); load(); reload() } catch (e) { toast(errorText(e), 'error') }
+  }
+  const blocked = d.preview.filter(r => r.needs_customer && !skip.has(r.player_id!))
+  return (
+    <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <section className="bg-white dark:bg-gray-800 rounded p-4 space-y-2 text-sm">
+        <p className="font-semibold">Plan de premios</p>
+        <p className="text-xs text-gray-500">Inscripciones cobradas: {formatMXN(d.pool_cents)}. Un premio puede ser crédito fijo o un % de lo cobrado por lugar (ej. 35 % al 1.º), y/o un producto.</p>
+        {draft.map((r, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-1">
+            <input disabled={paid} value={r.place_from} onChange={e => set(i, { place_from: e.target.value })} placeholder="Lugar" inputMode="numeric" className={`${field} w-14`} />
+            <span className="text-gray-500">a</span><input disabled={paid} value={r.place_to} onChange={e => set(i, { place_to: e.target.value })} placeholder="—" inputMode="numeric" className={`${field} w-14`} />
+            <select disabled={paid} value={r.basis} onChange={e => set(i, { basis: e.target.value as RuleDraft['basis'] })} className={field}><option value="fixed">$ crédito</option><option value="pct_of_fees">% inscripciones</option></select>
+            <input disabled={paid} value={r.amount} onChange={e => set(i, { amount: e.target.value })} placeholder={r.basis === 'fixed' ? '$' : '%'} inputMode="decimal" className={`${field} w-20`} />
+            <input disabled={paid} value={r.product_text} onChange={e => set(i, { product_text: e.target.value })} placeholder="Producto (opcional)" className={`${field} flex-1 min-w-32`} />
+            {!paid && <button onClick={() => setDraft(ds => ds.filter((_, j) => j !== i))} className="text-xs text-red-500">✕</button>}
+          </div>))}
+        {!paid && <div className="flex gap-2"><button onClick={() => setDraft(ds => [...ds, { place_from: String((Math.max(0, ...ds.map(x => Number(x.place_to || x.place_from) || 0))) + 1), place_to: '', basis: 'fixed', amount: '', product_text: '' }])} className={btn2}>+ Lugar</button>
+          <button onClick={save} className={btn}>Guardar plan</button></div>}
+      </section>
+      <section className="bg-white dark:bg-gray-800 rounded p-4 space-y-2 text-sm">
+        <p className="font-semibold">{paid ? 'Premios pagados' : 'Vista previa'}</p>
+        {paid ? (
+          <ul className="space-y-1">{d.paid.map(x => <li key={x.place}>{x.place}.º {names[x.player_id]} · {x.credit_cents ? formatMXN(x.credit_cents) : ''}{x.product_text ? ` · ${x.product_text}` : ''}{x.credit_cents && !x.credited ? <span className="text-xs text-amber-500"> sin crédito (invitado)</span> : null}</li>)}</ul>
+        ) : d.preview.length === 0 ? <p className="text-xs text-gray-500">Guarda un plan para ver los premios.</p> : (<>
+          <table className="w-full text-sm"><tbody>{d.preview.map(r => (
+            <tr key={r.place} className="border-t dark:border-gray-700 align-top">
+              <td className="py-1.5 pr-2">{r.place}.º</td>
+              <td className="py-1.5">{r.name ?? <span className="text-gray-500">{t.status === 'completed' ? 'nadie' : 'al cerrar el torneo'}</span>}
+                {r.customer_name && <span className="text-xs text-gray-500"> · {r.customer_name}</span>}
+                {r.needs_customer && (linking === r.player_id
+                  ? <div className="mt-1"><CustomerPicker value={null} onChange={c => link(r.player_id!, c)} compact /></div>
+                  : <div className="text-xs mt-0.5"><span className="text-amber-500">invitado</span> <button onClick={() => setLinking(r.player_id)} className="text-indigo-500 hover:underline">ligar a cliente</button>
+                    <label className="ml-2 text-gray-500"><input type="checkbox" checked={skip.has(r.player_id!)} onChange={() => setSkip(s => { const n = new Set(s); if (n.has(r.player_id!)) n.delete(r.player_id!); else n.add(r.player_id!); return n })} /> sin crédito</label></div>)}
+              </td>
+              <td className="py-1.5 text-right whitespace-nowrap">{r.credit_cents ? formatMXN(r.credit_cents) : ''}{r.product_text ? <div className="text-xs text-gray-500">{r.product_text}</div> : null}</td>
+            </tr>))}</tbody></table>
+          {(() => { const tot = d.preview.reduce((a, r) => a + r.credit_cents, 0); return <p className="text-xs text-gray-500">Total en crédito: {formatMXN(tot)}{d.pool_cents ? ` (${Math.round(tot * 100 / d.pool_cents)} % de lo cobrado)` : ''}</p> })()}
+          {t.status === 'completed'
+            ? <button disabled={blocked.length > 0} onClick={pay} title={blocked.length ? 'Liga o marca «sin crédito» a los invitados' : ''} className={`${btn} w-full`}>Pagar premios</button>
+            : <p className="text-xs text-gray-500">Los premios se pagan al cerrar el torneo. Al cerrarlo, los clientes que jugaron reciben sus puntos de asistencia.</p>}
+        </>)}
+      </section>
     </div>
   )
 }

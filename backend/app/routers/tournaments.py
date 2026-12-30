@@ -440,7 +440,7 @@ async def undo_result(tid: int, body: MatchResult, db: AsyncSession = Depends(ge
 
 
 @router.post("/{tid}/complete")
-async def complete_tournament(tid: int, db: AsyncSession = Depends(get_db)):
+async def complete_tournament(tid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
     t = await _get(tid, db)
     players, st = await _standings(db, t)
     names = {p.id: p.display_name for p in players}
@@ -464,9 +464,11 @@ async def complete_tournament(tid: int, db: AsyncSession = Depends(get_db)):
     ev = await db.get(Event, t.event_id)
     if ev:
         ev.status = "completed"
+    from app.tournaments import prizes
+    attended = await prizes.award_attendance(db, t, who.staff.id if who.staff else None)
     await db.commit()
     rec = {r.player: r for r in st}
-    return {"status": "completed", "standings": [{"rank": i, "name": names.get(pid), "wins": rec[pid].wins, "losses": rec[pid].losses,
+    return {"status": "completed", "attendance_awarded": attended, "standings": [{"rank": i, "name": names.get(pid), "wins": rec[pid].wins, "losses": rec[pid].losses,
                                                   "draws": rec[pid].draws, "points": rec[pid].mp} for i, pid in enumerate(order, 1)]}
 
 
@@ -647,6 +649,87 @@ async def waive_fee(tid: int, player_id: int, body: WaiveIn, db: AsyncSession = 
     await log_action(db, "tournament_player", p.id, "waive" if body.reason is not None else "unwaive", {"reason": body.reason}, actor=who)
     await db.commit()
     return {"payment_status": p.payment_status, "waive_reason": p.waive_reason}
+
+
+# ---- prizes (E3 R8) ------------------------------------------------------------------------------
+
+class PrizeRuleIn(BaseModel):
+    place_from: int = Field(..., ge=1)
+    place_to: int | None = Field(None, ge=1)
+    basis: str = "fixed"
+    credit_cents: int = Field(0, ge=0)
+    pct_bp: int | None = Field(None, ge=1, le=10000)
+    product_text: str | None = Field(None, max_length=200)
+
+
+class PrizeRulesIn(BaseModel):
+    rules: list[PrizeRuleIn] = Field(default_factory=list, max_length=50)
+
+
+@router.get("/{tid}/prizes")
+async def get_prizes(tid: int, db: AsyncSession = Depends(get_db)):
+    from app.tournaments import prizes
+    out = await prizes.plan(db, await _get(tid, db))
+    await db.commit()
+    return out
+
+
+@router.put("/{tid}/prizes/rules")
+async def put_prize_rules(tid: int, body: PrizeRulesIn, db: AsyncSession = Depends(get_db)):
+    from app.tournaments import prizes
+    t = await _get(tid, db)
+    try:
+        await prizes.set_rules(db, t, [r.model_dump() for r in body.rules])
+    except prizes.PrizeError as exc:
+        await db.rollback()
+        raise HTTPException(422, str(exc))
+    out = await prizes.plan(db, t)
+    await db.commit()
+    return out
+
+
+class PayIn(BaseModel):
+    skip_player_ids: list[int] = Field(default_factory=list)   # guests: record the prize without crediting it
+
+
+@router.post("/{tid}/prizes/pay")
+async def pay_prizes(tid: int, body: PayIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    from app.services.audit import log_action
+    from app.tournaments import prizes
+    t = await _get(tid, db)
+    try:
+        r = await prizes.pay(db, t, set(body.skip_player_ids), who.staff.id if who.staff else None)
+    except prizes.PrizeError as exc:
+        await db.rollback()
+        raise HTTPException(409, str(exc))
+    await log_action(db, "tournament", t.id, "prizes_paid", r, actor=who)
+    await db.commit()
+    return r
+
+
+class LinkIn(BaseModel):
+    customer_id: int
+
+
+@router.post("/{tid}/players/{player_id}/link")
+async def link_player(tid: int, player_id: int, body: LinkIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """Link a guest to a customer (prizes need one); a finished event then awards the attendance points."""
+    from app.models.customer import Customer
+    from app.tournaments import prizes
+    p = await db.get(TournamentPlayer, player_id)
+    c = await db.get(Customer, body.customer_id)
+    if p is None or p.tournament_id != tid or c is None or c.anonymized_at is not None:
+        raise HTTPException(404, "player or customer not found")
+    t = await _get(tid, db)
+    dup = (await db.execute(select(TournamentPlayer.id).where(TournamentPlayer.tournament_id == tid,
+                                                              TournamentPlayer.customer_id == c.id, TournamentPlayer.id != p.id))).first()
+    if dup:
+        raise HTTPException(409, f"{c.name} ya está en este torneo")
+    p.customer_id = c.id
+    if t.status == "completed":
+        await prizes.award_attendance(db, t, who.staff.id if who.staff else None)
+    await db.commit()
+    return {"id": p.id, "customer_id": c.id}
 
 
 @router.post("/for-event/{eid}")

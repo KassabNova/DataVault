@@ -29,9 +29,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R3_
   - Done 2026-12-30: app/tournaments/fees.py (entry SKU per event created on first use and kept at the fee; check_lines refuses paid/waived/duplicate/wrong-SKU; paid on sale, unpaid on void and on return of that line). `GET /tournaments/entries/unpaid`, `GET /tournaments/{id}/fees`, `POST /tournaments/{id}/players/{pid}/waive` (reason, null undoes; audit). POS «🏆 Inscripciones» dialog (also `/tienda/caja?torneo=ID`), torneo page: pago column with exentar, «Cobrar inscripciones», fee summary.
 
-- [ ] 6. Prizes and attendance points
+- [x] 6. Prizes and attendance points
   - Prize plan and preview, pay as E2 ledger entries (once), guests handling; attendance points on completion (once per player).
   - _R8, R9_
+  - Done 2026-12-30: app/tournaments/prizes.py. Rules per place range: fixed credit or `pct_of_fees` (share of collected entries per place, largest remainder), plus product text; overlaps and >100 % refused. `GET /tournaments/{id}/prizes`, `PUT …/prizes/rules`, `POST …/prizes/pay` (once; guests must be linked via `POST …/players/{pid}/link` or skipped = recorded without credit; E2 ledger `tournament_prize`, audit). Attendance points on complete (played ≥1 round, linked customer, once per player via attendance_awarded_at) and on linking after completion. UI: Premios tab. Prize templates per series not done.
 
 - [x] 7. Staff UI
   - Torneos page rewrite: calendar list, create (single/recurring), event tabs (players, rounds with keyboard results, standings, prizes).
