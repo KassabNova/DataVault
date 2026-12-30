@@ -102,3 +102,19 @@ async def test_planner_fills_low_stacks_opens_new_and_sends_binder_cards(synced,
     assert tree["D01-S01"]["state"] == "full" and low["code"] == "D01-S01"
     assert (await client.get("/api/v1/locations/health/invariant")).json()["ok"]
     assert (await client.post("/api/v1/locations/plan", json={"drawer_id": low["id"]})).status_code == 422
+
+
+async def test_planner_binder_tier_uses_market_price(synced, client, db, monkeypatch):
+    from sqlalchemy import select as _s
+    from app.models.card import Card
+    from app.services import skus as sku_svc
+    cid = (await db.execute(_s(Card.id).where(Card.game_id == "riftbound").limit(1))).scalar()
+    await sku_svc.add_single_stock(db, cid, 2, shelf_price_cents=1000)   # cheap on the shelf…
+    await db.commit()
+
+    async def fake(db_, sku, **kw):
+        return {"available": True, "base_mxn_cents": 40000}            # …but $400 on the market
+    monkeypatch.setattr(sku_svc, "price_suggestion", fake)
+    d = (await client.post("/api/v1/locations", json={"kind": "drawer"})).json()
+    p = (await client.post("/api/v1/locations/plan", json={"drawer_id": d["id"]})).json()
+    assert p["binders"][0]["tier"] == "special" and p["binders"][0]["market_cents"] == 40000 and p["stacks"] == []

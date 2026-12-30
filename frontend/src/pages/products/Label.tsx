@@ -34,3 +34,34 @@ export function Label({ sku, tape }: { sku: LabelSku; tape: '62' | '102' }) {
     </div>
   )
 }
+
+/** Drawer / stack / binder label (E5 R8.4): the furniture name large, the internal code and its barcode. */
+export function LocationLabel({ code, label, sub, tape }: { code: string; label: string | null; sub?: string | null; tape: '62' | '102' }) {
+  return (
+    <div className="s7-label bg-white text-black flex flex-col justify-between"
+         style={{ width: `${tape === '62' ? 58 : 98}mm`, height: tape === '62' ? '29mm' : '40mm', padding: '1.5mm', fontFamily: 'system-ui' }}>
+      <div className="flex justify-between items-start gap-2">
+        <span className="font-bold leading-tight" style={{ fontSize: tape === '62' ? '12pt' : '16pt' }}>{label || code}</span>
+        <span className="font-mono font-bold whitespace-nowrap" style={{ fontSize: tape === '62' ? '11pt' : '14pt' }}>{code}</span>
+      </div>
+      <div>
+        <Barcode value={code} />
+        <div className="flex justify-between" style={{ fontSize: '6.5pt' }}><span>{sub ?? ''}</span><span>Sector Seven</span></div>
+      </div>
+    </div>
+  )
+}
+
+/** Card label without a price (E5): the barcode is the SKU code, so the till always charges the current price. */
+export function CardLabel({ code, name, tape }: { code: string; name: string; tape: '62' | '102' }) {
+  return (
+    <div className="s7-label bg-white text-black flex flex-col justify-between"
+         style={{ width: `${tape === '62' ? 58 : 98}mm`, height: tape === '62' ? '20mm' : '29mm', padding: '1.5mm', fontFamily: 'system-ui' }}>
+      <span className="font-semibold leading-tight line-clamp-2" style={{ fontSize: tape === '62' ? '7.5pt' : '9pt' }}>{name}</span>
+      <div>
+        <Barcode value={code} height={32} />
+        <div className="flex justify-between" style={{ fontSize: '6pt' }}><span>{code}</span><span>Precio en caja</span></div>
+      </div>
+    </div>
+  )
+}

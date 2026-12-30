@@ -183,8 +183,8 @@ register(SettingDef(key="ludoteca_rules_text", kind="str", group="ludoteca", lab
                             "Texto provisional: ajústalo a las reglas de la tienda."))
 for _k, _d, _l, _mx in (("stack_capacity", 100, "Cartas por pila (capacidad)", 1000), ("stack_refill_below", 50, "Rellenar pilas con menos de", 1000),
                         ("drawer_capacity", 30, "Pilas por cajón (aviso de cajón lleno)", 500),
-                        ("binder_special_cents", 30000, "Carpeta especial desde (centavos, precio de mercado)", 10**8),
-                        ("binder_super_cents", 150000, "Carpeta súper desde (centavos, precio de mercado)", 10**8)):
+                        ("binder_special_cents", 30000, "Carpeta especial desde (centavos, mercado TCGplayer × tipo de cambio, sin IVA)", 10**8),
+                        ("binder_super_cents", 150000, "Carpeta súper desde (centavos, mercado TCGplayer × tipo de cambio, sin IVA)", 10**8)):
     register(SettingDef(key=_k, kind="int", default=_d, min=0, max=_mx, label=_l, group="locations"))
 register(SettingDef(
     key="currency", kind="choice", default="MXN", choices=("MXN",),

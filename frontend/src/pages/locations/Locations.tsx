@@ -5,6 +5,8 @@ import { useGames } from '../../services/games'
 import { useToast } from '../../components/Toast'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { errorText } from '../pos/util'
+import { CardLabel, LocationLabel } from '../products/Label'
+import { Modal } from '../pos/ShiftBar'
 
 interface Loc { id: number; kind: string; parent_id: number | null; code: string; label: string | null; game_id: string | null; tier: string | null; active: boolean; skus: number; units: number; state?: string }
 interface Tree { locations: Loc[]; stack_capacity: number; stack_refill_below: number; drawer_capacity: number }
@@ -29,6 +31,7 @@ export default function Locations() {
   const [newBinder, setNewBinder] = useState({ label: '', game_id: '', tier: 'special' })
   const [pf, setPf] = useState({ drawer: '', game: '' })
   const [plan, setPlan] = useState<Plan | null>(null)
+  const [print, setPrint] = useState<{ kind: 'places' | 'cards'; places: Loc[] } | null>(null)
   const load = useCallback(() => api.get<Tree>('/locations').then(r => setTree(r.data)), [])
   useEffect(() => { load() }, [load])
   useEffect(() => { if (open) api.get(`/locations/${open.id}/contents`).then(r => setContents(r.data)) }, [open])
@@ -114,11 +117,41 @@ export default function Locations() {
             </div>
           </section>
           {open && <section className="bg-white dark:bg-gray-800 rounded p-3 text-sm">
-            <p className="font-semibold mb-2"><span className="font-mono">{open.code}</span> {open.label} · {open.units} cartas</p>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <p className="font-semibold mr-auto"><span className="font-mono">{open.code}</span> {open.label} · {open.units} cartas</p>
+              {open.kind !== 'holding' && <button onClick={() => setPrint({ kind: 'places', places: open.kind === 'drawer' ? [open, ...L.filter(x => x.parent_id === open.id && x.active)] : [open] })} className={btn2}>Etiqueta{open.kind === 'drawer' ? 's del cajón y sus pilas' : ''}</button>}
+              {contents.length > 0 && <button onClick={() => setPrint({ kind: 'cards', places: [open] })} className={btn2}>Etiquetas de cartas ({open.units})</button>}
+            </div>
             {contents.length === 0 ? <p className="text-gray-500">Vacía.</p> : <ul className="max-h-80 overflow-y-auto space-y-0.5">{contents.map(c => <li key={c.sku_id}>{c.qty}× {c.name} <span className="text-xs text-gray-500">{c.code}</span></li>)}</ul>}
           </section>}
         </div>
       </div>
+      {print && <PrintDialog kind={print.kind} places={print.places} cards={contents} drawers={L} onClose={() => setPrint(null)} />}
     </div>
+  )
+}
+
+function PrintDialog({ kind, places, cards, drawers, onClose }: {
+  kind: 'places' | 'cards'; places: Loc[]; cards: { sku_id: number; code: string; name: string; qty: number }[]; drawers: Loc[]; onClose: () => void
+}) {
+  const [tape, setTape] = useState<'62' | '102'>(() => (localStorage.getItem('s7_label_tape') as '62' | '102') || '62')
+  const parent = (l: Loc) => drawers.find(d => d.id === l.parent_id)
+  const items = kind === 'places'
+    ? places.map(l => <LocationLabel key={l.id} code={l.code} label={l.label ?? (l.kind === 'stack' ? `Pila ${l.code.split('-S')[1]}` : null)} tape={tape}
+        sub={l.kind === 'stack' ? `en ${parent(l)?.label ?? parent(l)?.code ?? ''}` : l.tier ? `Carpeta ${TIER[l.tier]}` : null} />)
+    : cards.flatMap(c => Array.from({ length: c.qty }, (_, i) => <CardLabel key={`${c.sku_id}-${i}`} code={c.code} name={c.name} tape={tape} />))
+  const go = () => { document.documentElement.dataset.printPaper = `label-${tape}`; window.print() }
+  return (
+    <Modal title={kind === 'places' ? 'Etiquetas de ubicación' : 'Etiquetas de cartas (sin precio)'} onClose={onClose} wide>
+      <div className="flex flex-wrap items-center gap-3 mb-3 text-sm">
+        <select value={tape} onChange={e => { setTape(e.target.value as '62' | '102'); localStorage.setItem('s7_label_tape', e.target.value) }} className={field}>
+          <option value="62">Brother 62 mm continua</option><option value="102">Brother 102 mm continua</option></select>
+        <button onClick={go} className={`${btn} ml-auto`}>Imprimir {items.length}</button>
+      </div>
+      {kind === 'cards' && <p className="text-xs text-gray-500 mb-2">Sin precio impreso: el código de barras es el código del producto y la caja cobra el precio vigente. Al cambiar precios no hay que reimprimir.</p>}
+      <div className="flex flex-wrap gap-3 bg-gray-200 p-3 rounded max-h-[50vh] overflow-y-auto">{items.slice(0, 12)}</div>
+      <p className="text-xs text-gray-500 mt-2">En el diálogo de impresión elige la QL-1110NWB, márgenes «ninguno» y escala 100 %.</p>
+      <div id="s7-print" aria-hidden className="s7-labels">{items}</div>
+    </Modal>
   )
 }

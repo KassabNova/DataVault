@@ -115,7 +115,8 @@ async def counts(db: AsyncSession) -> dict[int, tuple[int, int]]:
 
 # ---- placement planner (E5 task 10) ---------------------------------------------------------
 # Binders are separated by game (customers browse them); drawers and stacks may mix games, unless a
-# drawer has a game set, then only that game's cards go in it. Tier uses the store's shelf price.
+# drawer has a game set, then only that game's cards go in it. Tier uses the market price (TCGplayer × rate),
+# falling back to the shelf price for cards without one.
 
 async def plan(db: AsyncSession, drawer_id: int, game_id: str | None = None) -> dict:
     from app.models.sku import Sku
@@ -134,19 +135,29 @@ async def plan(db: AsyncSession, drawer_id: int, game_id: str | None = None) -> 
     rows = (await db.execute(q.order_by(Sku.game_id, Sku.name, Sku.id))).all()
     binders = (await db.execute(select(Location).where(Location.kind == "binder", Location.active.is_(True)))).scalars().all()
 
-    def binder_for(sku) -> tuple[str | None, Location | None]:
-        price = sku.shelf_price_cents or 0
+    from app.services import skus as sku_svc
+
+    async def market_cents(sku) -> int:
+        """TCGplayer market × exchange rate (MXN, before tax); the shelf price when there's no market price."""
+        try:
+            sug = await sku_svc.price_suggestion(db, sku, basis="market")
+        except sku_svc.SkuError:
+            sug = {}
+        return sug.get("base_mxn_cents") if sug.get("available") else (sku.shelf_price_cents or 0)
+
+    async def binder_for(sku) -> tuple[str | None, Location | None, int]:
+        price = await market_cents(sku)
         tier = "super" if price >= super_ else "special" if price >= special else None
         if tier is None:
-            return None, None
+            return None, None, price
         match = [b for b in binders if b.tier == tier and b.game_id == sku.game_id] or [b for b in binders if b.tier == tier and not b.game_id]
-        return tier, (match[0] if match else None)
+        return tier, (match[0] if match else None), price
 
     binder_items, stack_units = [], []
     for ls, s in rows:
-        tier, b = binder_for(s)
+        tier, b, price = await binder_for(s)
         if tier:
-            binder_items.append({"sku_id": s.id, "name": s.name, "game_id": s.game_id, "qty": ls.qty, "tier": tier,
+            binder_items.append({"sku_id": s.id, "name": s.name, "game_id": s.game_id, "qty": ls.qty, "tier": tier, "market_cents": price,
                                  "location_id": b.id if b else None, "code": b.code if b else None, "label": b.label if b else None})
         else:
             stack_units.append((s, ls.qty))

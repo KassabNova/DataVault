@@ -78,9 +78,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Rewrite `ScanIntake.tsx`: start form, live grid, keyboard review, close → plan with cut points → commit, rejection screen.
   - _R7_
 
-- [ ] 12. Locations UI and labels
+- [x] 12. Locations UI and labels
   - Locations page (tree, fill bars, last audit, refill suggestions), label print page (62 mm tape and sheet layouts, Code 128).
   - _R8.4, R10.1, R10.4_
+  - Done 2026-12-30: Ubicaciones page (tree, create drawer/stack/binder, contents) with location labels (furniture name large, code + Code 128, 62/102 mm) and price-less card labels (SKU code barcode, «Precio en caja») per unit of a location. Owner 2026-12-30: binder tier by market price (TCGplayer × rate, shelf price fallback), card labels without price.
 
 - [ ] 13. Audit and disband
   - Audit batch diff and accept/discard; disband to `TRANSIT` and rescan-from-transit commit; leftover transit report.
