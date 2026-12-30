@@ -107,6 +107,8 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
     if refund_method == "cash" and total > await shift_svc.expected_cash(db, shift):
         raise ReturnError("no hay suficiente efectivo en la caja para este reembolso")
     ret.refund_cents = total
+    from app.tournaments import fees
+    await fees.mark_unpaid(db, [ln for ln, _ in refunded])   # E3 R3.4: a refunded entry is unpaid again
     try:
         await loyalty.settle_return(db, sale, ret.id, refund_method, total, refunded, staff_id)
     except loyalty.LoyaltyError as exc:

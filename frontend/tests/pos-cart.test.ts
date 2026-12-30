@@ -1,7 +1,7 @@
 // POS cart model: totals, discounts, stock limits, payload, payments.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addCustom, addSku, balance, CartError, EMPTY_CART, loadCart, priceWarning, removeLine, salePayload, totalBeforePoints, totals, updateLine } from '../src/pages/pos/cart.ts'
+import { addCustom, addEntry, addSku, balance, CartError, EMPTY_CART, loadCart, priceWarning, removeLine, salePayload, totalBeforePoints, totals, updateLine } from '../src/pages/pos/cart.ts'
 
 const coke = { id: 1, name: 'Coca', category_id: 'drink', tax: { rate_bp: 1600 }, shelf_price_cents: 2500, cost_cents: 1200, sellable: 3, tracked: true }
 const box = { id: 2, name: 'Box', category_id: 'sealed', tax: { rate_bp: 1600 }, shelf_price_cents: 220000, cost_cents: 150000, sellable: 2, tracked: true }
@@ -66,4 +66,15 @@ test('points redemption is a ticket discount and goes in the payload', () => {
   assert.equal(p.points_redeem_cents, 10000)
   assert.equal(p.customer_id, 9)
   assert.deepEqual(loadCart(JSON.stringify({ lines: [], ticketDiscount: null })), EMPTY_CART)
+})
+
+test('tournament entries: one line per player, carried to the sale payload', () => {
+  const e = { sku_id: 9, tournament: 'Riftbound', fee_cents: 10000, rate_bp: 1600 }
+  let c = addEntry(EMPTY_CART, e, { id: 1, name: 'Ana' })
+  c = addEntry(c, e, { id: 2, name: 'Beto' })
+  c = addEntry(c, e, { id: 1, name: 'Ana' })   // same player twice: ignored
+  assert.equal(c.lines.length, 2)
+  const p = salePayload(c, [{ method: 'card', amount_cents: 20000 }])
+  assert.deepEqual(p.lines.map((l: { tournament_player_id?: number }) => l.tournament_player_id), [1, 2])
+  assert.equal(p.expected_total_cents, 20000)
 })

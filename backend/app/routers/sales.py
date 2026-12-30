@@ -30,6 +30,7 @@ class LineIn(BaseModel):
     line_discount_cents: int = Field(0, ge=0)
     line_discount_bp: int | None = Field(None, ge=0, le=10000)
     location_id: int | None = None
+    tournament_player_id: int | None = None
 
 
 class PaymentIn(BaseModel):
@@ -67,7 +68,7 @@ async def sale_dict(db: AsyncSession, s: Sale, with_lines: bool = True) -> dict:
         out["lines"] = [{k: getattr(l, k) for k in (
             "seq", "sku_id", "description", "category_id", "quantity", "unit_shelf_cents", "line_discount_cents",
             "ticket_discount_cents", "total_cents", "tax_rate_bp", "net_cents", "tax_cents", "card_id",
-            "condition", "finish")} for l in lines]
+            "condition", "finish", "tournament_player_id")} for l in lines]
         out["payments"] = [{k: getattr(p, k) for k in ("method", "amount_cents", "tendered_cents", "reference")} for p in pays]
         tax_by_rate: dict[int, dict] = {}
         for l in out["lines"]:

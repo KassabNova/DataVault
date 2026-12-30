@@ -17,6 +17,7 @@ from app.models.sku import SaleLine, SalePayment, Shift, Sku, SkuCategory, TaxCa
 from app.models.sale import Sale
 from app.pos.tax import LineInput, TaxError, compute_ticket, percent_of
 from app.services import inventory, loyalty
+from app.tournaments import fees
 
 PAYMENT_METHODS = ("cash", "card", "transfer", "store_credit")
 
@@ -44,6 +45,7 @@ class LineRequest:
     unit_shelf_cents: int | None = None  # override; default the SKU's shelf price
     line_discount_cents: int = 0
     line_discount_bp: int | None = None  # percent discount alternative (1000 = 10 %)
+    tournament_player_id: int | None = None  # E3: entry fee line for this player
     location_id: int | None = None       # singles: the stack or binder the card was taken from (E5 R12)
 
 
@@ -118,6 +120,12 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
     if expected_total_cents is not None and expected_total_cents != ticket.total_cents:
         raise TotalMismatch(expected_total_cents, ticket.total_cents)
 
+    entries = [(req.tournament_player_id, sku, req.quantity) for (req, sku, *_r) in resolved if req.tournament_player_id]
+    if entries:
+        try:
+            await fees.check_lines(db, entries)
+        except fees.FeeError as exc:
+            raise SaleError(str(exc)) from exc
     if not payments:
         raise SaleError("add a payment")
     change = 0
@@ -158,7 +166,8 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
             line_discount_cents=res.line_discount_cents, ticket_discount_cents=res.ticket_discount_cents,
             total_cents=res.total_cents, tax_rate_bp=rate, net_cents=res.net_cents, tax_cents=res.tax_cents,
             unit_cost_cents=sku.cost_cents if sku else None, card_id=sku.card_id if sku else None,
-            condition=sku.condition if sku else None, finish=sku.finish if sku else None))
+            condition=sku.condition if sku else None, finish=sku.finish if sku else None,
+            tournament_player_id=req.tournament_player_id))
         db.add(sale_lines[-1])
         if sku is not None and sku.tracked:
             if order_id is not None:
@@ -166,6 +175,9 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
             else:
                 await inventory.sell(db, sku.id, req.quantity, ref_type="sale", ref_id=sale.id, staff_user_id=staff_user_id,
                                      location_id=req.location_id)
+    if any(ln.tournament_player_id for ln in sale_lines):
+        await db.flush()
+        await fees.mark_paid(db, sale_lines)
     for p in payments:
         db.add(SalePayment(sale_id=sale.id, method=p.method, amount_cents=p.amount_cents,
                            tendered_cents=p.tendered_cents, reference=p.reference))
@@ -204,6 +216,7 @@ async def void_sale(db: AsyncSession, sale: Sale, reason: str | None, staff_user
             await inventory.restock(db, sku.id, ln.quantity, "void", ref_type="sale", ref_id=sale.id,
                                     staff_user_id=staff_user_id)
     await loyalty.void_sale(db, sale, staff_user_id)
+    await fees.mark_unpaid(db, lines)
     sale.status = "voided"
     sale.voided_at = datetime.utcnow()
     sale.voided_by = staff_user_id

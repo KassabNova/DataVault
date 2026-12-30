@@ -1,7 +1,7 @@
 // Staff tournaments (E3 task 7): upcoming tournament events, create, and the runner
 // (players with check-in, rounds with keyboard results, swap, undo, timer, standings, CSV).
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { formatMXN, parseMXN } from '../../services/money'
 import { useGames } from '../../services/games'
@@ -12,7 +12,7 @@ import { errorText } from '../pos/util'
 
 interface TSummary { id: number; event_id: number; name: string; game_id: string; status: string; kind: string; current_round: number; max_players: number | null }
 interface Ev { id: number; title: string; starts_at: string; game_id: string | null; signup_mode: string; status: string; capacity: number | null; entry_fee_cents: number; tournament_id: number | null; signed_up: number | null }
-interface Player { id: number; name: string; customer_id: number | null; status: string; wins: number; losses: number; draws: number; points: number; rank: number | null; final_place: number | null; payment_status: string }
+interface Player { id: number; name: string; customer_id: number | null; status: string; wins: number; losses: number; draws: number; points: number; rank: number | null; final_place: number | null; payment_status: string; waive_reason?: string | null }
 interface Pairing { table: number; p1_id: number; p1_name: string; p2_id: number | null; p2_name: string; reported: boolean; result: { p1_wins: number; p2_wins: number; draws: number; draw: boolean } | null }
 interface Round { round: number; stage: string; status: string; pairings: Pairing[] }
 interface Timer { state: string; remaining_seconds: number; now: string }
@@ -148,6 +148,14 @@ function Players({ t, reload }: { t: Detail; reload: () => Promise<Detail> }) {
   const [pick, setPick] = useState<CustomerHit | null>(null)
   const [guest, setGuest] = useState('')
   const [settings, setSettings] = useState(false)
+  const [waiving, setWaiving] = useState<{ id: number; reason: string } | null>(null)
+  const nav = useNavigate()
+  const fee = t.entry_fee_cents > 0
+  const owing = t.players.filter(p => ['registered', 'checked_in', 'dropped'].includes(p.status) && p.payment_status === 'unpaid')
+  const paid = t.players.filter(p => p.payment_status === 'paid').length
+  const waive = async (p: Player, reason: string | null) => {
+    try { await api.post(`/tournaments/${t.id}/players/${p.id}/waive`, { reason }); setWaiving(null); reload() } catch (e) { toast(errorText(e), 'error') }
+  }
   const open = t.status === 'registration' || (t.status === 'in_progress' && t.rounds.length < t.late_reg_until_round)
   const add = async () => {
     try { const { data } = await api.post(`/tournaments/${t.id}/players`, pick ? { name: pick.name, customer_id: pick.id } : { name: guest }); toast(data.status === 'waitlist' ? 'Está lleno: quedó en espera' : `Inscrito: ${data.name}`); setPick(null); setGuest(''); reload() }
@@ -166,7 +174,16 @@ function Players({ t, reload }: { t: Detail; reload: () => Promise<Detail> }) {
             <tr key={p.id} className={`border-t dark:border-gray-700 ${['cancelled', 'dropped'].includes(p.status) ? 'opacity-50' : ''}`}>
               <td className="p-3">{p.name}{p.customer_id && <span className="text-xs text-gray-500"> · cliente</span>}</td>
               <td className="p-3 text-xs">{PSTATUS[p.status] ?? p.status}</td>
-              <td className="p-3 text-xs text-gray-500">{p.payment_status === 'paid' ? 'Pagado' : t.entry_fee_cents ? 'Pendiente' : '—'}</td>
+              <td className="p-3 text-xs">
+                {!fee ? <span className="text-gray-500">—</span>
+                  : p.payment_status === 'paid' ? <span className="text-green-600">Pagado</span>
+                  : p.payment_status === 'waived' ? <span title={p.waive_reason ?? ''} className="text-indigo-400">Exento · {p.waive_reason} <button onClick={() => waive(p, null)} className="text-gray-500 hover:underline">deshacer</button></span>
+                  : waiving?.id === p.id ? <span className="flex gap-1"><input autoFocus value={waiving.reason} onChange={e => setWaiving({ id: p.id, reason: e.target.value })}
+                      onKeyDown={e => { if (e.key === 'Enter' && waiving.reason.trim()) waive(p, waiving.reason); if (e.key === 'Escape') setWaiving(null) }} placeholder="Motivo (premio, staff…)" className={`${field} py-0.5 text-xs w-40`} />
+                      <button disabled={!waiving.reason.trim()} onClick={() => waive(p, waiving.reason)} className="text-indigo-500 disabled:opacity-40">OK</button></span>
+                  : ['cancelled', 'waitlist'].includes(p.status) ? <span className="text-gray-500">—</span>
+                  : <span className="text-amber-500">Pendiente <button onClick={() => setWaiving({ id: p.id, reason: '' })} className="text-gray-500 hover:underline ml-1">exentar</button></span>}
+              </td>
               <td className="p-3 text-right space-x-3 whitespace-nowrap">
                 {p.status === 'registered' && <button onClick={() => call(p, 'check-in')} className="text-xs text-green-600 hover:underline">✔ Llegó</button>}
                 {['registered', 'checked_in', 'waitlist'].includes(p.status) && t.status !== 'completed' && <button onClick={() => call(p, 'drop')} className="text-xs text-red-500 hover:underline">{t.rounds.length ? 'Retirar' : 'Quitar'}</button>}
@@ -181,7 +198,11 @@ function Players({ t, reload }: { t: Detail; reload: () => Promise<Detail> }) {
           <CustomerPicker value={pick} onChange={setPick} compact />
           {!pick && <input value={guest} onChange={e => setGuest(e.target.value)} onKeyDown={e => e.key === 'Enter' && guest.trim() && add()} placeholder="…o nombre de invitado" className={`${field} w-full`} />}
           <button disabled={!pick && !guest.trim()} onClick={add} className={`${btn} w-full`}>Inscribir (presente)</button>
-          {t.entry_fee_cents > 0 && <p className="text-xs text-gray-500">Entrada {formatMXN(t.entry_fee_cents)}: cóbrala en Caja (el cobro ligado al torneo llega con la tarea 5).</p>}
+        </div>}
+        {fee && <div className="bg-white dark:bg-gray-800 rounded p-4 space-y-2 text-sm">
+          <p className="font-semibold">Inscripciones · {formatMXN(t.entry_fee_cents)}</p>
+          <p className="text-xs text-gray-500">{paid} pagadas · {t.players.filter(p => p.payment_status === 'waived').length} exentas · {owing.length} pendientes · cobrado {formatMXN(paid * t.entry_fee_cents)}</p>
+          {owing.length > 0 && <button onClick={() => nav(`/tienda/caja?torneo=${t.id}`)} className={`${btn} w-full`}>Cobrar inscripciones ({owing.length})</button>}
         </div>}
         {t.status !== 'completed' && t.status !== 'cancelled' && <div className="bg-white dark:bg-gray-800 rounded p-4">
           <button onClick={() => setSettings(s => !s)} className="font-semibold text-sm w-full text-left">Ajustes {settings ? '▴' : '▾'}</button>

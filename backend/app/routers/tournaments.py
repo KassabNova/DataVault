@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.security.deps import Actor, actor
 from app.models.event import Event
 from app.models.tournament import Tournament, TournamentMatch, TournamentPlayer, TournamentRound
 from app.tournaments import swiss
@@ -148,7 +149,7 @@ async def get_tournament(tid: int, db: AsyncSession = Depends(get_db)):
         **_t_dict(t, len(rounds)),
         "suggested_rounds": swiss.suggested_rounds(sum(1 for p in players if p.status == "checked_in") or len(players)),
         "players": [{"id": p.id, "name": p.display_name, "customer_id": p.customer_id, "status": p.status,
-                     "payment_status": p.payment_status, "final_place": p.final_place,
+                     "payment_status": p.payment_status, "waive_reason": p.waive_reason, "final_place": p.final_place,
                      **({"wins": rec[p.id].wins, "losses": rec[p.id].losses, "draws": rec[p.id].draws, "points": rec[p.id].mp,
                          "omw": float(rec[p.id].omw), "rank": rec[p.id].rank} if p.id in rec else
                         {"wins": 0, "losses": 0, "draws": 0, "points": 0, "omw": 0.0, "rank": None}),
@@ -609,6 +610,43 @@ async def ensure_tournament(db, ev: Event) -> Tournament:
         db.add(t)
         await db.flush()
     return t
+
+
+@router.get("/entries/unpaid")
+async def unpaid_entries(db: AsyncSession = Depends(get_db)):
+    """POS «Inscripciones»: open tournaments with players who still owe the entry."""
+    from app.tournaments import fees
+    out = await fees.unpaid_today(db)
+    await db.commit()   # entry SKUs created on first use
+    return out
+
+
+@router.get("/{tid}/fees")
+async def fee_summary(tid: int, db: AsyncSession = Depends(get_db)):
+    from app.tournaments import fees
+    out = await fees.summary(db, await _get(tid, db))
+    await db.commit()
+    return out
+
+
+class WaiveIn(BaseModel):
+    reason: str | None = Field(None, max_length=200)   # None = undo the waiver
+
+
+@router.post("/{tid}/players/{player_id}/waive")
+async def waive_fee(tid: int, player_id: int, body: WaiveIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    from app.tournaments import fees
+    p = await db.get(TournamentPlayer, player_id)
+    if p is None or p.tournament_id != tid:
+        raise HTTPException(404, "player not found")
+    try:
+        await fees.waive(db, p, body.reason)
+    except fees.FeeError as exc:
+        raise HTTPException(409, str(exc))
+    from app.services.audit import log_action
+    await log_action(db, "tournament_player", p.id, "waive" if body.reason is not None else "unwaive", {"reason": body.reason}, actor=who)
+    await db.commit()
+    return {"payment_status": p.payment_status, "waive_reason": p.waive_reason}
 
 
 @router.post("/for-event/{eid}")

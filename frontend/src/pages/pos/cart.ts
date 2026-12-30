@@ -19,6 +19,7 @@ export interface CartLine {
   discount: Discount | null
   meta?: { condition?: string | null; language?: string | null; finish?: string | null; image?: string | null; code?: string | null; locations?: Loc[] }
   location_id?: number | null    // singles: stack or binder the card comes from (E5)
+  tournament_player_id?: number | null  // E3: entry fee for this player (one line per player)
 }
 
 /** Customer on the ticket (E2): balances as they were when selected. */
@@ -88,6 +89,17 @@ export function addSku(cart: Cart, sku: SkuLike, qty = 1): Cart {
   return { ...cart, lines: [...cart.lines, line] }
 }
 
+/** Tournament entry (E3): one line per player, never merged, quantity fixed at 1. */
+export function addEntry(cart: Cart, entry: { sku_id: number; tournament: string; fee_cents: number; rate_bp: number }, player: { id: number; name: string }): Cart {
+  if (cart.lines.some(l => l.tournament_player_id === player.id)) return cart
+  const line: CartLine = {
+    key: `entry-${player.id}`, sku_id: entry.sku_id, description: `Inscripción ${entry.tournament} · ${player.name}`, category_id: 'event',
+    rate_bp: entry.rate_bp, unit_shelf_cents: entry.fee_cents, shelf_cents: entry.fee_cents, cost_cents: null, quantity: 1, max: 1,
+    discount: null, tournament_player_id: player.id,
+  }
+  return { ...cart, lines: [...cart.lines, line] }
+}
+
 export function addCustom(cart: Cart, description: string, unitCents: number, categoryId: string, rateBp: number, qty = 1): Cart {
   if (!description.trim() || unitCents < 0 || qty < 1) throw new CartError('describe el artículo y su precio')
   const line: CartLine = {
@@ -130,6 +142,7 @@ export function salePayload(cart: Cart, payments: PaymentDraft[], notes?: string
       ...(l.sku_id !== null ? { sku_id: l.sku_id } : { description: l.description, category_id: l.category_id }),
       quantity: l.quantity, unit_shelf_cents: l.unit_shelf_cents, line_discount_cents: lineDiscountCents(l),
       ...(l.location_id ? { location_id: l.location_id } : {}),
+      ...(l.tournament_player_id ? { tournament_player_id: l.tournament_player_id } : {}),
     })),
     ticket_discount_cents: ticketDiscountCents(cart),
     expected_total_cents: t.total_cents,

@@ -24,9 +24,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R4, R5, R6, R10.2_
   - Done 2026-12-29: Swiss, Swiss + top cut (power-of-two cut, bracket seeded from standings, no draws) and single elimination; swap two players, undo the current pairing, timer (start/pause/resume/add/reset, `GET /timer`), standings CSV, complete with final places from the bracket.
 
-- [ ] 5. Fees through the POS
+- [x] 5. Fees through the POS
   - Entry SKU per event, `sale_line.tournament_player_id`, charge endpoint, paid/unpaid on sale, void and return; waive with reason; fee summary.
   - _R3_
+  - Done 2026-12-30: app/tournaments/fees.py (entry SKU per event created on first use and kept at the fee; check_lines refuses paid/waived/duplicate/wrong-SKU; paid on sale, unpaid on void and on return of that line). `GET /tournaments/entries/unpaid`, `GET /tournaments/{id}/fees`, `POST /tournaments/{id}/players/{pid}/waive` (reason, null undoes; audit). POS «🏆 Inscripciones» dialog (also `/tienda/caja?torneo=ID`), torneo page: pago column with exentar, «Cobrar inscripciones», fee summary.
 
 - [ ] 6. Prizes and attendance points
   - Prize plan and preview, pay as E2 ledger entries (once), guests handling; attendance points on completion (once per player).

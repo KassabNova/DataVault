@@ -7,7 +7,7 @@ import { playSuccess } from '../../services/sound'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
 import {
-  addCustom, addSku, CartError, EMPTY_CART, lineDiscountCents, loadCart, priceWarning, removeLine, salePayload,
+  addCustom, addEntry, addSku, CartError, EMPTY_CART, lineDiscountCents, loadCart, priceWarning, removeLine, salePayload,
   STORAGE_KEY, totalBeforePoints, totals, updateLine, type Cart, type CartLine, type Discount, type PaymentDraft, type SkuLike,
 } from './cart'
 import { CardPickDialog, type CatalogCard } from './CardPickDialog'
@@ -35,11 +35,17 @@ export default function Pos() {
   const [quick, setQuick] = useState<SkuLike[]>([])
   const [cats, setCats] = useState<Category[]>([])
   const [taxes, setTaxes] = useState<Record<string, number>>({})
-  const [dialog, setDialog] = useState<'pay' | 'custom' | 'discount' | 'return' | 'redeem' | 'ludoteca' | null>(null)
+  const [dialog, setDialog] = useState<'pay' | 'custom' | 'discount' | 'return' | 'redeem' | 'ludoteca' | 'entries' | null>(null)
   // Ludoteca (E10 R3): the access SKU × people plus the included drink at $0; the visit opens when the sale goes through.
   const [visit, setVisit] = useState<{ people: number; table: string } | null>(null)
   const [params, setParams] = useSearchParams()
-  useEffect(() => { if (params.get('ludoteca')) { setDialog('ludoteca'); setParams({}, { replace: true }) } }, [params, setParams]) // eslint-disable-line react-hooks/set-state-in-effect
+  const [entryFor, setEntryFor] = useState<number | null>(null)
+  /* eslint-disable react-hooks/set-state-in-effect -- one-shot: open a dialog from a link, then clear the query */
+  useEffect(() => {
+    if (params.get('ludoteca')) { setDialog('ludoteca'); setParams({}, { replace: true }) }
+    if (params.get('torneo')) { setEntryFor(Number(params.get('torneo'))); setDialog('entries'); setParams({}, { replace: true }) }
+  }, [params, setParams])
+  /* eslint-enable react-hooks/set-state-in-effect */
   const [rules, setRules] = useState<LoyaltyRules | null>(null)
   const [redeemCode, setRedeemCode] = useState<string | null>(null)
   const [pick, setPick] = useState<CatalogCard | null>(null)
@@ -138,6 +144,7 @@ export default function Pos() {
       <div className="flex flex-wrap items-center gap-3 mb-3">
         <h1 className="text-2xl font-bold mr-auto">Caja</h1>
         <button onClick={() => setDialog('ludoteca')} className="text-sm border dark:border-gray-700 rounded px-3 py-1 hover:border-indigo-500">🎲 Ludoteca{visit ? ` · ${visit.people}` : ''}</button>
+        <button onClick={() => { setEntryFor(null); setDialog('entries') }} className="text-sm border dark:border-gray-700 rounded px-3 py-1 hover:border-indigo-500">🏆 Inscripciones</button>
         <button onClick={() => setDialog('return')} className="text-sm text-indigo-600 hover:underline">Devolución</button>
       </div>
       <ShiftBar shift={shift} onChange={s => { setShift(s); if (!s) refreshShift() }} />
@@ -305,6 +312,12 @@ export default function Pos() {
           setCart(c); setVisit({ people, table }); setDialog(null)
         } catch (e) { toast(errorText(e), 'error') }
       }} />}
+      {dialog === 'entries' && <EntriesDialog only={entryFor} inCart={new Set(cart.lines.map(l => l.tournament_player_id).filter(Boolean) as number[])}
+        onClose={() => setDialog(null)} onAdd={(entry, players) => {
+          let c = cart
+          for (const p of players) c = addEntry(c, entry, p)
+          setCart(c); setDialog(null); toast(`${players.length} inscripción${players.length === 1 ? '' : 'es'} en el ticket`)
+        }} />}
       {dialog === 'return' && <ReturnDialog shiftOpen={shiftOpen} onClose={() => setDialog(null)} onDone={() => { setDialog(null); refreshShift() }} />}
       {pick && <CardPickDialog card={pick} onClose={() => setPick(null)} onAdd={(sku, n) => { add(sku, n); setPick(null) }} />}
       {editing && (
@@ -466,6 +479,49 @@ function CustomLineDialog({ cats, taxes, onAdd, onClose }: {
       </div>
       <p className="text-xs text-gray-500 mt-2">No descuenta inventario. IVA {rate / 100}% incluido en el precio.</p>
       <button onClick={submit} className="w-full mt-4 bg-indigo-600 text-white rounded py-3 font-semibold">Agregar</button>
+    </Modal>
+  )
+}
+
+interface Owed { tournament_id: number; name: string; sku_id: number; fee_cents: number; players: { id: number; name: string; customer_id: number | null; status: string }[] }
+
+/** E3 R3: pick the players paying their entry; each becomes one ticket line tied to that player. */
+function EntriesDialog({ only, inCart, onClose, onAdd }: {
+  only: number | null; inCart: Set<number>; onClose: () => void
+  onAdd: (entry: { sku_id: number; tournament: string; fee_cents: number; rate_bp: number }, players: { id: number; name: string }[]) => void
+}) {
+  const toast = useToast()
+  const [list, setList] = useState<Owed[] | null>(null)
+  const [sel, setSel] = useState<Set<number>>(new Set())
+  useEffect(() => { api.get<Owed[]>('/tournaments/entries/unpaid').then(r => setList(only ? r.data.filter(t => t.tournament_id === only) : r.data)).catch(e => { toast(errorText(e), 'error'); setList([]) }) }, [only, toast])
+  const add = async (t: Owed) => {
+    try {
+      const { data } = await api.get(`/skus/${t.sku_id}`)
+      onAdd({ sku_id: t.sku_id, tournament: t.name, fee_cents: t.fee_cents, rate_bp: data.tax.rate_bp }, t.players.filter(p => sel.has(p.id)))
+    } catch (e) { toast(errorText(e), 'error') }
+  }
+  const toggle = (id: number) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  return (
+    <Modal title="Cobrar inscripciones" onClose={onClose}>
+      {list === null ? <p className="text-sm text-gray-500">Cargando…</p> : list.length === 0 ? <p className="text-sm text-gray-500">Nadie debe inscripción en los torneos abiertos.</p> : (
+        <div className="space-y-4 max-h-[60vh] overflow-y-auto">
+          {list.map(t => {
+            const mine = t.players.filter(p => sel.has(p.id))
+            return (
+              <div key={t.tournament_id}>
+                <div className="flex items-center gap-2 mb-1"><p className="font-semibold text-sm mr-auto">{t.name} · {formatMXN(t.fee_cents)}</p>
+                  <button onClick={() => setSel(s => new Set([...s, ...t.players.filter(p => !inCart.has(p.id)).map(p => p.id)]))} className="text-xs text-indigo-500">Todos</button></div>
+                <ul className="space-y-1">{t.players.map(p => (
+                  <li key={p.id}><label className={`flex items-center gap-2 text-sm ${inCart.has(p.id) ? 'opacity-50' : ''}`}>
+                    <input type="checkbox" disabled={inCart.has(p.id)} checked={sel.has(p.id) || inCart.has(p.id)} onChange={() => toggle(p.id)} />
+                    {p.name}{p.customer_id ? <span className="text-xs text-gray-500">cliente</span> : null}{p.status === 'registered' && <span className="text-xs text-amber-500">no ha llegado</span>}{inCart.has(p.id) && <span className="text-xs">ya en el ticket</span>}
+                  </label></li>))}</ul>
+                {mine.length > 0 && <button onClick={() => add(t)} className="mt-2 bg-indigo-600 text-white px-3 py-1.5 rounded text-sm">Agregar {mine.length} · {formatMXN(mine.length * t.fee_cents)}</button>}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </Modal>
   )
 }
