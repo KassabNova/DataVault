@@ -80,10 +80,13 @@ async def collect(session_factory, stable: bool = True) -> int:
     return n
 
 
-async def recognize_pending(session_factory, recognizer=None, limit: int = 20) -> int:
+async def recognize_pending(session_factory, recognizer=None, scorer=None, limit: int = 20) -> int:
+    from app.models.card import Card
     from app.recognition import code
-    from app.recognition.service import recognize_file
+    from app.recognition.service import decide, image_scores, recognize_file
+    from app.settings_registry import get_setting
     recognizer = recognizer or recognize_file
+    scorer = scorer or image_scores
     done = 0
     async with session_factory() as db:
         items = (await db.execute(select(ScanItem, ScanBatch).join(ScanBatch, ScanBatch.id == ScanItem.batch_id)
@@ -99,11 +102,18 @@ async def recognize_pending(session_factory, recognizer=None, limit: int = 20) -
                 if batch.game_id == "mtg" and read.language and item.language is None and read.language != batch.language:
                     item.language = read.language      # MTG prints its language; the pile default covers the rest
                 ids = await code.lookup(db, read)
-                item.candidates = json.dumps(ids)
-                item.card_id = ids[0] if len(ids) == 1 else None
-                item.decision = "accept" if len(ids) == 1 else "review"
+                urls = dict((await db.execute(select(Card.id, func.coalesce(Card.image_url_large, Card.image_url_normal))
+                                              .where(Card.id.in_(ids)))).all()) if ids else {}
+                scores = await asyncio.to_thread(scorer, res.get("card"), batch.game_id, [(c, urls.get(c)) for c in ids]) if ids and res.get("card") is not None else {}
+                t_min = float(await get_setting(db, "recognition_image_min"))
+                t_margin = float(await get_setting(db, "recognition_image_margin"))
+                item.decision, item.card_id, reasons = decide(read.found, ids, scores, t_min, t_margin)
+                ranked = sorted(ids, key=lambda c: -(scores.get(c) or 0))
+                item.candidates = json.dumps(ranked)
+                item.image_score = scores.get(item.card_id) if item.card_id else (max((v for v in scores.values() if v is not None), default=None))
+                item.reasons = json.dumps(reasons)
             elif item.status == "ok":
-                item.decision = "review"
+                item.decision, item.reasons = "review", json.dumps(["no_code"])
             await db.commit()
             done += 1
     return done

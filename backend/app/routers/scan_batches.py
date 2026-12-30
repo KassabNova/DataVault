@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -44,7 +44,7 @@ async def _item(db, i: ScanItem, b: ScanBatch, names: dict) -> dict:
             "set_code": i.set_code, "number": i.number, "candidates": [{"card_id": c, "name": names.get(c)} for c in cands],
             "card_id": i.card_id, "card_name": names.get(i.card_id), "condition": i.condition or b.condition,
             "language": i.language or b.language, "finish": i.finish or b.finish, "removed": i.removed, "error": i.error,
-            "timings_ms": i.timings_ms, "image_url": f"/api/v1/scan-batches/{b.id}/items/{i.id}/image"}
+            "timings_ms": i.timings_ms, "image_score": i.image_score, "reasons": json.loads(i.reasons or "[]"), "image_url": f"/api/v1/scan-batches/{b.id}/items/{i.id}/image"}
 
 
 async def _counts(db, bid: int) -> dict:
@@ -65,6 +65,34 @@ async def _counts(db, bid: int) -> dict:
         if decision in ("accept", "review"):
             c[decision] += n
     return c
+
+
+@router.post("/identify")
+async def identify(image: UploadFile = File(...), game_id: str = Form(...), db: AsyncSession = Depends(get_db)):
+    """One image → decision and candidates, the same pipeline as the batch intake (R4.4). Nothing is stored."""
+    import asyncio
+    import tempfile
+    from app.recognition import code
+    from app.recognition.service import decide, image_scores, recognize_file
+    from app.settings_registry import get_setting
+    data = await image.read(20_000_000)
+    with tempfile.NamedTemporaryFile(suffix=Path(image.filename or "x.jpg").suffix or ".jpg") as f:
+        f.write(data)
+        f.flush()
+        res = await asyncio.to_thread(recognize_file, Path(f.name), game_id)
+    out = {"status": res["status"], "error": res.get("error"), "ms": res.get("ms")}
+    read = res.get("read")
+    if read is None:
+        return {**out, "decision": "review" if res["status"] == "ok" else None, "candidates": []}
+    ids = await code.lookup(db, read)
+    urls = dict((await db.execute(select(Card.id, func.coalesce(Card.image_url_large, Card.image_url_normal)).where(Card.id.in_(ids)))).all()) if ids else {}
+    scores = await asyncio.to_thread(image_scores, res["card"], game_id, [(c, urls.get(c)) for c in ids]) if ids else {}
+    decision, chosen, reasons = decide(read.found, ids, scores, float(await get_setting(db, "recognition_image_min")),
+                                       float(await get_setting(db, "recognition_image_margin")))
+    names = dict((await db.execute(select(Card.id, Card.name_en).where(Card.id.in_(ids)))).all()) if ids else {}
+    return {**out, "decision": decision, "card_id": chosen, "reasons": reasons,
+            "code": {"set": read.set_code, "number": read.number, "total": read.total, "language": read.language},
+            "candidates": [{"card_id": c, "name": names.get(c), "image_score": scores.get(c)} for c in sorted(ids, key=lambda c: -(scores.get(c) or 0))]}
 
 
 @router.get("")
@@ -164,3 +192,93 @@ async def item_image(bid: int, iid: int, db: AsyncSession = Depends(get_db)):
     if root not in p.parents or not p.exists():
         raise HTTPException(404, "imagen no encontrada")
     return FileResponse(p)
+
+
+# ---- close and commit (E5 task 11, R6.4–R6.6) ----------------------------------------------------
+
+PROBLEMS = ("no_card_detected", "multiple_cards", "bad_shape", "error")
+
+
+async def _checks(db, b: ScanBatch) -> list[str]:
+    items = (await db.execute(select(ScanItem).where(ScanItem.batch_id == b.id))).scalars().all()
+    out = []
+    if any(i.status == "pending" for i in items):
+        out.append("todavía hay cartas reconociéndose")
+    bad = [i.seq for i in items if not i.removed and i.status in PROBLEMS]
+    if bad:
+        out.append(f"imágenes con problema (doble alimentación, sin carta o forma rara): #{', #'.join(map(str, bad[:10]))}")
+    missing = [i.seq for i in items if not i.removed and i.status == "ok" and not i.card_id]
+    if missing:
+        out.append(f"cartas sin elegir: #{', #'.join(map(str, missing[:10]))}")
+    scanned = sum(1 for i in items if i.status == "ok" or (i.removed and i.status in PROBLEMS))
+    if b.expected_count and scanned != b.expected_count:
+        out.append(f"se cargaron {b.expected_count} cartas y se escanearon {scanned}")
+    return out
+
+
+class CloseIn(BaseModel):
+    reject: bool = False     # with problems: give up on the pile (exception tray)
+
+
+@router.post("/{bid}/close")
+async def close_batch(bid: int, body: CloseIn, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    b = await _get(db, bid)
+    if b.status != "open":
+        raise HTTPException(409, "el lote ya no está abierto")
+    problems = await _checks(db, b)
+    if problems and not body.reject:
+        raise HTTPException(409, {"problems": problems})
+    from datetime import datetime
+    b.status, b.closed_at = ("rejected" if problems else "closed"), datetime.utcnow()
+    await log_action(db, "scan_batch", b.id, b.status, {"problems": problems}, actor=who)
+    await db.commit()
+    return {**_batch(b, await _counts(db, bid)), "problems": problems}
+
+
+@router.post("/{bid}/reopen")
+async def reopen_batch(bid: int, db: AsyncSession = Depends(get_db)):
+    b = await _get(db, bid)
+    if b.status != "closed":
+        raise HTTPException(409, "solo se reabre un lote cerrado sin confirmar")
+    if (await db.execute(select(ScanBatch.id).where(ScanBatch.status == "open"))).first():
+        raise HTTPException(409, "ya hay otro lote abierto")
+    b.status, b.closed_at = "open", None
+    await db.commit()
+    return _batch(b, await _counts(db, bid))
+
+
+@router.post("/{bid}/commit")
+async def commit_batch(bid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    """One transaction: each card becomes stock of its single SKU (card + condition + language + finish),
+    placed in «Sin ubicar»; new SKUs get the suggested price. Filing into stacks is «Acomodar» in Ubicaciones."""
+    from app.services import skus as sku_svc
+    b = await _get(db, bid)
+    if b.status != "closed":
+        raise HTTPException(409, "cierra el lote antes de confirmar")
+    items = (await db.execute(select(ScanItem).where(ScanItem.batch_id == bid, ScanItem.removed.is_(False),
+                                                     ScanItem.status == "ok"))).scalars().all()
+    groups: dict[tuple, int] = {}
+    for i in items:
+        k = (i.card_id, i.condition or b.condition, i.language or b.language, i.finish or b.finish)
+        groups[k] = groups.get(k, 0) + 1
+    unpriced = 0
+    try:
+        for (card_id, cond, lang, fin), qty in groups.items():
+            sku = await sku_svc.add_single_stock(db, card_id, qty, condition=cond, language=lang, finish=fin,
+                                                 ref_type="scan_batch", ref_id=b.id)
+            if sku.shelf_price_cents is None:
+                try:
+                    sug = await sku_svc.price_suggestion(db, sku)
+                except sku_svc.SkuError:
+                    sug = {}
+                if sug.get("available") and sug.get("shelf_price_cents"):
+                    sku.shelf_price_cents = sug["shelf_price_cents"]
+                else:
+                    unpriced += 1
+        b.status = "committed"
+        await log_action(db, "scan_batch", b.id, "commit", {"cards": len(items), "skus": len(groups), "unpriced": unpriced}, actor=who)
+        await db.commit()
+    except Exception as exc:
+        await db.rollback()
+        raise HTTPException(409, f"no se pudo confirmar; nada cambió: {exc}")
+    return {"cards": len(items), "skus": len(groups), "unpriced": unpriced}

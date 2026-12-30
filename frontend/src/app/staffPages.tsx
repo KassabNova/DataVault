@@ -52,7 +52,7 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/importar', old: '/inventory/import', label: 'Importar', icon: '📥', group: 'inventario', element: <ImportCsv /> },
   { path: '/tienda/catalogo', old: '/catalog', label: 'Catálogo', icon: '📚', group: 'inventario', element: <Catalog /> },
   { path: '/tienda/escanear', old: '/scanner', label: 'Escanear', icon: '📷', group: 'inventario', element: <Scanner /> },
-  { path: '/tienda/intake', old: '/scan-intake', label: 'Intake', icon: '📠', group: 'inventario', element: <ScanIntake /> },
+  { path: '/tienda/intake', old: '/scan-intake', label: 'Escanear lotes', icon: '📠', group: 'inventario', element: <ScanIntake /> },
   { path: '/tienda/eventos', label: 'Calendario', icon: '📅', group: 'juego', element: <StaffCalendar /> },
   { path: '/tienda/ludoteca', label: 'Ludoteca', icon: '🎲', group: 'juego', element: <StaffLudoteca /> },
   { path: '/tienda/torneos', old: '/tournaments', label: 'Torneos', icon: '🏆', group: 'juego', element: <Tournaments /> },

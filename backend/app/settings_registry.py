@@ -290,3 +290,10 @@ async def set_setting(db: AsyncSession, key: str, raw: Any, actor: str = "staff"
     else:
         db.add(Setting(key=key, value=json.dumps(new), updated_by=actor))
     return old, new
+# E5 task 5: recognition decision thresholds (set from the calibration set; see SCANNING-WORKFLOW.md)
+register(SettingDef(key="recognition_image_min", kind="decimal", default="0.56", min=Decimal("0"), max=Decimal("1"),
+                    label="Escaneo: parecido mínimo con la imagen del catálogo (0–1)",
+                    description="En las 15 pruebas: carta correcta ≥ 0.63, carta equivocada ≤ 0.48.", group="locations"))
+register(SettingDef(key="recognition_image_margin", kind="decimal", default="0.08", min=Decimal("0"), max=Decimal("1"),
+                    label="Escaneo: ventaja mínima sobre la segunda impresión",
+                    description="Cuando el código coincide con varias impresiones.", group="locations"))

@@ -1,318 +1,218 @@
-import { useState, useRef } from 'react'
+// E5 task 11 (R6, R7): scanner intake. Start a batch for one sorted pile (game, condition, language),
+// feed the fi-8170 with the «Cartas» profile (docs/SCANNER.md), review only the cards the system isn't
+// sure about with the keyboard, then close (checks) and commit to stock. Filing into stacks is «Acomodar».
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../services/api'
-import { useToast } from '../components/Toast'
-import { recognizeText } from '../services/ocr'
 import { useGames } from '../services/games'
+import { useToast } from '../components/Toast'
+import { useConfirm } from '../components/ConfirmDialog'
+import { errorText } from './pos/util'
 
-interface ScanResult {
-  filename: string
-  matches: { card_id: string; name: string; confidence: number; image_url: string | null }[]
-  debug?: { method?: string; closest_match?: string; closest_distance?: number; top_distance?: number; size_bytes?: number; ocr_text?: string }
-  timestamp: string
-  confirmed?: boolean
-  rejected?: boolean
+interface Cand { card_id: string; name: string | null }
+interface Item {
+  id: number; seq: number; original_name: string; status: string; decision: string | null; set_code: string | null; number: string | null
+  candidates: Cand[]; card_id: string | null; card_name: string | null; condition: string; language: string; finish: string
+  removed: boolean; error: string | null; image_score: number | null; reasons: string[]; image_url: string
 }
+interface Counts { files: number; cards: number; pending: number; accept: number; review: number; problems: number; removed: number }
+interface Batch { id: number; status: string; kind: string; game_id: string; condition: string; language: string; finish: string; expected_count: number | null; counts: Counts; items?: Item[] }
 
+const CONDS = ['NM', 'LP', 'MP', 'HP', 'DMG']
+const LANGS: [string, string][] = [['en', 'Inglés'], ['es', 'Español'], ['ja', 'Japonés'], ['fr', 'Francés'], ['de', 'Alemán'], ['it', 'Italiano'], ['pt', 'Portugués'], ['ko', 'Coreano'], ['zhs', 'Chino']]
+const STATUS: Record<string, string> = {
+  pending: 'Reconociendo…', blank: 'Hoja en blanco', card_back: 'Reverso', no_card_detected: 'No se encontró la carta', multiple_cards: 'Dos cartas (doble alimentación)',
+  bad_shape: 'Forma rara (¿cartas encimadas?)', unreadable: 'Archivo ilegible', error: 'Error',
+}
+const REASON: Record<string, string> = {
+  no_code: 'no se leyó el código', code_not_found: 'código no está en el catálogo', image_mismatch: 'la imagen no coincide',
+  image_unavailable: 'sin imagen del catálogo', ambiguous_printing: 'varias impresiones',
+}
+const field = 'bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-2 py-1.5 text-sm'
+const btn = 'bg-indigo-600 hover:bg-indigo-700 text-white rounded px-3 py-1.5 text-sm disabled:opacity-40'
+const btn2 = 'border dark:border-gray-700 rounded px-3 py-1.5 text-sm hover:border-indigo-500 disabled:opacity-40'
+const needsLook = (i: Item) => !i.removed && (i.status === 'pending' ? false : i.status !== 'ok' ? !['blank', 'card_back', 'unreadable'].includes(i.status) : i.decision !== 'accept')
 
 export default function ScanIntake() {
-  const GAMES = [{ id: '', label: 'All' }, ...useGames()]
-  const toast = useToast()
-  const [sessionId, setSessionId] = useState<number | null>(null)
-  const [gameFilter, setGameFilter] = useState('riftbound')
-  const [condition, setCondition] = useState('NM')
-  const [results, setResults] = useState<ScanResult[]>([])
-  const [connected, setConnected] = useState(false)
-  const ws = useRef<WebSocket | null>(null)
-
-  const startSession = async () => {
-    const { data } = await api.post('/scan-intake/sessions', { game_id: gameFilter || null, condition })
-    setSessionId(data.session_id)
-    setResults([])
-    connectWS(data.session_id)
-  }
-
-  const connectWS = (sid: number) => {
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const wsUrl = `${protocol}://${window.location.host}/api/v1/scan-intake/ws/${sid}`
-    const socket = new WebSocket(wsUrl)
-
-    socket.onopen = () => { setConnected(true); toast('Scanner connected', 'info') }
-    socket.onclose = () => { setConnected(false) }
-    socket.onmessage = async (event) => {
-      const data = JSON.parse(event.data)
-      if (data.type === 'scan_result') {
-        if (data.debug?.cropped_b64) {
-          try {
-            const blob = await fetch(`data:image/jpeg;base64,${data.debug.cropped_b64}`).then(r => r.blob())
-            const ocrText = await recognizeText(blob)
-            const lines = ocrText.split('\n').map((l: string) => l.trim()).filter((l: string) => l.length >= 3)
-
-            data.debug.ocr_text = lines
-              .filter((l: string) => {
-                // Only show lines that look like real text (not gibberish)
-                const alphaRatio = (l.match(/[a-zA-Z]/g) || []).length / l.length
-                return alphaRatio > 0.5 && l.length >= 3
-              })
-              .slice(0, 5).join(' | ') || '(no readable text)'
-
-            // Strategy 0: Look for collector number patterns
-            // Riftbound: "OGN * 168/298" or "168/298"
-            // MTG: "C0267" or "0271" with set code "EOE"
-            const collectorMatch = ocrText.match(/(\d{1,3})\s*\/\s*(\d{2,3})/);
-            const setCodeMatch = ocrText.match(/([A-Z]{3})\s*[\*\-·]\s*(\d{1,3})/);
-            const mtgCollector = ocrText.match(/[CO]?(\d{3,4})\b/);
-            const mtgSetCode = ocrText.match(/([A-Z]{3})\s*\+\s*EN/);
-
-            if (collectorMatch || setCodeMatch || (mtgCollector && mtgSetCode)) {
-              let searchQ = ''
-              if (collectorMatch) {
-                // Riftbound style: 168/298
-                searchQ = `${collectorMatch[1]}/${collectorMatch[2]}`
-              } else if (setCodeMatch) {
-                // OGN-168 style
-                searchQ = `${setCodeMatch[1]}-${setCodeMatch[2]}`
-              } else if (mtgCollector && mtgSetCode) {
-                // MTG style: set EOE, number 0267 → search as "267" in that set
-                const num = mtgCollector[1].replace(/^0+/, '')  // strip leading zeros
-                searchQ = num
-              }
-
-              if (searchQ) {
-                const params: Record<string, string> = { q: searchQ, per_page: '5' }
-                if (gameFilter) params.game = gameFilter
-
-                // For collector number with slash
-                if (collectorMatch) {
-                  const fullNum = `${collectorMatch[1]}/${collectorMatch[2]}`
-                  const resp2 = await api.get('/cards/search', { params: { ...params, q: fullNum } })
-                  if (resp2.data.length === 1) {
-                    data.matches = [{ card_id: resp2.data[0].id, name: resp2.data[0].name, image_url: resp2.data[0].image_url, confidence: 0.98, distance: 0 }]
-                    data.debug.method = 'collector_number'
-                  }
-                }
-
-                // For MTG: search by collector number in the detected set
-                if (data.matches.length === 0 && mtgSetCode) {
-                  const setCode = mtgSetCode[1].toLowerCase()
-                  const num = (mtgCollector?.[1] || '').replace(/^0+/, '')
-                  // Try to find card by set + number
-                  const resp = await api.get('/cards/search', { params: { q: `${setCode}:${num}`, per_page: '3', game: gameFilter || '' } })
-                  if (resp.data.length >= 1) {
-                    data.matches = [{ card_id: resp.data[0].id, name: resp.data[0].name, image_url: resp.data[0].image_url, confidence: 0.98, distance: 0 }]
-                    data.debug.method = 'collector_number'
-                  }
-                }
-
-                if (data.matches.length === 0) {
-                  const resp = await api.get('/cards/search', { params })
-                  if (resp.data.length === 1) {
-                    data.matches = [{ card_id: resp.data[0].id, name: resp.data[0].name, image_url: resp.data[0].image_url, confidence: 0.95, distance: 0 }]
-                    data.debug.method = 'collector_number'
-                  }
-                }
-              }
-            }
-
-            // Strategy: Search for known card names WITHIN the OCR text
-            // This is the reverse approach — instead of searching DB with OCR text,
-            // we check if any card name appears in the OCR output
-            const params: Record<string, string> = { per_page: '5' }
-            if (gameFilter) params.game = gameFilter
-
-            // Try each line as a direct search — but ONLY accept if the DB result name
-            // appears as a standalone phrase in the OCR text (not as part of rules text)
-            for (const line of lines.slice(0, 10)) {
-              if (data.matches.length > 0) break
-              if (line.length < 3 || line.length > 35) continue
-
-              // Skip obvious rules text
-              const wordCount = line.split(' ').length
-              if (wordCount > 5) continue
-
-              const resp = await api.get('/cards/search', { params: { ...params, q: line } })
-              for (const card of resp.data) {
-                // Strict: card name must exactly match an OCR line (not substring)
-                const cardNameLower = card.name.toLowerCase()
-                const exactMatch = lines.some((l: string) => l.toLowerCase() === cardNameLower)
-                if (exactMatch) {
-                  data.matches = [{ card_id: card.id, name: card.name, image_url: card.image_url, confidence: 0.95, distance: 0 }]
-                  data.debug.method = 'ocr_name_match'
-                  break
-                }
-              }
-            }
-
-            // Fallback: show candidates but at LOW confidence (user must confirm)
-            if (data.matches.length === 0 && lines.length > 0) {
-              // Try the shortest lines first (more likely to be card names)
-              const shortLines = [...lines].filter(l => l.length >= 3 && l.length <= 25 && l.split(' ').length <= 3).slice(0, 3)
-              for (const line of shortLines) {
-                if (data.matches.length > 0) break
-                const resp = await api.get('/cards/search', { params: { ...params, q: line } })
-                if (resp.data.length > 0) {
-                  data.matches = resp.data.slice(0, 3).map((c: any) => ({ card_id: c.id, name: c.name, image_url: c.image_url, confidence: 0.5, distance: 0 }))
-                  data.debug.method = 'ocr_candidates'
-                }
-              }
-            }
-
-            if (data.matches.length === 0) data.debug.method = 'no_match'
-          } catch (e) { console.error('OCR failed:', e); data.debug.method = 'ocr_error' }
-          delete data.debug.cropped_b64
-        }
-        setResults(prev => [data, ...prev])
-      }
-    }
-    ws.current = socket
-  }
-
-  const endSession = async () => {
-    if (ws.current) { ws.current.send(JSON.stringify({ action: 'end' })); ws.current.close() }
-    if (sessionId) await api.post(`/scan-intake/sessions/${sessionId}/end`)
-    setConnected(false)
-    setSessionId(null)
-    setResults([])
-    toast('Session ended')
-  }
-
-  const confirmAll = async () => {
-    if (!sessionId) return
-    const items = results
-      .filter(r => !r.rejected && r.matches.length > 0)
-      .map(r => ({ card_id: r.matches[0].card_id, quantity: 1, condition }))
-
-    // Group by card_id and sum quantities
-    const grouped: Record<string, { card_id: string; quantity: number; condition: string }> = {}
-    for (const item of items) {
-      if (grouped[item.card_id]) grouped[item.card_id].quantity++
-      else grouped[item.card_id] = { ...item }
-    }
-
-    const { data } = await api.post(`/scan-intake/sessions/${sessionId}/confirm`, {
-      session_id: sessionId, items: Object.values(grouped),
-    })
-    toast(`✓ ${data.cards_added} cards added to inventory`)
-    setSessionId(null)
-    setResults([])
-  }
-
-  const toggleReject = (idx: number) => {
-    setResults(prev => prev.map((r, i) => i === idx ? { ...r, rejected: !r.rejected } : r))
-  }
-
-  const matchedCount = results.filter(r => r.matches.length > 0 && !r.rejected).length
-  const unmatchedCount = results.filter(r => r.matches.length === 0).length
-
-  // Group results by card for summary
-  const summary: Record<string, { name: string; count: number; image_url: string | null }> = {}
-  for (const r of results) {
-    if (r.matches.length > 0 && !r.rejected) {
-      const m = r.matches[0]
-      if (summary[m.card_id]) summary[m.card_id].count++
-      else summary[m.card_id] = { name: m.name, count: 1, image_url: m.image_url }
-    }
-  }
-
+  const [list, setList] = useState<{ batches: Batch[]; unassigned_files: number } | null>(null)
+  const load = useCallback(() => api.get('/scan-batches').then(r => setList(r.data)), [])
+  useEffect(() => { load() }, [load])
+  const open = list?.batches.find(b => b.status === 'open' || b.status === 'closed')
+  if (!list) return <p className="p-6 text-gray-500">Cargando…</p>
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">📠 Scanner Intake</h1>
-
-      {!sessionId ? (
-        <div className="max-w-md">
-          <p className="text-sm text-gray-500 mb-4">Start a session, then feed cards through your scanner. Images dropped in the watch folder will be matched automatically.</p>
-
-          <div className="space-y-3 mb-4">
-            <div>
-              <label className="text-xs text-gray-500 block mb-1">Game filter</label>
-              <div className="flex gap-1 flex-wrap">
-                {GAMES.map(g => (
-                  <button key={g.id} onClick={() => setGameFilter(g.id)} className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${gameFilter === g.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700'}`}>{g.label}</button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="text-xs text-gray-500 block mb-1">Default condition</label>
-              <select value={condition} onChange={e => setCondition(e.target.value)} className="border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm">
-                {['NM','LP','MP','HP','DMG'].map(c => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <button onClick={startSession} className="bg-green-600 text-white px-6 py-2.5 rounded font-medium hover:bg-green-700 w-full">
-            ▶ Start Session
-          </button>
-        </div>
-      ) : (
-        <div className="flex gap-6">
-          {/* Left: live results */}
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-4">
-              <span className={`w-3 h-3 rounded-full ${connected ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
-              <span className="text-sm font-medium">{connected ? 'Listening...' : 'Disconnected'}</span>
-              <span className="text-xs text-gray-400 ml-auto">Drop images in: <code className="bg-gray-100 dark:bg-gray-800 px-1 rounded">data/scans/incoming/</code></span>
-            </div>
-
-            <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-              {results.length === 0 && (
-                <p className="text-gray-400 text-center py-12">Waiting for scans... Feed cards through your scanner.</p>
-              )}
-              {results.map((r, idx) => (
-                <div key={idx} className={`flex items-center gap-3 border dark:border-gray-700 rounded p-2 ${r.rejected ? 'opacity-40' : ''}`}>
-                  {r.matches[0]?.image_url && <img src={r.matches[0].image_url} className="w-10 h-auto rounded" />}
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">
-                      {r.matches.length > 0 ? r.matches[0].name : <span className="text-red-500">❌ No match</span>}
-                    </div>
-                    <div className="text-[10px] text-gray-400">
-                      {r.filename} · {r.matches[0] ? `${(r.matches[0].confidence * 100).toFixed(0)}%` : ''}
-                      {r.debug?.method && <span className="text-blue-500">via {r.debug.method}</span>}
-                      {r.debug?.ocr_text && <span className="ml-1 text-gray-300 truncate block max-w-xs">OCR: "{r.debug.ocr_text}"</span>}
-                      {r.debug && !r.matches.length && (
-                        <span className="ml-1 text-amber-500">
-                          closest: {r.debug.closest_match} (dist: {r.debug.closest_distance}) · {r.debug.size_bytes ? `${Math.round(r.debug.size_bytes/1024)}KB` : ''}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button onClick={() => toggleReject(idx)} className={`text-xs px-2 py-1 rounded ${r.rejected ? 'bg-gray-200 dark:bg-gray-700' : 'text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'}`}>
-                    {r.rejected ? 'Undo' : '✕'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right: summary + actions */}
-          <div className="w-72 bg-white dark:bg-gray-800 rounded shadow p-4 h-fit sticky top-4">
-            <h3 className="font-bold mb-3">Session Summary</h3>
-            <div className="grid grid-cols-2 gap-2 text-center mb-4">
-              <div className="bg-green-50 dark:bg-green-900/20 rounded p-2"><div className="text-xl font-bold text-green-600">{matchedCount}</div><div className="text-[10px] text-gray-500">Matched</div></div>
-              <div className="bg-red-50 dark:bg-red-900/20 rounded p-2"><div className="text-xl font-bold text-red-500">{unmatchedCount}</div><div className="text-[10px] text-gray-500">Unmatched</div></div>
-            </div>
-
-            {Object.keys(summary).length > 0 && (
-              <div className="mb-4 max-h-48 overflow-y-auto space-y-1">
-                <h4 className="text-xs text-gray-400 mb-1">Cards to add:</h4>
-                {Object.entries(summary).map(([id, s]) => (
-                  <div key={id} className="flex justify-between text-xs">
-                    <span className="truncate">{s.name}</span>
-                    <span className="font-medium ml-2">×{s.count}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <button onClick={confirmAll} disabled={matchedCount === 0} className="w-full bg-indigo-600 text-white py-2 rounded font-medium hover:bg-indigo-700 disabled:opacity-40">
-                ✓ Add {matchedCount} cards to inventory
-              </button>
-              <button onClick={endSession} className="w-full border dark:border-gray-700 py-2 rounded text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
-                End Session
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+    <div className="p-4 lg:p-6 max-w-7xl">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <h1 className="text-2xl font-bold mr-auto">Escanear cartas</h1>
+        <a href="https://github.com/KassabNova/DataVault/blob/main/docs/SCANNER.md" target="_blank" rel="noreferrer" className="text-xs text-indigo-500">Cómo configurar el escáner</a>
+      </div>
+      {list.unassigned_files > 0 && <p className="text-xs text-amber-500 mb-3">{list.unassigned_files} archivos llegaron sin lote abierto (en <code>scans/unassigned</code>). Vuelve a escanearlos con un lote abierto.</p>}
+      {open ? <BatchView id={open.id} onDone={load} /> : <StartForm onStarted={load} />}
+      <Recent batches={list.batches.filter(b => b.id !== open?.id)} />
     </div>
+  )
+}
+
+function StartForm({ onStarted }: { onStarted: () => void }) {
+  const games = useGames()
+  const toast = useToast()
+  const last = JSON.parse(localStorage.getItem('s7_scan_defaults') || '{}')
+  const [f, setF] = useState({ game_id: last.game_id ?? 'riftbound', condition: last.condition ?? 'NM', language: last.language ?? 'en', finish: 'normal', expected: '', kind: 'intake' })
+  const start = async () => {
+    try {
+      localStorage.setItem('s7_scan_defaults', JSON.stringify({ game_id: f.game_id, condition: f.condition, language: f.language }))
+      await api.post('/scan-batches', { game_id: f.game_id, condition: f.condition, language: f.language, finish: f.finish, kind: f.kind, expected_count: f.expected ? Number(f.expected) : null })
+      onStarted()
+    } catch (e) { toast(errorText(e), 'error') }
+  }
+  return (
+    <section className="bg-white dark:bg-gray-800 rounded p-4 mb-6">
+      <p className="font-semibold mb-1">Nuevo lote</p>
+      <p className="text-xs text-gray-500 mb-3">Un montón ya separado por juego, condición e idioma. Después mete las cartas boca abajo al fi-8170 con el perfil «Cartas».</p>
+      <div className="flex flex-wrap items-end gap-3 text-sm">
+        <label>Juego<select value={f.game_id} onChange={e => setF({ ...f, game_id: e.target.value })} className={`${field} block`}>{games.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+        <label>Condición<select value={f.condition} onChange={e => setF({ ...f, condition: e.target.value })} className={`${field} block`}>{CONDS.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label>Idioma<select value={f.language} onChange={e => setF({ ...f, language: e.target.value })} className={`${field} block`}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Acabado<select value={f.finish} onChange={e => setF({ ...f, finish: e.target.value })} className={`${field} block`}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option></select></label>
+        <label>Cartas en el montón<input value={f.expected} onChange={e => setF({ ...f, expected: e.target.value.replace(/\D/g, '') })} placeholder="opcional" inputMode="numeric" className={`${field} block w-28`} /></label>
+        <label className="flex items-center gap-2 pb-2"><input type="checkbox" checked={f.kind === 'initial_load'} onChange={e => setF({ ...f, kind: e.target.checked ? 'initial_load' : 'intake' })} /> Carga inicial</label>
+        <button onClick={start} className={btn}>Empezar lote</button>
+      </div>
+    </section>
+  )
+}
+
+function BatchView({ id, onDone }: { id: number; onDone: () => void }) {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [b, setB] = useState<Batch | null>(null)
+  const [sel, setSel] = useState<number | null>(null)
+  const [problems, setProblems] = useState<string[]>([])
+  const [search, setSearch] = useState<string | null>(null)
+  const [hits, setHits] = useState<{ id: string; name: string; set_id: string; collector_number?: string }[]>([])
+  const [done, setDone] = useState<{ cards: number; skus: number; unpriced: number } | null>(null)
+  const load = useCallback(() => api.get<Batch>(`/scan-batches/${id}`).then(r => setB(r.data)), [id])
+  useEffect(() => { load(); const t = setInterval(load, 1500); return () => clearInterval(t) }, [load])
+  const items = useMemo(() => b?.items ?? [], [b])
+  const queue = useMemo(() => items.filter(needsLook), [items])
+  const cur = items.find(i => i.id === sel) ?? queue[0] ?? null
+  const patch = useCallback(async (i: Item, body: Record<string, unknown>) => {
+    try { await api.patch(`/scan-batches/${id}/items/${i.id}`, body); await load() } catch (e) { toast(errorText(e), 'error') }
+  }, [id, load, toast])
+  const searchRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!search || search.length < 2 || !b) return
+    const t = setTimeout(() => api.get('/cards/search', { params: { q: search, per_page: 8, game: b.game_id } }).then(r => setHits(r.data)).catch(() => setHits([])), 250)
+    return () => clearTimeout(t)
+  }, [search, b])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!cur || search !== null || b?.status !== 'open' || (e.target as HTMLElement).tagName === 'INPUT') return
+      const at = queue.findIndex(i => i.id === cur.id)
+      if (e.key === 'j' || e.key === 'ArrowDown') { setSel(queue[Math.min(queue.length - 1, at + 1)]?.id ?? null); e.preventDefault() }
+      else if (e.key === 'k' || e.key === 'ArrowUp') { setSel(queue[Math.max(0, at - 1)]?.id ?? null); e.preventDefault() }
+      else if (/^[1-5]$/.test(e.key) && cur.candidates[Number(e.key) - 1]) { patch(cur, { card_id: cur.candidates[Number(e.key) - 1].card_id }); setSel(null) }
+      else if (e.key === 'c') patch(cur, { condition: CONDS[(CONDS.indexOf(cur.condition) + 1) % CONDS.length] })
+      else if (e.key === 'l') patch(cur, { language: LANGS[(LANGS.findIndex(l => l[0] === cur.language) + 1) % LANGS.length][0] })
+      else if (e.key === 'f') patch(cur, { finish: cur.finish === 'foil' ? 'normal' : 'foil' })
+      else if (e.key === 'x') { patch(cur, { removed: !cur.removed }); setSel(null) }
+      else if (e.key === '/') { setSearch(''); e.preventDefault(); setTimeout(() => searchRef.current?.focus(), 0) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [cur, queue, patch, search, b?.status])
+  if (!b) return <p className="text-gray-500">Cargando lote…</p>
+  const c = b.counts
+  const close = async (reject = false) => {
+    try { await api.post(`/scan-batches/${id}/close`, { reject }); setProblems([]); await load(); if (reject) { toast('Lote rechazado: pon el montón en la charola de excepciones'); onDone() } }
+    catch (e) { const p = (e as { response?: { data?: { detail?: { problems?: string[] } } } }).response?.data?.detail?.problems; if (p) setProblems(p); else toast(errorText(e), 'error') }
+  }
+  const commit = async () => {
+    try { const { data } = await api.post(`/scan-batches/${id}/commit`); setDone(data) } catch (e) { toast(errorText(e), 'error') }
+  }
+  if (done) return (
+    <section className="bg-white dark:bg-gray-800 rounded p-6 mb-6 space-y-2">
+      <p className="text-lg font-semibold text-green-600">Listo: {done.cards} cartas en inventario ({done.skus} productos)</p>
+      <p className="text-sm text-gray-500">Están en «Sin ubicar». Acomódalas en pilas y carpetas desde Ubicaciones, que te dice dónde cortar el montón.</p>
+      {done.unpriced > 0 && <p className="text-sm text-amber-500">{done.unpriced} productos sin precio de mercado: ponles precio en Cartas sueltas antes de venderlos.</p>}
+      <div className="flex gap-2"><Link to="/tienda/ubicaciones" className={btn}>Acomodar en Ubicaciones</Link><button onClick={() => { setDone(null); onDone() }} className={btn2}>Otro lote</button></div>
+    </section>
+  )
+  return (
+    <section className="mb-6">
+      <div className="bg-white dark:bg-gray-800 rounded p-4 mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <span className="font-semibold">Lote #{b.id}</span>
+        <span className="text-gray-500">{b.game_id} · {b.condition} · {LANGS.find(l => l[0] === b.language)?.[1] ?? b.language}{b.finish !== 'normal' ? ` · ${b.finish}` : ''}{b.kind === 'initial_load' ? ' · carga inicial' : ''}</span>
+        <span className="ml-auto">{c.cards}{b.expected_count ? ` / ${b.expected_count}` : ''} cartas · <span className="text-green-600">{c.accept} listas</span> · <span className="text-amber-500">{c.review} por revisar</span>{c.problems ? <span className="text-red-500"> · {c.problems} con problema</span> : null}{c.pending ? ` · ${c.pending} reconociendo` : ''}{c.removed ? ` · ${c.removed} quitadas` : ''}</span>
+        {b.status === 'open' ? <>
+          <button onClick={() => close()} disabled={c.pending > 0} className={btn}>Cerrar lote</button>
+          <button onClick={async () => (await confirm({ message: '¿Cancelar el lote? Nada entra al inventario.', danger: true, confirmText: 'Cancelar lote' })) && api.post(`/scan-batches/${id}/cancel`).then(onDone)} className="text-xs text-red-500">Cancelar</button>
+        </> : <>
+          <button onClick={commit} className={btn}>Confirmar al inventario</button>
+          <button onClick={() => api.post(`/scan-batches/${id}/reopen`).then(load)} className={btn2}>Reabrir</button>
+        </>}
+      </div>
+      {problems.length > 0 && <div className="border border-red-500/40 bg-red-500/10 rounded p-3 mb-3 text-sm">
+        <p className="font-semibold mb-1">No se puede cerrar todavía:</p>
+        <ul className="list-disc ml-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
+        <p className="text-xs text-gray-500 mt-2">Corrige y vuelve a cerrar, o si el montón no cuadra, recházalo y ponlo en la charola de excepciones.</p>
+        <button onClick={async () => (await confirm({ message: '¿Rechazar el lote completo? Nada entra al inventario.', danger: true, confirmText: 'Rechazar' })) && close(true)} className="text-xs text-red-500 mt-1">Rechazar el lote</button>
+      </div>}
+      {b.status === 'closed' && <p className="text-sm text-green-600 mb-3">Revisión completa. Confirma para meter las cartas al inventario.</p>}
+      <div className="grid lg:grid-cols-[22rem_1fr] gap-4 items-start">
+        <div className="bg-white dark:bg-gray-800 rounded p-4">
+          {cur && b.status === 'open' ? <Review item={cur} b={b} onPatch={patch} search={search} setSearch={setSearch} hits={search && search.length >= 2 ? hits : []} searchRef={searchRef} />
+            : <p className="text-sm text-gray-500">{c.pending ? 'Reconociendo…' : queue.length === 0 ? 'Nada por revisar. Cierra el lote cuando termines de escanear.' : ''}</p>}
+          {b.status === 'open' && <p className="text-[11px] text-gray-500 mt-3"><b>j/k</b> siguiente/anterior · <b>1–5</b> elegir · <b>/</b> buscar · <b>c</b> condición · <b>l</b> idioma · <b>f</b> foil · <b>x</b> quitar</p>}
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-8 gap-2">
+          {items.map(i => (
+            <button key={i.id} onClick={() => setSel(i.id)} title={i.card_name ?? STATUS[i.status] ?? ''}
+              className={`relative rounded overflow-hidden border-2 text-left ${cur?.id === i.id ? 'border-indigo-500' : i.removed ? 'border-transparent opacity-30' : needsLook(i) ? 'border-amber-500' : 'border-transparent'}`}>
+              <img src={i.image_url} alt="" loading="lazy" className="w-full aspect-[63/88] object-cover bg-gray-700" />
+              <span className="absolute top-0 left-0 text-[10px] bg-black/70 text-white px-1">#{i.seq}</span>
+              <span className={`absolute bottom-0 inset-x-0 text-[10px] px-1 truncate ${i.decision === 'accept' && !i.removed ? 'bg-green-700/90' : 'bg-black/70'} text-white`}>{i.removed ? 'quitada' : i.card_name ?? STATUS[i.status] ?? '¿?'}</span>
+            </button>))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Review({ item: i, b, onPatch, search, setSearch, hits, searchRef }: {
+  item: Item; b: Batch; onPatch: (i: Item, body: Record<string, unknown>) => void; search: string | null; setSearch: (s: string | null) => void
+  hits: { id: string; name: string; set_id: string; collector_number?: string }[]; searchRef: React.RefObject<HTMLInputElement | null>
+}) {
+  return (
+    <div className="space-y-2 text-sm">
+      <img src={i.image_url} alt="" className="w-full rounded" />
+      <p className="font-semibold">#{i.seq} {i.card_name ?? (i.status === 'ok' ? 'Sin elegir' : STATUS[i.status])}</p>
+      <p className="text-xs text-gray-500">{i.set_code || i.number ? `Código leído: ${i.set_code ?? ''} ${i.number ?? ''}` : 'Sin código leído'}{i.image_score != null ? ` · parecido ${Math.round(i.image_score * 100)} %` : ''}</p>
+      {i.reasons.length > 0 && <p className="text-xs text-amber-500">{i.reasons.map(r => REASON[r] ?? r).join(' · ')}</p>}
+      {i.error && <p className="text-xs text-red-500">{i.error}</p>}
+      {i.status === 'ok' && i.candidates.length > 0 && <ol className="space-y-1">{i.candidates.slice(0, 5).map((c, n) => (
+        <li key={c.card_id}><button onClick={() => onPatch(i, { card_id: c.card_id })} className={`w-full text-left px-2 py-1 rounded border ${i.card_id === c.card_id ? 'border-green-600' : 'dark:border-gray-700'}`}><b>{n + 1}</b> {c.name} <span className="text-xs text-gray-500">{c.card_id.split(':').slice(1).join(' ')}</span></button></li>))}</ol>}
+      {['ok', 'no_card_detected'].includes(i.status) && (search === null
+        ? <button onClick={() => setSearch('')} className="text-xs text-indigo-500">Buscar otra carta (/)</button>
+        : <div><input ref={searchRef} autoFocus value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Escape' && setSearch(null)} placeholder={`Nombre (${b.game_id})…`} className={`${field} w-full`} />
+          <ul className="mt-1 max-h-48 overflow-y-auto">{hits.map(h => <li key={h.id}><button onClick={() => { onPatch(i, { card_id: h.id }); setSearch(null) }} className="w-full text-left px-2 py-1 hover:bg-indigo-500/10">{h.name} <span className="text-xs text-gray-500">{h.set_id.split(':')[1]} {h.collector_number}</span></button></li>)}</ul></div>)}
+      <div className="flex flex-wrap gap-2 pt-1">
+        <select value={i.condition} onChange={e => onPatch(i, { condition: e.target.value })} className={field}>{CONDS.map(c => <option key={c}>{c}</option>)}</select>
+        <select value={i.language} onChange={e => onPatch(i, { language: e.target.value })} className={field}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select value={i.finish} onChange={e => onPatch(i, { finish: e.target.value })} className={field}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
+        <button onClick={() => onPatch(i, { removed: !i.removed })} className="text-xs text-red-500">{i.removed ? 'Volver a contar' : 'Quitar (x)'}</button>
+      </div>
+    </div>
+  )
+}
+
+function Recent({ batches }: { batches: Batch[] }) {
+  if (!batches.length) return null
+  const S: Record<string, string> = { committed: 'En inventario', cancelled: 'Cancelado', rejected: 'Rechazado', closed: 'Cerrado' }
+  return (
+    <section className="bg-white dark:bg-gray-800 rounded p-4">
+      <p className="text-xs font-semibold text-gray-500 uppercase mb-2">Lotes recientes</p>
+      <table className="w-full text-sm"><tbody>{batches.slice(0, 15).map(b => (
+        <tr key={b.id} className="border-t dark:border-gray-700"><td className="py-1">#{b.id}</td><td>{b.game_id} · {b.condition} · {b.language}</td><td>{b.counts.cards} cartas</td><td className="text-gray-500">{S[b.status] ?? b.status}</td></tr>))}</tbody></table>
+    </section>
   )
 }

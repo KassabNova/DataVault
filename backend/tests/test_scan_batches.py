@@ -20,7 +20,7 @@ def fake(path, game_id):
         return {"status": "card_back", "ms": 5}
     if n == "two":
         return {"status": "multiple_cards", "notes": ["2 objetos"], "ms": 5}
-    return {"status": "ok", "read": CodeRead(game_id, "OGN", n, "298", raw=[f"OGN·{n}/298"]), "ms": 7}
+    return {"status": "ok", "read": CodeRead(game_id, "OGN", n, "298", raw=[f"OGN·{n}/298"]), "card": object(), "ms": 7}
 
 
 async def _cards(db):
@@ -51,7 +51,7 @@ async def test_batch_flow(client, db, folders):
     assert await intake.collect(async_session) == 6
     assert not list(folders.iterdir())
     # "restart": nothing recognized yet; a new process just carries on from the database
-    assert await intake.recognize_pending(async_session, recognizer=fake) == 5
+    assert await intake.recognize_pending(async_session, recognizer=fake, scorer=lambda card, g, refs: {c: 0.7 for c, _ in refs}) == 5
     d = (await client.get(f"/api/v1/scan-batches/{b['id']}")).json()
     items = {i["original_name"]: i for i in d["items"]}
     assert [i["seq"] for i in d["items"]] == [1, 2, 3, 4, 5, 6]
@@ -77,3 +77,52 @@ async def test_batch_flow(client, db, folders):
 
 async def test_staff_only(anon):
     assert (await anon.get("/api/v1/scan-batches")).status_code == 401
+
+
+def test_decision_rule():
+    from app.recognition.service import decide
+    assert decide(False, [], {}, 0.56, 0.08) == ("review", None, ["no_code"])
+    assert decide(True, [], {}, 0.56, 0.08) == ("review", None, ["code_not_found"])
+    assert decide(True, ["a"], {"a": 0.69}, 0.56, 0.08) == ("accept", "a", [])
+    assert decide(True, ["a"], {"a": 0.40}, 0.56, 0.08) == ("review", "a", ["image_mismatch"])           # misread code
+    assert decide(True, ["a"], {"a": None}, 0.56, 0.08) == ("review", "a", ["image_unavailable"])
+    assert decide(True, ["a", "b"], {"a": 0.70, "b": 0.66}, 0.56, 0.08) == ("review", "a", ["ambiguous_printing"])
+    assert decide(True, ["a", "b"], {"a": 0.70, "b": 0.30}, 0.56, 0.08) == ("accept", "a", [])            # promo vs set printing
+
+
+async def test_close_and_commit(client, db, folders):
+    await _cards(db)
+    b = (await client.post("/api/v1/scan-batches", json={"game_id": "riftbound", "condition": "NM", "expected_count": 3})).json()
+    for i, body in enumerate([b"168", b"168", b"two", b"999"]):
+        (folders / f"s{i}.jpg").write_bytes(body)
+    await intake.collect(async_session, stable=False)
+    await intake.recognize_pending(async_session, recognizer=fake, scorer=lambda card, g, refs: {c: 0.7 for c, _ in refs})
+    items = {i["original_name"]: i for i in (await client.get(f"/api/v1/scan-batches/{b['id']}")).json()["items"]}
+    r = await client.post(f"/api/v1/scan-batches/{b['id']}/close", json={})
+    assert r.status_code == 409 and len(r.json()["detail"]["problems"]) == 2      # double feed + unchosen card
+    await client.patch(f"/api/v1/scan-batches/{b['id']}/items/{items['s2.jpg']['id']}", json={"removed": True})   # pulled out, rescanned later
+    await client.patch(f"/api/v1/scan-batches/{b['id']}/items/{items['s3.jpg']['id']}", json={"card_id": "riftbound:origins:172/298", "condition": "LP"})
+    r = await client.post(f"/api/v1/scan-batches/{b['id']}/close", json={})
+    assert r.status_code == 409 and "escanearon 4" in r.json()["detail"]["problems"][0]        # 3 loaded, 4 counted
+    assert (await client.post(f"/api/v1/scan-batches/{b['id']}/commit")).status_code == 409   # not closed
+    from app.models.scan_batch import ScanBatch
+    sb = await db.get(ScanBatch, b["id"]); sb.expected_count = 4; await db.commit()
+    assert (await client.post(f"/api/v1/scan-batches/{b['id']}/close", json={})).json()["status"] == "closed"
+    c = (await client.post(f"/api/v1/scan-batches/{b['id']}/commit")).json()
+    assert (c["cards"], c["skus"]) == (3, 2)
+    skus = (await client.get("/api/v1/skus", params={"category": "single", "q": "Carta"})).json()
+    rows = skus["items"] if isinstance(skus, dict) else skus
+    got = sorted((s["name"].split(" · ")[0], s["condition"], s["quantity"]) for s in rows)
+    assert got == [("Carta 168", "NM", 2), ("Carta 172", "LP", 1)]
+    assert (await client.post(f"/api/v1/scan-batches/{b['id']}/commit")).status_code == 409   # once
+    assert (await client.get("/api/v1/locations/health/invariant")).json()["ok"]
+
+
+async def test_reject_changes_nothing(client, db, folders):
+    await _cards(db)
+    b = (await client.post("/api/v1/scan-batches", json={"game_id": "riftbound"})).json()
+    (folders / "a.jpg").write_bytes(b"two")
+    await intake.collect(async_session, stable=False)
+    await intake.recognize_pending(async_session, recognizer=fake)
+    r = (await client.post(f"/api/v1/scan-batches/{b['id']}/close", json={"reject": True})).json()
+    assert r["status"] == "rejected" and r["problems"]

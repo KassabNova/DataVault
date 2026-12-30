@@ -31,17 +31,19 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - _R3_
   - Done 2026-12-30: `app/recognition/code.py` (Pillow crop of full-page scans, per-game strips with 2× upscale for MTG, RapidOCR, 180° retry, parsers, alias table OGN/OGS/SFD/UNL, MTG tokens → `t<set>`, MTG language). Recognition deps in `requirements-recognition.txt`, Docker only (image 441 → 807 MB). `scripts/eval_code_reader.py` on the 15 early scans (`tests/fixtures/scans/labels.json`): **Riftbound 10/10, MTG 5/5 correct and unique**, 1.2–2.2 s per card including cropping a 600 dpi A4 page (PaperStream crops at 300 dpi will be faster). Parser and lookup unit tests run without OCR. Not yet tested: Pokémon (no scans), Spanish/Japanese, foils, old MTG frames, penny sleeves; that's task 1's calibration set.
 
-- [ ] 4. Image check against the candidate
+- [x] 4. Image check against the candidate
   - For the card(s) the code points to, fetch the catalog image once and cache it (`data/recognition/refs/<card_id>.jpg`, no full mirror).
   - Compare the artwork region of the scan and the reference (same normalization; start with perceptual hashes + colour histogram of the art box, upgrade to a small embedding of just those two images if the calibration set needs it). Artwork only, so a Spanish or Japanese print of the same card still matches.
   - Among several printings with the same code (Pokémon totals, promos), pick the best match or send to review.
   - _R1, R3.2–R3.3_
+  - Done 2026-12-30: `app/recognition/imagecheck.py`: catalog image of each code candidate fetched once into `data/recognition/refs/`, artwork box per game, score = (grey 64×64 correlation + colour histogram intersection) / 2. On the 15 scans × all same-game references: correct card 0.635–0.71, wrong cards ≤ 0.48. Small sample; recalibrate with task 1's set.
 
-- [ ] 5. Decision, identify endpoint and log
+- [x] 5. Decision, identify endpoint and log
   - `app/recognition/service.py`: crop → code → candidates → image check → `accept` / `review` with reasons (`no_code`, `code_not_found`, `image_mismatch`, `ambiguous_printing`, `language_unknown`) and up to 5 candidates (code match, plus name search on OCR'd title as a fallback).
   - Per-game threshold settings chosen by `eval_recognition` so accepted cards are ≥ 99.5 % correct; record accept rate and latency per game in the task notes.
   - `POST /api/v1/scan/identify`; `recognition_log` (images, result, staff choice) with a 30-day cleanup job.
   - _R4, R5.4_
+  - Done 2026-12-30: `service.decide` (accept only: code read, in catalog, image ≥ `recognition_image_min` 0.56 and ≥ `recognition_image_margin` 0.08 ahead of another printing; reasons no_code / code_not_found / image_mismatch / image_unavailable / ambiguous_printing). Settings in Configuración → Ubicaciones. Migration d2b3c4d5e600 adds `image_score`, `reasons` to `scan_item`, which is the log for batches; `scan_cleanup` job deletes files of finished batches after 30 days. `POST /api/v1/scan-batches/identify` (multipart image + game_id) for the webcam page, not stored. Thresholds are from 15 scans, not the 99.5 % calibration target yet.
 
 ## Part B: intake, locations, binder tiers
 
@@ -70,9 +72,10 @@ Owner answers 2026-12-30: PaperStream on a Windows PC drives the scanner; one ga
   - _R6.4–R6.6, R9, R11.1–R11.2, R11.5_
   - Done 2026-12-30 (planner part): `locations.plan/apply_plan`, `POST /locations/plan` and `/plan/apply`, «Acomodar» in `/tienda/ubicaciones`: files «Sin ubicar» into the chosen drawer (stacks below refill first, then new stacks), cut points in list order, binder cards (by shelf price ≥ $300 / $1,500) to the binder of their game and tier. Owner 2026-12-30: stacks/drawers may mix games (a drawer with a game set only takes that game); binders stay separated by game. Batch checks from the scanner (R6) wait for the Part A intake.
 
-- [ ] 11. Intake review UI
+- [x] 11. Intake review UI
   - Rewrite `ScanIntake.tsx`: start form (game, condition and language of the pile, remembered from the last batch), live grid with accepted cards collapsed, keyboard review of `review` cards (`1`–`5`, `/` search, `L` language, `F` foil, `X` remove), close → plan with cut points → commit, rejection screen. "Wrong? label it" adds a calibration sample.
   - Target: 100 cards in about 5 minutes of staff time; measure on the first real batches.
+  - Done 2026-12-30: `pages/ScanIntake.tsx` («Escanear lotes»): start form (remembers game/condition/language), live grid (polling 1.5 s), review panel for exceptions with keys j/k, 1–5, /, c, l, f, x; close with checks (pending, problem images, unchosen cards, count vs loaded) → 409 with the list or reject; reopen; commit = one transaction, cards into their single SKUs in «Sin ubicar», new SKUs get the suggested price, then «Acomodar en Ubicaciones». Browser run on a demo container with 4 real scans: 3 accepted by code + image, 1 MTG scan in a Riftbound batch went to review and was picked by search, close, commit → 4 cards, 3 SKUs. 5-minute target not measured (needs real batches).
   - _R7_
 
 - [x] 12. Locations UI and labels
