@@ -308,3 +308,6 @@ register(SettingDef(key="private_events_rules", kind="str", group="store", label
 # E9 task 7: Wizards Store & Event Locator id (locator.wizards.com/store/<id>); empty = no import
 register(SettingDef(key="wizards_store_id", kind="str", default="", group="store", label="Número de tienda en el localizador de Wizards",
                     description="El número al final de locator.wizards.com/store/…; vacío = no se importan eventos."))
+register(SettingDef(key="stock_alert_premium_multiplier", kind="int", default=3, min=1, max=100, group="store",
+                    label="Avísame «cualquier impresión»: deja fuera las que cuesten más de N veces la más barata",
+                    description="Las serializadas siempre quedan fuera. El cliente puede pedir aviso de esas una por una."))

@@ -28,7 +28,15 @@ Migration `e7a8b9c0d100` adds the columns only (plain ADD COLUMN, no rebuild). `
 
 ## Stock-alert trigger
 
-`inventory.apply` already sees every stock change. After commit of a change that takes a SKU from 0 to >0, enqueue `(card_id, finish)`; the `stock_alerts` job (every 10 min) matches alerts (variant, or print_group with price and premium rules), emails with the `stock_alert` template, and sets `notified_at`. Batching keeps a scan batch of 100 cards from sending 100 separate emails to one person (one email per customer per run listing all matches).
+As built (`app/services/stock_alerts.py`, job `stock_alerts` every 10 min): no hook in `inventory.apply`. Each open
+alert stores `seen`, the matching variants in stock online at the last check (at creation: what's already in stock,
+so it doesn't fire at once). The job recomputes the matches and emails when a variant appears that wasn't in `seen`;
+that covers receiving, scan batches, returns and online-quantity changes alike. One email per customer per run lists
+every match (template `stock_alert`), then those alerts are closed (`notified_at`) until the customer asks again.
+«Any printing» drops serialized variants and those above `stock_alert_premium_multiplier` (default 3) × the
+cheapest match; `max_price_cents` applies to our price. Each line has a signed «ya no me avises» link
+(`/avisos/quitar?t=`, `POST /api/v1/public/stock-alerts/remove`). Customer endpoints: `GET/POST /public/me/alerts`,
+`DELETE /public/me/alerts/{id}`; staff: `GET /api/v1/customers/stock-alerts/demand` (Dashboard «Más buscadas»).
 
 ## Frontend
 

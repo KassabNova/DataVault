@@ -63,6 +63,7 @@ export default function Dashboard() {
       )}
 
       {data.events_today && <TodayCard d={data.events_today} />}
+      <WantedCard />
       {data.prices && <PricesCard p={data.prices} />}
       {data.binders && Object.values(data.binders).some(n => n > 0) && (
         <a href="/tienda/ubicaciones" className="block bg-white dark:bg-gray-800 rounded shadow p-4 mb-6 text-sm hover:ring-1 hover:ring-indigo-500">
@@ -207,6 +208,26 @@ function TodayCard({ d }: { d: TodayEvents }) {
           </li>))}</ul>)}
       {!!d.pending_private_requests && <a href="/tienda/privados" className="block text-xs text-amber-500 mt-2">{d.pending_private_requests} {d.pending_private_requests === 1 ? 'solicitud de evento privado' : 'solicitudes de eventos privados'} por responder →</a>}
       {d.tomorrow_count > 0 && <p className="text-xs text-gray-500 mt-2">Mañana: {d.tomorrow_count} {d.tomorrow_count === 1 ? 'evento' : 'eventos'}.</p>}
+    </div>
+  )
+}
+
+
+interface Wanted { card_id: string; finish: string | null; any_printing: boolean; name: string; set_code: string | null; collector_number: string | null; customers: number }
+
+/** E11 R6.4: the most wanted cards (open «Avísame» alerts), to guide buying. Hidden when nobody is waiting. */
+function WantedCard() {
+  const [rows, setRows] = useState<Wanted[]>([])
+  useEffect(() => { api.get<Wanted[]>('/customers/stock-alerts/demand').then(r => setRows(r.data)).catch(() => {}) }, [])
+  if (rows.length === 0) return null
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded shadow p-4 mb-6 text-sm">
+      <h2 className="font-semibold mb-2">Más buscadas <span className="text-xs font-normal text-gray-500">· clientes esperando aviso de existencia</span></h2>
+      <ul className="divide-y dark:divide-gray-700">{rows.slice(0, 10).map(w => (
+        <li key={`${w.card_id}|${w.finish}`} className="py-1.5 flex justify-between gap-3">
+          <span>{w.name} <span className="text-xs text-gray-500">{w.any_printing ? 'cualquier impresión' : `${(w.set_code ?? '').toUpperCase()} ${w.collector_number ?? ''}${w.finish && w.finish !== 'normal' ? ` · ${w.finish}` : ''}`}</span></span>
+          <span className="font-semibold">{w.customers}</span>
+        </li>))}</ul>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import './i18n'
 import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/ConfirmDialog'
 import Unsubscribe from './pages/shop/Unsubscribe'
+import AlertRemove from './pages/shop/AlertRemove'
 import VerifyEmail from './pages/shop/VerifyEmail'
 import MyAccount from './pages/shop/MyAccount'
 import Events, { EventDetail } from './pages/shop/Events'
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/entrar" element={<Login />} />
           <Route path="/contrasena/:token" element={<SetPassword />} />
           <Route path="/baja" element={<Unsubscribe />} />
+          <Route path="/avisos/quitar" element={<AlertRemove />} />
           <Route path="/verificar/:token" element={<VerifyEmail />} />
         </Route>
 

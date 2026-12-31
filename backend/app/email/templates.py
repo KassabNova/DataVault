@@ -225,6 +225,45 @@ TEMPLATES = {
 }
 
 
+_FIN = {"normal": "", "foil": "Foil", "etched": "Etched", "reverse": "Reverse Holo", "cold": "Cold Foil", "rainbow": "Rainbow Foil",
+        "limited": "Limited", "first": "1st Edition", "first_foil": "1st Ed. Foil", "first_cold": "1st Ed. Cold Foil",
+        "first_rainbow": "1st Ed. Rainbow Foil"}
+
+
+def _alert_lines(items, remove_word):
+    out = []
+    for i in items:
+        fin = _FIN.get(i["finish"], i["finish"])
+        label = f'{escape(i["name"])} ({escape(i["set"])} {escape(str(i["number"]))}{" / " + fin if fin else ""})'
+        # the URLs are also written out, so the plain-text part keeps them
+        out.append(f'<a href="{escape(i["url"])}" style="color:#22e6ff">{label}</a> · <b>${i["price_cents"] / 100:,.2f}</b><br>\n'
+                   f'<span style="font-size:11px;color:#8a7fa8;word-break:break-all">{escape(i["url"])}</span><br>\n'
+                   f'<span style="font-size:12px">{remove_word}: <a href="{escape(i["remove"])}" style="color:#8a7fa8">{escape(i["remove"])}</a></span>')
+    return out
+
+
+def _stock_alert_es(name, items, url, staff=False):
+    first = items[0]["name"] if items else ""
+    subject = f"Llegó {first}" + (f" y {len(items) - 1} más" if len(items) > 1 else "") + f" · {_BRAND}"
+    return (subject, ["Hola " + escape(name) + ",", "Nos pediste avisarte cuando llegara. Ya está en la tienda en línea:",
+                      *_alert_lines(items, "Ya no me avises de esta"),
+                      "Las piezas se apartan al pedirlas, así que puede agotarse. Este aviso ya se cerró; si la quieres seguir esperando, pídelo de nuevo en la carta."],
+            ("Ver mis avisos", url), "Recibes este correo porque pediste un aviso de existencia en Sector Seven.")
+
+
+def _stock_alert_en(name, items, url, staff=False):
+    first = items[0]["name"] if items else ""
+    subject = f"{first}" + (f" and {len(items) - 1} more" if len(items) > 1 else "") + f" is in stock · {_BRAND}"
+    return (subject, ["Hi " + escape(name) + ",", "You asked us to tell you when it arrived. It's in the online store now:",
+                      *_alert_lines(items, "Stop telling me about this one"),
+                      "Copies are held when ordered, so it can sell out. This alert is now closed; ask again on the card page to keep waiting."],
+            ("My alerts", url), "You get this email because you asked for a stock alert at Sector Seven.")
+
+
+TEMPLATES[("stock_alert", "es")] = _stock_alert_es
+TEMPLATES[("stock_alert", "en")] = _stock_alert_en
+
+
 def render(template: str, locale: str, **ctx) -> tuple[str, str, str]:
     fn = TEMPLATES.get((template, locale)) or TEMPLATES[(template, "es")]
     subject, paragraphs, button, footer = fn(**ctx)

@@ -336,3 +336,69 @@ async def loyalty_terms(db: AsyncSession = Depends(get_db)):
     """R11.1: privacy notice and program terms, owner-editable."""
     return {"privacy": await get_setting(db, "privacy_notice_text"), "terms": await get_setting(db, "loyalty_terms_text"),
             "version": await get_setting(db, "loyalty_terms_version")}
+
+
+# --- E11 R6: stock alerts («Avísame») -------------------------------------------------------------------------
+
+class AlertIn(BaseModel):
+    card_id: str = Field(min_length=1, max_length=200)
+    finish: str | None = Field(default=None, max_length=20)
+    any_printing: bool = False
+    max_price_cents: int | None = Field(default=None, ge=1, le=100_000_000)
+
+
+class AlertRemoveIn(BaseModel):
+    t: str = Field(min_length=3, max_length=100)
+
+
+@public_router.get("/me/alerts")
+async def my_alerts(db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    from app.models.customer import StockAlert
+    from app.services import stock_alerts
+    rows = (await db.execute(select(StockAlert).where(StockAlert.customer_id == customer.id, StockAlert.removed_at.is_(None))
+                             .order_by(StockAlert.notified_at.is_not(None), StockAlert.id.desc()).limit(200))).scalars().all()
+    return await stock_alerts.describe(db, list(rows))
+
+
+@public_router.post("/me/alerts", status_code=201)
+async def add_alert(body: AlertIn, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    from app.services import stock_alerts
+    try:
+        a = await stock_alerts.create(db, customer.id, body.card_id, body.finish, body.any_printing, body.max_price_cents)
+    except stock_alerts.AlertError as e:
+        raise HTTPException(400, str(e))
+    await db.commit()
+    return (await stock_alerts.describe(db, [a]))[0]
+
+
+@public_router.delete("/me/alerts/{alert_id}", status_code=204)
+async def remove_alert(alert_id: int, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    from datetime import datetime as _dt
+    from app.models.customer import StockAlert
+    a = await db.get(StockAlert, alert_id)
+    if a is None or a.customer_id != customer.id:
+        raise HTTPException(404, "aviso no encontrado")
+    a.removed_at = a.removed_at or _dt.utcnow()
+    await db.commit()
+
+
+@public_router.post("/stock-alerts/remove")
+async def remove_alert_by_link(body: AlertRemoveIn, db: AsyncSession = Depends(get_db)):
+    """The «ya no me avises» link in the email: no login, signed token for one alert."""
+    from datetime import datetime as _dt
+    from app.models.customer import StockAlert
+    from app.services import stock_alerts
+    aid = stock_alerts.check_remove_token(body.t)
+    a = await db.get(StockAlert, aid) if aid else None
+    if a is None:
+        raise HTTPException(400, "el enlace no es válido")
+    a.removed_at = a.removed_at or _dt.utcnow()
+    await db.commit()
+    return {"ok": True, **(await stock_alerts.describe(db, [a]))[0]}
+
+
+@router.get("/stock-alerts/demand")
+async def alert_demand(db: AsyncSession = Depends(get_db)):
+    """Staff: most wanted cards right now (open «Avísame» alerts)."""
+    from app.services import stock_alerts
+    return await stock_alerts.demand(db)

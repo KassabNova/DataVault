@@ -18,7 +18,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - `/public/shop/cards` one item per in-stock variant; finish and treatment chips; treatment filter; `CardImage` sheen for foil (reduced motion respected).
   - _R1.3, R2.3, R5_
 
-- [ ] 4. Stock alerts («Avísame»)
+- [x] 4. Stock alerts («Avísame»)
   - `stock_alert` table, customer endpoints, Mi cuenta «Mis alertas», trigger from inventory changes, `stock_alerts` job with one email per customer per run, premium cut setting, staff demand list.
   - _R6_
 

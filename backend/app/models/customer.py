@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -63,3 +63,24 @@ class MarketingSend(Base):
     activity_since: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     outbox_id: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class StockAlert(Base):
+    """E11 R6: «Avísame cuando llegue». One printing and finish (`card_id` + `finish`), or any printing of the
+    card (`finish` NULL, matched by `print_group`). `seen` holds the matching variants in stock at the last check
+    (JSON list of "card_id|finish"), so only a variant going from 0 to >0 triggers the email."""
+    __tablename__ = "stock_alert"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"), nullable=False, index=True)
+    card_id: Mapped[str] = mapped_column(ForeignKey("card.id"), nullable=False)
+    finish: Mapped[str | None] = mapped_column(String)
+    print_group: Mapped[str | None] = mapped_column(String)
+    game_id: Mapped[str] = mapped_column(String, nullable=False)
+    max_price_cents: Mapped[int | None] = mapped_column(Integer)
+    seen: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    __table_args__ = (Index("ix_stock_alert_open", "notified_at", "removed_at"),)

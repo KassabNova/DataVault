@@ -5,6 +5,7 @@ import { finishName, isFoil } from '../../services/finish'
 import { gameStyle, money, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
 import { Foil } from '../../components/shop/Foil'
 import { SetSymbol, type SetRef } from '../../components/shop/SetSymbol'
+import { StockAlertButtons } from '../../components/shop/StockAlertButtons'
 import { StockNote } from '../../components/shop/ui'
 import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
@@ -132,6 +133,7 @@ export default function ShopCard() {
                 <p className="mt-2 text-sm text-gray-400">
                   Esta versión no está disponible.{other_counts.total > 0 ? ' Abajo puedes ver si hay otras.' : ''}
                 </p>
+                <StockAlertButtons cardId={card.id} finish={finish} />
               </>
             ) : (
               <p className="text-3xl font-bold text-white">{option?.price != null ? `desde ${money(option.price)}` : ''}</p>

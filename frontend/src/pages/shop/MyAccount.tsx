@@ -73,6 +73,7 @@ export default function MyAccount() {
         </div>
       </div>
 
+      <MyAlerts />
       <MyEvents />
       <MyTournaments />
       <MyPrivate />
@@ -205,6 +206,36 @@ function MyEvents() {
           <ul className="mt-2 space-y-1">{data.past.map(e => <li key={e.id} className="text-gray-400">{WHEN.format(utc(e.starts_at))} · {e.title} · {label(e)}</li>)}</ul>
         </details>
       )}
+    </section>
+  )
+}
+
+
+interface MyAlert { id: number; card_id: string; finish: string | null; any_printing: boolean; name: string; set_code: string | null
+  collector_number: string | null; treatment: string | null; image_url: string | null; max_price_cents: number | null; notified_at: string | null }
+
+/** E11 R6: «Avísame» alerts; a sent alert stays listed (closed) until removed or asked again. */
+function MyAlerts() {
+  const [rows, setRows] = useState<MyAlert[] | null>(null)
+  const load = useCallback(() => api.get<MyAlert[]>('/public/me/alerts').then(r => setRows(r.data)).catch(() => setRows([])), [])
+  useEffect(() => { load() }, [load])
+  if (!rows || rows.length === 0) return null
+  const remove = (id: number) => api.delete(`/public/me/alerts/${id}`).then(load)
+  return (
+    <section id="avisos" className={`${panel} mb-6`}>
+      <h2 className="text-xs uppercase tracking-widest text-gray-400 mb-3">Mis avisos</h2>
+      <ul className="divide-y divide-s7-line text-sm">
+        {rows.map(a => (
+          <li key={a.id} className="py-2 flex items-center gap-3">
+            {a.image_url ? <img src={a.image_url} alt="" className="w-8 rounded-sm" loading="lazy" /> : <span className="w-8" />}
+            <Link to={`/carta?id=${encodeURIComponent(a.card_id)}${a.finish ? `&finish=${a.finish}` : ''}`} className="flex-1 min-w-0 hover:text-s7-neon text-white">
+              <span className="block truncate">{a.name}{a.any_printing ? ' · cualquier impresión' : ` (${(a.set_code ?? '').toUpperCase()} ${a.collector_number ?? ''}${a.finish && a.finish !== 'normal' ? ` / ${a.finish}` : ''})`}</span>
+              <span className="block text-xs text-gray-400">{a.notified_at ? `Te avisamos el ${new Date(a.notified_at + 'Z').toLocaleDateString('es-MX')}` : 'Esperando'}{a.max_price_cents ? ` · hasta ${formatMXN(a.max_price_cents)}` : ''}</span>
+            </Link>
+            <button onClick={() => remove(a.id)} className="text-xs text-gray-400 hover:text-s7-pink">Quitar</button>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
