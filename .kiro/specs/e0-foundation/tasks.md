@@ -88,7 +88,7 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Run it against the real API on the local DB and record the card count in the task notes.
   - Tests: adapter against recorded HTTP fixtures (pagination, 429 retry); job resumes after a failed set.
   - _R10_
-  - Replaced 2026-12-30 by D13: Pokémon's catalog comes from TCGCSV (category 3) instead of pokemontcg.io. Migration d4e5f6a7b800 sets `catalog_source = tcgcsv` and drops the adapter's empty sets; `tcgcsv_apply` strips " - 007/165" from names, maps Reverse Holofoil to a new `reverse` finish (SKUs, labels, POS), stores HP/stage/attacks in `metadata.ext`; code reader looks up "007/165". Card count recorded after the first full download (see the E4 task 9 notes).
+  - Replaced 2026-12-30 by D13: Pokémon's catalog comes from TCGCSV (category 3) instead of pokemontcg.io. Migration d4e5f6a7b800 sets `catalog_source = tcgcsv` and drops the adapter's empty sets; `tcgcsv_apply` strips " - 007/165" from names, maps Reverse Holofoil to a new `reverse` finish (SKUs, labels, POS), stores HP/stage/attacks in `metadata.ext`; code reader looks up "007/165". First full download on the live store 2026-12-30 (run 116, 222 groups, no failures): 30,132 cards, 3,016 sealed products, 47,205 prices; search finds them (e.g. Squirtle) with TCGCSV prices.
 
 - [x] 10. Deployment documentation
   - README: single-worker requirement, required environment variables, first-owner CLI, Cloudflare Tunnel forwarding the whole app on one host, store devices on the local address, (superseded: hosted static frontend and CORS.
