@@ -11,6 +11,11 @@ import { Modal } from '../pos/ShiftBar'
 interface Loc { id: number; kind: string; parent_id: number | null; code: string; label: string | null; game_id: string | null; tier: string | null; active: boolean; skus: number; units: number; state?: string }
 interface Tree { locations: Loc[]; stack_capacity: number; stack_refill_below: number; drawer_capacity: number }
 interface PlanStack { code: string; label: string | null; new: boolean; before: number; from: number; to: number; items: { sku_id: number; name: string; qty: number }[] }
+interface AutoPlan {
+  groups: { game_id: string | null; drawer: { code: string; label: string | null; new: boolean }; stacks: { code: string; new: boolean; before: number; from: number; to: number; cards: number }[]
+            binders: { code: string | null; tier: string; qty: number; name: string }[]; units_to_stacks: number; units_to_binders: number; drawer_full: boolean }[]
+  new_drawers: { code: string; label: string }[]; new_binders: { code: string; label: string; tier: string }[]; moved: number; left: number
+}
 interface Plan { drawer: { code: string; label: string | null }; stacks: PlanStack[]; binders: { sku_id: number; name: string; qty: number; tier: string; game_id: string | null; code: string | null; label: string | null }[]
   units_to_stacks: number; units_to_binders: number; missing_binders: string[]; drawer_full: boolean }
 
@@ -61,7 +66,11 @@ export default function Locations() {
         <span className="text-sm text-gray-500">Pilas de {tree.stack_capacity} · rellenar con menos de {tree.stack_refill_below} · ajustes en Configuración → Ubicaciones</span>
       </div>
 
-      <section className="bg-white dark:bg-gray-800 rounded p-4 space-y-3">
+      <AutoSort waiting={hold?.units ?? 0} gname={gname} onDone={load} />
+
+      <details className="bg-white dark:bg-gray-800 rounded p-4">
+        <summary className="cursor-pointer font-semibold">Acomodar en un cajón específico <span className="text-sm font-normal text-gray-500">(manual)</span></summary>
+      <section className="space-y-3 mt-3">
         <div className="flex flex-wrap items-end gap-2">
           <p className="font-semibold w-full">Acomodar «Sin ubicar» <span className="text-sm font-normal text-gray-500">({hold?.units ?? 0} cartas esperando)</span></p>
           <label className="text-xs text-gray-500">Cajón<select value={pf.drawer} onChange={e => setPf({ ...pf, drawer: e.target.value })} className={`${field} block mt-1 min-w-48`}>
@@ -89,6 +98,7 @@ export default function Locations() {
           </div>
         )}
       </section>
+      </details>
 
       <BinderReport onMoved={load} />
 
@@ -242,6 +252,55 @@ function BinderReport({ onMoved }: { onMoved: () => void }) {
               </li>))}</ul></div>))}
         <p className="text-xs text-gray-500 md:col-span-2">«Hecho» registra el cambio cuando ya moviste la carta. Las que regresan a las pilas quedan en «Sin ubicar» para acomodarlas con «Acomodar».</p>
       </div>}
+    </section>
+  )
+}
+
+
+/** «Acomodar todo»: one button that sorts every card in «Sin ubicar» the recommended way, with a preview first. */
+function AutoSort({ waiting, gname, onDone }: { waiting: number; gname: (id: string | null) => string | null; onDone: () => void }) {
+  const toast = useToast()
+  const [p, setP] = useState<AutoPlan | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async (apply: boolean) => {
+    setBusy(true)
+    try {
+      const { data } = await api.post<AutoPlan>(apply ? '/locations/auto-plan/apply' : '/locations/auto-plan')
+      if (apply) { toast(`Listo: ${data.moved} cartas acomodadas`); setP(null); onDone() } else setP(data)
+    } catch (e) { toast(errorText(e), 'error') } finally { setBusy(false) }
+  }
+  return (
+    <section className="bg-white dark:bg-gray-800 rounded p-4 space-y-3 border-l-4 border-indigo-500">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto">
+          <p className="font-semibold">Acomodar todo <span className="text-sm font-normal text-gray-500">· {waiting} cartas en «Sin ubicar»</span></p>
+          <p className="text-sm text-gray-500 max-w-2xl">Cuando recibes o escaneas cartas quedan en «Sin ubicar». Aquí se acomodan solas: un cajón por juego, pilas de 100 en orden alfabético y las caras a su carpeta. Si falta un cajón o una carpeta, se crea. Primero ves el plan; nada se mueve hasta que lo apliques.</p>
+        </div>
+        <button disabled={busy || !waiting} onClick={() => run(false)} className={btn}>{p ? 'Volver a calcular' : 'Ver cómo quedaría'}</button>
+        {p && p.moved > 0 && <button disabled={busy} onClick={() => run(true)} className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-1.5 text-sm disabled:opacity-40">Aplicar y crear lo que falta</button>}
+      </div>
+      {p && (
+        <div className="text-sm space-y-3">
+          {p.moved === 0 && <p className="text-gray-500">No hay cartas por acomodar.</p>}
+          {(p.new_drawers.length > 0 || p.new_binders.length > 0) && (
+            <p className="text-indigo-500">Se crearán: {[...p.new_drawers.map(d => `cajón ${d.code} (${d.label})`), ...p.new_binders.map(b => `carpeta ${b.code} (${b.label})`)].join(' · ')}. Imprime sus etiquetas después.</p>
+          )}
+          {p.groups.map(g => (
+            <div key={g.game_id ?? '-'} className="border dark:border-gray-700 rounded p-3">
+              <p className="font-semibold">{gname(g.game_id) ?? 'Sin juego'} → cajón <span className="font-mono">{g.drawer.code}</span>{g.drawer.label ? ` · ${g.drawer.label}` : ''}{g.drawer.new && <span className="text-xs text-indigo-400 ml-1">(nuevo)</span>}
+                <span className="font-normal text-gray-500"> · {g.units_to_stacks} a pilas{g.units_to_binders ? ` · ${g.units_to_binders} a carpeta` : ''}</span></p>
+              {g.stacks.length > 0 && <>
+                <p className="text-xs text-gray-500 mt-1">Ordena esas cartas por nombre y córtalas así:</p>
+                <ol className="mt-1 grid sm:grid-cols-2 gap-1">{g.stacks.map(st => (
+                  <li key={st.code} className="text-xs"><b>Cartas {st.from}–{st.to}</b> → <span className="font-mono">{st.code}</span>{st.new ? <span className="text-indigo-400"> (pila nueva)</span> : st.before ? <span className="text-gray-500"> (ya tiene {st.before})</span> : null}</li>
+                ))}</ol>
+              </>}
+              {g.binders.length > 0 && <p className="text-xs mt-1 text-amber-600">Aparta para carpeta: {g.binders.map(b => `${b.qty}× ${b.name} → ${b.code ?? 'carpeta nueva'}`).join(' · ')}</p>}
+              {g.drawer_full && <p className="text-xs text-amber-500 mt-1">⚠ Este cajón quedaría muy lleno; después puedes mover pilas a otro cajón.</p>}
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

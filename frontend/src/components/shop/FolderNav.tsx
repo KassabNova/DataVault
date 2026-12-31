@@ -44,7 +44,7 @@ function useFolders(): Folder[] {
       id: 'eventos', label: 'Eventos', icon: 'events', blurb: 'Torneos, noches casuales y eventos privados.',
       entries: [
         { to: '/eventos', label: 'Cartelera', hint: 'Lo que viene esta semana y el mes', icon: 'events' },
-        { to: '/eventos#celebra', label: 'Celebra aquí', hint: 'Cumpleaños y grupos: reserva una zona', icon: 'board_game' },
+        { to: '/celebra', label: 'Celebra aquí', hint: 'Cumpleaños y grupos: reserva una zona', icon: 'board_game' },
       ],
     },
   ]

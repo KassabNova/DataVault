@@ -145,6 +145,21 @@ async def apply_plan(body: PlanIn, db: AsyncSession = Depends(get_db), who: Acto
     return p
 
 
+@router.post("/auto-plan")
+async def auto_plan(db: AsyncSession = Depends(get_db)):
+    """Preview of «Acomodar todo»: nothing is saved."""
+    return await loc.auto_plan(db, apply=False)
+
+
+@router.post("/auto-plan/apply")
+async def auto_plan_apply(db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    out = await loc.auto_plan(db, apply=True)
+    await log_action(db, "location", 0, "auto_plan", {"moved": out["moved"], "new_drawers": len(out["new_drawers"]),
+                                                      "new_binders": len(out["new_binders"])}, actor=who)
+    await db.commit()
+    return out
+
+
 @router.post("/{lid}/disband")
 async def disband(lid: int, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
     try:

@@ -50,7 +50,7 @@ export default function Ludoteca() {
             <div className="border border-s7-neon p-4"><p className="font-s7-mono text-[10px] uppercase tracking-widest text-s7-cyan">Acceso por persona</p>
               <p className="text-3xl font-bold text-white mt-1">{info ? money(info.fee_cents / 100) : '…'}</p><p className="text-xs text-gray-400">IVA incluido · todo el día</p></div>
             <div className="border border-s7-line p-4"><p className="font-s7-mono text-[10px] uppercase tracking-widest text-s7-lime">Incluye</p>
-              <p className="text-white mt-1">Un {info?.drink ?? 'Calpis'} de cortesía</p><p className="text-xs text-gray-400">y los juegos que quieras, uno a la vez</p></div>
+              <p className="text-white mt-1">Tu bebida: {info?.drink ?? 'Calpis'}</p><p className="text-xs text-gray-400">y los juegos que quieras, uno a la vez</p></div>
             <div className="border border-s7-line p-4"><p className="font-s7-mono text-[10px] uppercase tracking-widest text-gray-400">Horario</p>
               <p className="text-white mt-1 whitespace-pre-line text-sm">{info?.hours || 'Consulta el horario en Visítanos'}</p></div>
           </div>

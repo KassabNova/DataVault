@@ -193,3 +193,26 @@ async def test_binder_report(synced, client, db, monkeypatch):
     assert [i["sku_id"] for i in r["to_stacks"]] == [a.id]
     assert [(i["sku_id"], i["qty"], i["to_code"]) for i in r["downgrade"]] == [(c.id, 2, sp["code"])] and r["upgrade"] == []
     assert su["code"] and (await client.get("/api/v1/dashboard")).json()["binders"]["downgrade"] == 2
+
+
+async def test_auto_plan_preview_then_apply_creates_drawer_and_binder(synced, client, db):
+    """«Acomodar todo»: preview saves nothing; apply creates the game's drawer, stacks and missing binder."""
+    from app.services import skus as sku_svc
+    from sqlalchemy import select as _s
+    from app.models.card import Card
+    from app.models.location import Location
+    ids = (await db.execute(_s(Card.id).where(Card.game_id == "riftbound").order_by(Card.id).limit(3))).scalars().all()
+    await sku_svc.add_single_stock(db, ids[0], 30, shelf_price_cents=1000)
+    await sku_svc.add_single_stock(db, ids[1], 10, shelf_price_cents=1000)
+    await sku_svc.add_single_stock(db, ids[2], 1, shelf_price_cents=500000)          # binder price
+    await db.commit()
+    before = (await client.get("/api/v1/locations")).json()["locations"]
+    p = (await client.post("/api/v1/locations/auto-plan")).json()
+    assert p["moved"] == 41 and p["left"] == 0 and len(p["new_drawers"]) == 1 and p["new_drawers"][0]["game_id"] == "riftbound"
+    assert [b["tier"] for b in p["new_binders"]] == ["super"] and p["groups"][0]["units_to_stacks"] == 40
+    assert (await client.get("/api/v1/locations")).json()["locations"] == before          # preview rolled back
+    a = (await client.post("/api/v1/locations/auto-plan/apply")).json()
+    assert a["moved"] == 41 and a["left"] == 0
+    kinds = {l.kind for l in (await db.execute(_s(Location))).scalars()}
+    assert {"drawer", "stack", "binder"} <= kinds
+    assert (await client.post("/api/v1/locations/auto-plan")).json()["moved"] == 0      # nothing left to sort

@@ -298,3 +298,54 @@ async def binder_report(db: AsyncSession) -> dict:
         out[k].sort(key=lambda i: -i["market_cents"])
     out["total"] = sum(len(v) for k, v in out.items() if isinstance(v, list))
     return out
+
+
+# ---- one-click: «Acomodar todo» -------------------------------------------------------------
+
+TIER_LABEL = {"special": "especial", "super": "súper"}
+
+
+async def auto_plan(db: AsyncSession, apply: bool = False) -> dict:
+    """Everything in «Sin ubicar», sorted the recommended way: one drawer per game (an existing drawer of that game,
+    else a new one), stacks filled in name order, cards above the binder prices into that game's binder (created
+    when missing). Without `apply` it runs inside a savepoint and rolls back, so the preview is exactly what
+    «Aplicar» will do. Caller commits when applying."""
+    from app.models.sku import Sku
+    hold = await holding(db)
+    games = [g for (g,) in (await db.execute(select(Sku.game_id).join(LocationStock, LocationStock.sku_id == Sku.id)
+                                             .where(LocationStock.location_id == hold.id, Sku.category_id == "single")
+                                             .distinct().order_by(Sku.game_id))).all()]
+    out = {"groups": [], "new_drawers": [], "new_binders": [], "moved": 0, "left": 0}
+    sp = None if apply else await db.begin_nested()
+    try:
+        for game in games:
+            drawer = (await db.execute(select(Location).where(Location.kind == "drawer", Location.active.is_(True),
+                                                             Location.game_id == game).order_by(Location.code))).scalars().first()
+            new_drawer = drawer is None
+            if new_drawer:
+                drawer = Location(kind="drawer", code=await next_drawer_code(db), label=f"Cajón {game or 'mezclado'}", game_id=game)
+                db.add(drawer)
+                await db.flush()
+                out["new_drawers"].append({"code": drawer.code, "label": drawer.label, "game_id": game})
+            pre = await plan(db, drawer.id, game)
+            for tier_game in pre["missing_binders"]:                 # "special:riftbound"
+                tier, g = tier_game.split(":", 1)
+                g = None if g == "-" else g
+                b = Location(kind="binder", code=await next_binder_code(db), tier=tier, game_id=g,
+                             label=f"{g or 'Varios'} {TIER_LABEL.get(tier, tier)}")
+                db.add(b)
+                await db.flush()
+                out["new_binders"].append({"code": b.code, "label": b.label, "tier": tier, "game_id": g})
+            done = await apply_plan(db, drawer.id, game)
+            out["moved"] += done["moved"]
+            out["groups"].append({"game_id": game, "drawer": {"code": drawer.code, "label": drawer.label, "new": new_drawer},
+                                  "stacks": [{k: s[k] for k in ("code", "new", "before", "from", "to")} | {"cards": len(s["items"])}
+                                             for s in done["stacks"]],
+                                  "binders": [{"code": b["code"], "tier": b["tier"], "qty": b["qty"], "name": b["name"]} for b in done["binders"]],
+                                  "units_to_stacks": done["units_to_stacks"], "units_to_binders": done["units_to_binders"],
+                                  "drawer_full": done["drawer_full"]})
+        out["left"] = (await counts(db)).get(hold.id, (0, 0))[1]
+    finally:
+        if sp is not None:
+            await sp.rollback()
+    return out

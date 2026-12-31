@@ -8,8 +8,8 @@ import { useCart } from './ShopCart'
 import { DateTile } from './Events'
 
 const HERO_CHIPS: [string, string][] = [
-  ['/catalogo?folder=tcg', 'Singles con precio del día'], ['/eventos', 'Torneos cada semana'], ['/ludoteca', 'Ludoteca'],
-  ['/taller', 'Taller 3D'], ['/eventos#celebra', 'Celebra aquí'], ['/visitanos', 'Compramos tus cartas'],
+  ['/catalogo?folder=tcg', 'Singles'], ['/eventos', 'Torneos cada semana'], ['/ludoteca', 'Ludoteca'],
+  ['/taller', 'Taller 3D'], ['/celebra', 'Celebra aquí'], ['/visitanos', 'Compramos tus cartas'],
 ]
 
 /** Everything built for customers, so the home page says it (owner: the old tagline "felt very plain"). */
@@ -21,7 +21,7 @@ const FEATURES: { icon: string; title: string; text: string; to: string }[] = [
   { icon: 'events', title: 'Torneos y eventos', text: 'Torneos cada semana con inscripción en línea y resultados en vivo.', to: '/eventos' },
   { icon: 'board_game', title: 'Ludoteca', text: 'Juegos de mesa para jugar aquí con tus amigos. Pregunta por las reglas.', to: '/ludoteca' },
   { icon: 'printed_3d', title: 'Taller 3D', text: 'Piezas impresas a pedido para tu mesa de juego. Mándanos tu idea con fotos.', to: '/taller' },
-  { icon: 'party', title: 'Celebra en el sector', text: 'Cumpleaños y grupos: aparta una zona para jugar y festejar.', to: '/eventos#celebra' },
+  { icon: 'party', title: 'Celebra en el sector', text: 'Cumpleaños y grupos: aparta una zona para jugar y festejar.', to: '/celebra' },
 ]
 
 export default function ShopHome() {

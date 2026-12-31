@@ -49,9 +49,9 @@ export function Celebra() {
         </div>
         <Mascot pose="welcome" className="w-40 self-start hidden md:block" />
       </div>
-      <div className="mt-6 border-t border-s7-line pt-5">
+      <div id="pedir" className="mt-6 border-t border-s7-line pt-5 scroll-mt-32">
         <p className="text-white font-semibold mb-3">Pide tu evento</p>
-        {!isCustomer ? <p className="text-gray-300 text-sm"><Link to="/entrar?from=/eventos%23celebra" className="text-s7-neon">Entra o crea tu cuenta</Link> para pedirlo; así te avisamos y lo ves en Mi cuenta.</p>
+        {!isCustomer ? <p className="text-gray-300 text-sm"><Link to="/entrar?from=/celebra%23pedir" className="text-s7-neon">Entra o crea tu cuenta</Link> para pedirlo; así te avisamos y lo ves en Mi cuenta.</p>
           : msg?.ok ? <p className="text-green-400">{msg.text} <Link to="/cuenta" className="text-s7-neon">Mi cuenta →</Link></p> : (
           <div className="grid sm:grid-cols-4 gap-3 text-sm text-gray-400">
             <label>Fecha<input type="date" min={min} value={f.date} onChange={e => setF({ ...f, date: e.target.value })} className={input} /></label>
@@ -69,5 +69,32 @@ export function Celebra() {
           </div>)}
       </div>
     </section>
+  )
+}
+
+
+/** /celebra: its own page, with the three steps up front so it's clear how to book (owner feedback). */
+export default function CelebraPage() {
+  const steps: [string, string][] = [
+    ['Elige fecha y zona', 'Dinos cuándo, cuántas horas y cuántas personas. Si no sabes qué zona, te recomendamos una.'],
+    ['Manda tu solicitud', 'Con tu cuenta, en el formulario de abajo. No pagas nada todavía.'],
+    ['Te confirmamos', 'Te respondemos por correo con el precio y la confirmación. El estado está en Mi cuenta.'],
+  ]
+  return (
+    <div className="py-6">
+      <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// celebra en sector seven</p>
+      <h1 className="text-3xl sm:text-4xl font-bold text-white">Reserva para tu cumpleaños o tu grupo</h1>
+      <ol className="mt-6 grid sm:grid-cols-3 gap-3">
+        {steps.map(([t, d], i) => (
+          <li key={t} className={`${panel} p-4`}>
+            <span className="font-s7-mono text-2xl text-s7-neon">{i + 1}</span>
+            <p className="text-white font-semibold mt-1">{t}</p>
+            <p className="text-sm text-gray-400 mt-1">{d}</p>
+          </li>
+        ))}
+      </ol>
+      <a href="#pedir" className="inline-block mt-6 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3">Pedir mi evento ↓</a>
+      <Celebra />
+    </div>
   )
 }

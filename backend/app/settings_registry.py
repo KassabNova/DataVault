@@ -141,7 +141,7 @@ register(SettingDef(key="pickup_policy_text", kind="str", group="store", label="
                     default="Apartas en línea sin pagar nada y eliges el día para recoger, a partir de mañana. Te avisamos por correo "
                             "cuando tu pedido está listo. Pagas al recogerlo, en efectivo, tarjeta o transferencia, mencionando tu "
                             "número de pedido. Si ya no puedes pasar, cancélalo desde Mis pedidos o avísanos por WhatsApp para "
-                            "liberar el producto. Texto provisional: ajústalo a las reglas de la tienda."))
+                            "liberar el producto."))
 register(SettingDef(key="loyalty_terms_text", kind="str", group="loyalty", label="Términos del programa de puntos (texto)",
                     default="Ganas puntos en cada compra con tu cuenta (1 punto = $1 MXN al canjear). Lo que pagas con crédito de tienda "
                             "no genera puntos. Los puntos se canjean en caja como descuento, en múltiplos de 50 y hasta la mitad del ticket. "
@@ -155,7 +155,7 @@ for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Direcci
 # Public store info, shown in the online shop's "Visítanos" section and footer.
 for _key, _label, _default in (
     ("store_display_name", "Nombre en la tienda online", "Sector Seven"),
-    ("store_tagline", "Frase de portada", "Singles, sellado, juegos de mesa, torneos, ludoteca y taller 3D en Zapopan. Tu sector para jugar."),
+    ("store_tagline", "Frase de portada", "TCG, juegos de mesa, torneos, ludoteca y taller 3D en GDL. Tu sector para jugar."),
     ("store_address", "Dirección", ""),
     ("store_hours", "Horario (una línea por día o rango)", ""),
     ("store_phone", "Teléfono", ""),
@@ -184,8 +184,7 @@ register(SettingDef(key="ludoteca_rules_text", kind="str", group="ludoteca", lab
                             "Revisa que el juego esté completo al abrirlo y al regresarlo.\n"
                             "Nada de comida grasosa sobre los componentes; las bebidas, lejos de las cartas.\n"
                             "Si algo se rompe o se pierde, avísanos: no pasa nada, solo queremos saberlo.\n"
-                            "Los juegos de la ludoteca no salen de la tienda.\n"
-                            "Texto provisional: ajústalo a las reglas de la tienda."))
+                            "Los juegos de la ludoteca no salen de la tienda."))
 for _k, _d, _l, _mx in (("stack_capacity", 100, "Cartas por pila (capacidad)", 1000), ("stack_refill_below", 50, "Rellenar pilas con menos de", 1000),
                         ("drawer_capacity", 30, "Pilas por cajón (aviso de cajón lleno)", 500),
                         ("binder_special_cents", 30000, "Carpeta especial desde (centavos, mercado TCGplayer × tipo de cambio, sin IVA)", 10**8),
@@ -309,7 +308,7 @@ register(SettingDef(key="private_events_included", kind="str", group="store", la
 register(SettingDef(key="private_events_prices", kind="str", group="store", label="Eventos privados: precios",
                     default="Cotiza según la zona, el horario y las personas."))
 register(SettingDef(key="private_events_rules", kind="str", group="store", label="Eventos privados: reglas de la casa",
-                    default="Reserva con al menos 3 días de anticipación.\nEl horario incluye montaje y limpieza.\nTexto provisional: ajústalo a las reglas de la tienda."))
+                    default="Reserva con al menos 3 días de anticipación.\nEl horario incluye montaje y limpieza."))
 # E9 task 7: Wizards Store & Event Locator id (locator.wizards.com/store/<id>); empty = no import
 register(SettingDef(key="wizards_store_id", kind="str", default="", group="store", label="Número de tienda en el localizador de Wizards",
                     description="El número al final de locator.wizards.com/store/…; vacío = no se importan eventos."))

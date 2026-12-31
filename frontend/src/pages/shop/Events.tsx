@@ -9,7 +9,6 @@ import { gameStyle, money } from '../../components/shop/data'
 import { SectionHeading } from '../../components/shop/ui'
 import { Mascot } from '../../components/Mascot'
 import { useGames } from '../../services/games'
-import { Celebra } from './Celebra'
 
 export interface PublicEvent {
   id: number; title: string; kind: string; game_id: string | null; format: string | null; starts_at: string; ends_at: string
@@ -108,7 +107,10 @@ export default function Events() {
         </div>
       )}
 
-      <Celebra />
+      <Link to="/celebra" className="mt-12 block s7-cut-sm border border-s7-neon bg-s7-panel/80 hover:bg-s7-wall/30 p-5">
+        <span className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan">// privado</span>
+        <span className="block text-white font-semibold text-lg mt-1">¿Cumpleaños o grupo? Reserva una zona para celebrar →</span>
+      </Link>
       <p className="text-xs text-gray-500 mt-6">Agrega la cartelera a tu calendario: <a href="/api/v1/public/events/calendar.ics" className="text-s7-neon">calendario .ics</a></p>
     </div>
   )

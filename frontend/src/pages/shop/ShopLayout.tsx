@@ -189,7 +189,7 @@ function ShopFooter() {
           <Link to="/juegos-de-mesa" className="block hover:text-white">Juegos de mesa</Link>
           <Link to="/ludoteca" className="block hover:text-white">Ludoteca</Link>
           <Link to="/taller" className="block hover:text-white">Taller 3D</Link>
-          <Link to="/eventos#celebra" className="block hover:text-white">Celebra aquí</Link>
+          <Link to="/celebra" className="block hover:text-white">Celebra aquí</Link>
           <Link to="/cuenta" className="block hover:text-white">Mi cuenta: puntos y crédito</Link>
           <Link to="/mis-pedidos" className="block hover:text-white">Mis pedidos</Link>
         </div>
