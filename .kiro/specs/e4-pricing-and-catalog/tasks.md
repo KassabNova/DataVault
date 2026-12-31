@@ -74,10 +74,11 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R5.3_
   - Done 2026-12-30: ExchangeRatePanel in Configuración → Precios (current rate, last change and author, history from the audit log via `GET /admin/settings/usd_to_mxn/history`, «Ver efecto» via `/usd_to_mxn/impact` before «Guardar»: % change, flagged Sugerido count before/after, binder level changes; warning at ≥10 %). Saving triggers the price_check job.
 
-- [ ] 11. Remove the old price pipeline
+- [x] 11. Remove the old price pipeline
   - After every enabled game has synced successfully: backup, drop `price_record`, remove `services/tcgtracking.py`, `workers/price_sync.py` and TCGTracking adapter code; point remaining readers at `current_price`.
   - _R4.4_
   - D13: do it after task 9 has moved every game to TCGCSV; also removes the adapters' catalog import (keep search helpers only if still used).
+  - Done 2026-12-30 (758261c): migration d6a7b8c9d000 drops `price_record` (backup taken by the migration env), disables the `price_sync` job; removed `services/tcgtracking.py`, `jobs/handlers/price_sync.py`, the Pokémon/Lorcana/FaB/Yu-Gi-Oh/SWU/One Piece/Riftbound adapters (registry keeps only mtg for scryfall_sync), `POST /cards/import` (Riftbound CSV via the old adapter) and `GET /prices/history`; `/prices/lookup` and `calculate_store_prices` read only `current_price`. Also split finishes (finish_of): cold, rainbow, limited, first, first_foil, first_cold, first_rainbow; TCGCSV card prices for Lorcana/FaB/Pokémon/Yu-Gi-Oh cleared and re-synced (run 120, 0 failures): e.g. Lorcana normal 3,208 · cold 2,932 · foil 535; FaB normal · rainbow · cold · 1st Ed. variants; Yu-Gi-Oh first 36,926 · normal 21,357 · limited 2,589.
 
 - [x] 5b. Missing images and catalog readability
   - Store no image URL when `imageCount = 0`; `CardImage` component with card-back fallback (uploaded per game or drawn); catalog tiles with the price always visible (Normal / ✦ Foil, `mid` marker when market is missing), larger grid, list view with Normal and Foil columns.
