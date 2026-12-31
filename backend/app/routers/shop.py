@@ -89,6 +89,34 @@ def _by_condition(copies: list[Sku]) -> list[dict]:
     return out
 
 
+async def _variant_tiles(db, enabled, keys: list[tuple[str, str]]) -> list[dict]:
+    """Shop tiles for (card, finish) variants, in the given order: cheapest copy, a price per condition, total
+    available (E11 R1.3). Variants with no copy online are dropped."""
+    if not keys:
+        return []
+    cards = {c.id: c for c in (await db.execute(select(Card).where(Card.id.in_({k[0] for k in keys})))).scalars()}
+    skus = (await db.execute(select(Sku).where(Sku.card_id.in_(list(cards)), Sku.category_id == "single", *_online(enabled))
+                             .order_by(Sku.shelf_price_cents))).scalars().all()
+    sets = {cs.id: cs for cs in (await db.execute(select(CardSet).where(
+        CardSet.id.in_({c.set_id for c in cards.values()})))).scalars()} if cards else {}
+    by_key: dict[tuple, list[Sku]] = {}
+    for s_ in skus:
+        by_key.setdefault((s_.card_id, s_.finish), []).append(s_)
+    items = []
+    for key in keys:
+        copies = by_key.get(key, [])
+        if not copies or key[0] not in cards:
+            continue
+        c = cards[key[0]]
+        cs = sets.get(c.set_id)
+        items.append({**_card_item(copies[0], c), "available": sum(_available(x) for x in copies), "base_name": _base_name(c),
+                      "treatment": c.treatment, "set_code": cs.code if cs else None, "set_name": cs.name if cs else None,
+                      "conditions": [k for k in CONDITIONS if any(x.condition == k for x in copies)],
+                      "by_condition": _by_condition(copies),
+                      "several_prices": len({x.shelf_price_cents for x in copies}) > 1})
+    return items
+
+
 @router.get("/cards")
 async def browse_cards(q: str | None = None, game: str | None = None, sort: str = "name", treatment: str | None = None,
                        page: int = Query(1, ge=1), per_page: int = Query(24, ge=1, le=48),
@@ -125,27 +153,7 @@ async def browse_cards(q: str | None = None, game: str | None = None, sort: str 
         order = {"new": sub.c.created.desc(), "price_asc": sub.c.price.asc(), "price_desc": sub.c.price.desc()}.get(sort, sub.c.name)
     groups = (await db.execute(sel.order_by(order, sub.c.name, sub.c.card_id, sub.c.finish)
                                .offset((page - 1) * per_page).limit(per_page))).all()
-    keys = [(g.card_id, g.finish) for g in groups]
-    cards = {c.id: c for c in (await db.execute(select(Card).where(Card.id.in_({k[0] for k in keys})))).scalars()} if keys else {}
-    skus = (await db.execute(select(Sku).where(Sku.card_id.in_(list(cards)), *where[:1], *_online(enabled))
-                             .order_by(Sku.shelf_price_cents))).scalars().all() if keys else []
-    sets = {cs.id: cs for cs in (await db.execute(select(CardSet).where(
-        CardSet.id.in_({c.set_id for c in cards.values()})))).scalars()} if cards else {}
-    by_key: dict[tuple, list[Sku]] = {}
-    for s_ in skus:
-        by_key.setdefault((s_.card_id, s_.finish), []).append(s_)
-    items = []
-    for g in groups:
-        copies = by_key.get((g.card_id, g.finish), [])
-        if not copies:
-            continue
-        c = cards[g.card_id]
-        cs = sets.get(c.set_id)
-        items.append({**_card_item(copies[0], c), "available": int(g.available or 0), "base_name": _base_name(c),
-                      "treatment": c.treatment, "set_code": cs.code if cs else None, "set_name": cs.name if cs else None,
-                      "conditions": [k for k in CONDITIONS if any(x.condition == k for x in copies)],
-                      "by_condition": _by_condition(copies),
-                      "several_prices": len({x.shelf_price_cents for x in copies}) > 1})
+    items = await _variant_tiles(db, enabled, [(g.card_id, g.finish) for g in groups])
     return {"items": items, "total": total, "page": page,
             **({"popular_note": await popularity.note(db, game)} if sort == "popular" else {}),
             "treatments": sorted(({"tag": t, "count": n[0]} for t, n in facets.items()), key=lambda x: -x["count"])[:15]}
@@ -271,13 +279,26 @@ async def home(db: AsyncSession = Depends(get_db)):
     categories = [{"id": cid, "name": cats[cid].name if cid in cats else cid, "count": per_cat.get(cid, 0)}
                   for cid in ("single", *SHOP_CATEGORIES)]
 
+    # newest arrivals: one tile per card + finish (conditions inside), like the catalog (E11)
     newest = (await db.execute(select(Sku).where(*online).order_by(Sku.created_at.desc(), Sku.id.desc())
-                               .limit(12))).scalars().all()
-    cards = {c.id: c for c in (await db.execute(select(Card).where(
-        Card.id.in_([s.card_id for s in newest if s.card_id])))).scalars()}
-    images = await _images(db, newest)
-    arrivals = [(_card_item(s, cards[s.card_id]) if s.card_id in cards else _product_item(s, images)) for s in newest
-                if (s.category_id == "single" and s.card_id in cards) or s.category_id in SHOP_CATEGORIES]
+                               .limit(120))).scalars().all()
+    picks: list[tuple[str, object]] = []
+    seen: set = set()
+    for s_ in newest:
+        if s_.category_id == "single" and s_.card_id:
+            key = ("card", (s_.card_id, s_.finish))
+        elif s_.category_id in SHOP_CATEGORIES:
+            key = ("product", s_.id)
+        else:
+            continue
+        if key not in seen:
+            seen.add(key)
+            picks.append((key[0], key[1] if key[0] == "card" else s_))
+        if len(picks) == 12:
+            break
+    tiles = {(t["card_id"], t["finish"]): t for t in await _variant_tiles(db, enabled, [k for kind, k in picks if kind == "card"])}
+    images = await _images(db, [x for kind, x in picks if kind == "product"])
+    arrivals = [tiles[x] if kind == "card" else _product_item(x, images) for kind, x in picks if kind == "product" or x in tiles]
 
     from datetime import datetime, timedelta
     now = datetime.utcnow()
