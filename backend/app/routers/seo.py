@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from html import escape
-from urllib.parse import quote, urlencode
+
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
+from app.catalog.slugs import card_path, split_path
 from app.catalog.treatments import split_name
 from app.config import settings
 from app.database import get_db
@@ -100,7 +101,7 @@ async def _card_head(db, enabled, card_id: str, finish: str | None) -> str | Non
     set_part = f"{cs.code.upper()} {number}" if cs else number
     name = f"{base} ({set_part}){' / ' + variant if variant else ''}"
     price = min((s.shelf_price_cents for s in stock), default=None) or min((s.shelf_price_cents for s in mine), default=None)
-    url = f"{_base()}/carta?{urlencode({'id': card.id, 'finish': finish})}"
+    url = f"{_base()}{card_path(card.slug, card.id, finish)}"
     image = _abs(card.img_large)
     meta = json.loads(card.metadata_) if card.metadata_ else {}
     set_name = cs.name if cs else card.set_id
@@ -193,6 +194,10 @@ async def head(path: str, request: Request, db: AsyncSession = Depends(get_db)):
     try:
         if path == "carta" and q.get("id"):
             html = await _card_head(db, enabled, q["id"][:200], q.get("finish"))
+        elif path.startswith("carta/"):
+            slug, fin = split_path(path[6:])
+            cid = (await db.execute(select(Card.id).where(Card.slug == slug[:220]))).scalar()
+            html = await _card_head(db, enabled, cid, fin) if cid else None
         elif path.startswith("producto/") and path.split("/", 1)[1].isdigit():
             html = await _product_head(db, enabled, int(path.split("/", 1)[1]))
     except Exception:  # noqa: BLE001 - a broken record must not break the page
@@ -210,10 +215,10 @@ async def sitemap(db: AsyncSession = Depends(get_db)):
     enabled = await enabled_game_ids(db)
     base = _base()
     urls = [f"{base}/"] + [f"{base}/{p}" for p in SECTIONS if p]
-    rows = (await db.execute(select(Sku.card_id, Sku.finish).where(
+    rows = (await db.execute(select(Sku.card_id, Sku.finish, Card.slug).join(Card, Card.id == Sku.card_id).where(
         Sku.category_id == "single", Sku.card_id.is_not(None), *_online(enabled), Sku.online_quantity > 0,
         Sku.quantity > Sku.reserved_quantity).distinct().limit(SITEMAP_MAX))).all()
-    urls += [f"{base}/carta?id={quote(cid, safe='')}&amp;finish={fin}" for cid, fin in rows]
+    urls += [escape(f"{base}{card_path(slug, cid, fin)}") for cid, fin, slug in rows]
     pids = (await db.execute(select(Sku.id).where(Sku.category_id.in_(SHOP_CATEGORIES), *_online(enabled))
                              .limit(SITEMAP_MAX))).scalars().all()
     urls += [f"{base}/producto/{i}" for i in pids]

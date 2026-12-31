@@ -31,6 +31,7 @@ class Card(Base):
     print_group: Mapped[str | None] = mapped_column(String)
     # E7: local mirror URLs of the primary front image (thumb ≈ small, normal ≈ normal/large); NULL = not mirrored yet
     local_thumb: Mapped[str | None] = mapped_column(String)
+    slug: Mapped[str | None] = mapped_column(String, unique=True)   # readable URL, app/catalog/slugs.py
     local_normal: Mapped[str | None] = mapped_column(String)
 
     @property

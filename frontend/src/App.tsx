@@ -82,6 +82,7 @@ export default function App() {
           <Route path="torneo/:code" element={<TournamentLive />} />
           <Route path="catalogo" element={<ShopBrowse />} />
           <Route path="carta" element={<ShopCard />} />
+          <Route path="carta/*" element={<ShopCard />} />
           <Route path="producto/:id" element={<ProductPage />} />
           <Route path="carrito" element={<ShopCheckout />} />
           <Route path="mis-pedidos" element={<MyOrders />} />

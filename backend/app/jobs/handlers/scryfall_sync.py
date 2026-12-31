@@ -26,6 +26,8 @@ class ScryfallSync(JobHandler):
         new = await adapter._import_cards(path, None)            # INSERT OR IGNORE: only new printings are added
         async with ctx.session_factory() as db:
             stats = await apply_bulk(db, iter_bulk_cards(path))
+            from app.catalog.slugs import fill
+            stats["slugs_added"] = await fill(db)
             await db.commit()
             try:                                                   # E11: set symbols; a failure here doesn't fail the prices
                 stats["set_icons"] = await sync_icons(db)

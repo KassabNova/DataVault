@@ -6,6 +6,7 @@ import { CategoryIcon } from './icons.tsx'
 import { Foil } from './Foil.tsx'
 import { foilTracking } from './foilTracking.ts'
 import { finishName, isFoil } from '../../services/finish'
+import { cardPath } from '../../services/cardPath'
 
 /** Kicker + exploding heading used on every section of the shop. */
 export function SectionHeading({ kicker, title, action }: { kicker: string; title: string; action?: { to: string; label: string } }) {
@@ -43,7 +44,7 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
   const foil = isCard && isFoil(item.finish)
   const name = isCard ? item.base_name ?? item.name : item.name
   const href = isCard && item.card_id
-    ? `/carta?id=${encodeURIComponent(item.card_id)}${item.finish ? `&finish=${item.finish}` : ''}` : `/producto/${item.id}`
+    ? cardPath(item.slug, item.card_id, item.finish, true) : `/producto/${item.id}`
   const variant = isCard ? [item.treatment, item.finish && item.finish !== 'normal' ? finishName(item.finish) : null].filter(Boolean).join(' / ') : ''
   return (
     <article {...(foil ? foilTracking : {})} className="group relative flex flex-col bg-s7-panel/80 border border-s7-line hover:border-s7-violet s7-cut-sm transition-colors">

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
 from app.catalog import popularity
+from app.catalog.slugs import URL_TO_FINISH
 from app.catalog.treatments import split_name
 from app.database import get_db
 from app.models.card import Card, CardPopularity
@@ -48,7 +49,7 @@ def _order(sort: str, name_col):
 
 def _card_item(s: Sku, c: Card) -> dict:
     return {
-        "id": s.id, "kind": "card", "card_id": c.id, "name": c.name_en, "image_url": c.img_small,
+        "id": s.id, "kind": "card", "card_id": c.id, "slug": c.slug, "name": c.name_en, "image_url": c.img_small,
         "rarity": c.rarity, "set_id": c.set_id, "condition": s.condition, "language": s.language,
         "is_foil": s.finish in FOIL_FINISHES, "finish": s.finish, "price": float(from_cents(s.shelf_price_cents)),
         "price_cents": s.shelf_price_cents, "available": _available(s), "game_id": s.game_id,
@@ -353,14 +354,20 @@ async def _market_by_card(db, cards: list[Card], rate) -> dict[str, dict[str, in
 
 
 @router.get("/card")
-async def card_detail(request: Request, id: str, finish: str | None = None, db: AsyncSession = Depends(get_db)):
+async def card_detail(request: Request, id: str | None = None, slug: str | None = None, finish: str | None = None,
+                      db: AsyncSession = Depends(get_db)):
     """One card for the shop's detail page (E11 R1, R4): every copy we sell online by condition and finish, the
     finish shown (`finish`, default the cheapest in stock), the card's finishes with price and stock, and every
     other printing of the same card (same print group), in stock first, then cheapest first."""
-    card = await db.get(Card, id)
+    if slug:
+        card = (await db.execute(select(Card).where(Card.slug == slug[:220].strip("/")))).scalar_one_or_none()
+        finish = URL_TO_FINISH(finish) if finish else None
+    else:
+        card = await db.get(Card, id) if id else None
     enabled = await enabled_game_ids(db)
     if card is None or card.game_id not in enabled:
         raise HTTPException(404, "card not found")
+    id = card.id
     card_set = await db.get(CardSet, card.set_id)
     skus = (await db.execute(select(Sku).where(Sku.card_id == id, *_online(enabled))
                              .order_by(Sku.shelf_price_cents.desc()))).scalars().all()
@@ -400,7 +407,7 @@ async def card_detail(request: Request, id: str, finish: str | None = None, db: 
     await popularity.count_view(db, card.id, request.headers.get("user-agent"))     # E4 R12 signal (b)
     await db.commit()
     return {
-        "card": {"id": card.id, "name": card.name_en, "base_name": _base_name(card), "game_id": card.game_id,
+        "card": {"id": card.id, "slug": card.slug, "name": card.name_en, "base_name": _base_name(card), "game_id": card.game_id,
                  "rarity": card.rarity, "card_type": card.card_type, "collector_number": card.collector_number,
                  "treatment": card.treatment, "set": _set_info(card_set, card.set_id),
                  "image_url": card.img_large},
@@ -441,7 +448,7 @@ async def _other_printings(db, card: Card, enabled, rate) -> tuple[list[dict], i
             ours = min((s.shelf_price_cents for s in copies), default=None)
             ref = market.get(c.id, {}).get(f)
             cents = ours if ours is not None else ref
-            items.append({"card_id": c.id, "finish": f, "name": c.name_en, "base_name": _base_name(c),
+            items.append({"card_id": c.id, "slug": c.slug, "finish": f, "name": c.name_en, "base_name": _base_name(c),
                           "collector_number": c.collector_number, "treatment": c.treatment,
                           "set": _set_info(sets.get(c.set_id), c.set_id), "image_url": c.img_small,
                           "available": avail, "price": float(from_cents(cents)) if cents is not None else None,

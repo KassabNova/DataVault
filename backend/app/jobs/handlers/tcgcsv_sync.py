@@ -254,6 +254,9 @@ class TcgcsvSyncHandler(JobHandler):
                     state.last_status = "partial" if g["failed"] else "ok"
                 await db.commit()
                 store.set_data_date(game_id, g["data_date"])
+            from app.catalog.slugs import fill        # readable URLs for new cards
+            ctx.summary["slugs_added"] = await fill(db)
+            await db.commit()
         self._count(ctx)
 
     async def close(self, ctx: RunContext) -> None:

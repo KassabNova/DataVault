@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { cardPath, splitCardPath } from '../../services/cardPath'
 import { api } from '../../services/api'
 import { finishName, isFoil } from '../../services/finish'
 import { gameStyle, money, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
@@ -13,11 +14,11 @@ import { useCart } from './ShopCart'
 interface Offer extends ShopItem { languages: string[] }
 interface FinishOption { finish: string; available: number; sold_out: boolean; price: number | null; market_mxn: number | null }
 interface Printing {
-  card_id: string; finish: string; name: string; base_name: string; collector_number: string; treatment: string | null
+  card_id: string; slug: string | null; finish: string; name: string; base_name: string; collector_number: string; treatment: string | null
   set: SetRef; image_url: string | null; available: number; price: number | null; price_kind: 'ours' | 'market' | null
 }
 interface CardDetail {
-  card: { id: string; name: string; base_name: string; game_id: string; rarity: string | null; card_type: string | null
+  card: { id: string; slug: string | null; name: string; base_name: string; game_id: string; rarity: string | null; card_type: string | null
           collector_number: string; treatment: string | null; set: SetRef; image_url: string | null }
   finish: string
   finishes: string[]
@@ -39,14 +40,17 @@ const CONDITION_HELP: Record<string, string> = {
 const number = (n: string) => n.replace(/#\d+$/, '')
 const variantLabel = (treatment: string | null, finish: string) =>
   [treatment, finish !== 'normal' ? finishName(finish) : null].filter(Boolean).join(' / ')
-const cardUrl = (id: string, finish: string) => `/carta?id=${encodeURIComponent(id)}&finish=${finish}`
 
-/** /carta?id=<card id>&finish=<finish>: one printing and finish, its copies by condition, and its other printings. */
+/** /carta/<game>/<set>/<number>-<name>[/<finish>] (or the old /carta?id=): one printing and finish, its copies by condition, and its other printings. */
 export default function ShopCard() {
   const [params] = useSearchParams()
-  const id = params.get('id') ?? ''
-  const wanted = params.get('finish') ?? ''
-  const key = `${id}|${wanted}`
+  const rest = useParams()['*'] ?? ''
+  const navigate = useNavigate()
+  const fromPath = rest ? splitCardPath(rest) : null
+  const id = fromPath ? '' : params.get('id') ?? ''
+  const slug = fromPath?.slug ?? ''
+  const wanted = fromPath ? fromPath.finish ?? '' : params.get('finish') ?? ''
+  const key = `${id}|${slug}|${wanted}`
   const [state, setState] = useState<{ key: string; data: CardDetail | null; error: boolean }>({ key: '', data: null, error: false })
   const { data: { store } } = useShopData()
   const { addItem } = useCart()
@@ -54,11 +58,17 @@ export default function ShopCard() {
 
   useEffect(() => {
     let cancelled = false
-    api.get<CardDetail>('/public/shop/card', { params: { id, finish: wanted || undefined } })
+    api.get<CardDetail>('/public/shop/card', { params: slug ? { slug, finish: wanted || undefined } : { id, finish: wanted || undefined } })
       .then(r => { if (!cancelled) setState({ key, data: r.data, error: false }) })
       .catch(() => { if (!cancelled) setState({ key, data: null, error: true }) })
     return () => { cancelled = true }
-  }, [id, wanted, key])
+  }, [id, slug, wanted, key])
+
+  // an old /carta?id= link: show the readable address instead
+  useEffect(() => {
+    const d = state.data
+    if (d && !slug && d.card.slug) navigate(cardPath(d.card.slug, d.card.id, wanted || null), { replace: true })
+  }, [state.data, slug, wanted, navigate])
 
   // Same title the server puts in the page head (E11 R7), kept current while browsing between printings
   useEffect(() => {
@@ -121,7 +131,7 @@ export default function ShopCard() {
               <p className="font-s7-mono text-[10px] uppercase tracking-widest text-gray-500 mb-2">Acabado</p>
               <div className="flex flex-wrap gap-2">
                 {finish_options.map(o => (
-                  <Link key={o.finish} to={cardUrl(card.id, o.finish)} replace aria-current={o.finish === finish ? 'true' : undefined}
+                  <Link key={o.finish} to={cardPath(card.slug, card.id, o.finish, true)} replace aria-current={o.finish === finish ? 'true' : undefined}
                     className={`s7-cut-sm border px-3 py-2 text-sm transition-colors ${o.finish === finish
                       ? 'border-s7-neon bg-s7-violet/30 text-white'
                       : o.sold_out ? 'border-s7-line text-gray-500 hover:border-gray-400' : 'border-s7-line text-gray-200 hover:border-s7-neon'}`}>
@@ -227,7 +237,7 @@ function PrintingGrid({ items }: { items: Printing[] }) {
         const out = p.available === 0
         return (
           <li key={`${p.card_id}|${p.finish}`}>
-            <Link to={cardUrl(p.card_id, p.finish)}
+            <Link to={cardPath(p.slug, p.card_id, p.finish, true)}
               className="flex items-center gap-3 s7-cut-sm border border-s7-line bg-s7-panel/60 hover:border-s7-neon p-2 transition-colors">
               <Foil on={isFoil(p.finish) && !out} className="relative h-[70px] w-[50px] shrink-0 bg-s7-night">
                 {p.image_url && <img src={p.image_url} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-contain ${out ? 'opacity-60 grayscale' : ''}`} />}

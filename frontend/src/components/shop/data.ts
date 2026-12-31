@@ -13,7 +13,7 @@ export interface ShopItem {
   available: number; game_id: string | null; card_id?: string; condition?: string; language?: string; is_foil?: boolean
   rarity?: string | null; product_type?: string
   // singles (E11): one tile per card + finish
-  finish?: string; treatment?: string | null; base_name?: string; set_code?: string | null; set_name?: string | null
+  slug?: string | null; finish?: string; treatment?: string | null; base_name?: string; set_code?: string | null; set_name?: string | null
   conditions?: string[]; several_prices?: boolean
   by_condition?: { sku_id: number; condition: string; language: string; price: number; price_cents: number; available: number }[]
 }

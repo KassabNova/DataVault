@@ -20,6 +20,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.catalog.slugs import card_path
 from app.config import secret_key, settings
 from app.models.card import Card
 from app.models.customer import Customer, StockAlert
@@ -121,7 +122,7 @@ async def describe(db: AsyncSession, alerts: list[StockAlert]) -> list[dict]:
         c = cards.get(a.card_id)
         s = sets.get(c.set_id) if c else None
         name = (c.name_en if c.game_id == "mtg" else split_name(c.game_id, c.name_en)[0]) if c else a.card_id
-        out.append({"id": a.id, "card_id": a.card_id, "finish": a.finish, "any_printing": a.finish is None,
+        out.append({"id": a.id, "card_id": a.card_id, "slug": c.slug if c else None, "finish": a.finish, "any_printing": a.finish is None,
                     "name": name, "set_code": s.code if s else None, "set_name": s.name if s else None,
                     "collector_number": c.collector_number if c else None, "treatment": c.treatment if c else None,
                     "image_url": c.img_small if c else None, "max_price_cents": a.max_price_cents,
@@ -159,7 +160,7 @@ async def run(db: AsyncSession, now: datetime | None = None) -> dict:
                 cards[v["card_id"]] = card
                 lines.append({"name": card.name_en, "number": card.collector_number, "set": card.set_id.split(":", 1)[-1].upper(),
                               "finish": v["finish"], "price_cents": v["price_cents"],
-                              "url": f"{settings.public_base_url.rstrip('/')}/carta?id={card.id}&finish={v['finish']}",
+                              "url": settings.public_base_url.rstrip('/') + card_path(card.slug, card.id, v["finish"]),
                               "remove": remove_url(a.id)})
         ok = await email.send(db, c.email, "stock_alert", c.locale or "es", name=c.name, items=lines,
                               url=f"{settings.public_base_url.rstrip('/')}/cuenta")

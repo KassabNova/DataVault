@@ -8,6 +8,7 @@ import { useSession } from '../../app/session'
 import { Mascot } from '../../components/Mascot'
 import { TournamentHistoryTable } from '../../components/TournamentHistory'
 import { useTournamentHistory } from '../../services/tournamentHistory'
+import { cardPath } from '../../services/cardPath'
 
 interface Me {
   id: number; name: string; email: string; code: string; credit_cents: number; points_cents: number; points: number
@@ -211,7 +212,7 @@ function MyEvents() {
 }
 
 
-interface MyAlert { id: number; card_id: string; finish: string | null; any_printing: boolean; name: string; set_code: string | null
+interface MyAlert { id: number; card_id: string; slug: string | null; finish: string | null; any_printing: boolean; name: string; set_code: string | null
   collector_number: string | null; treatment: string | null; image_url: string | null; max_price_cents: number | null; notified_at: string | null }
 
 /** E11 R6: «Avísame» alerts; a sent alert stays listed (closed) until removed or asked again. */
@@ -228,7 +229,7 @@ function MyAlerts() {
         {rows.map(a => (
           <li key={a.id} className="py-2 flex items-center gap-3">
             {a.image_url ? <img src={a.image_url} alt="" className="w-8 rounded-sm" loading="lazy" /> : <span className="w-8" />}
-            <Link to={`/carta?id=${encodeURIComponent(a.card_id)}${a.finish ? `&finish=${a.finish}` : ''}`} className="flex-1 min-w-0 hover:text-s7-neon text-white">
+            <Link to={cardPath(a.slug, a.card_id, a.finish)} className="flex-1 min-w-0 hover:text-s7-neon text-white">
               <span className="block truncate">{a.name}{a.any_printing ? ' · cualquier impresión' : ` (${(a.set_code ?? '').toUpperCase()} ${a.collector_number ?? ''}${a.finish && a.finish !== 'normal' ? ` / ${a.finish}` : ''})`}</span>
               <span className="block text-xs text-gray-400">{a.notified_at ? `Te avisamos el ${new Date(a.notified_at + 'Z').toLocaleDateString('es-MX')}` : 'Esperando'}{a.max_price_cents ? ` · hasta ${formatMXN(a.max_price_cents)}` : ''}</span>
             </Link>
