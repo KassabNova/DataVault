@@ -1,6 +1,7 @@
 // Singles inventory (E1 task 11): single-card SKUs on the SKU API. Each row is
 // one (card, condition, language, finish). Prices are tax-included shelf prices.
 import { useCallback, useEffect, useState } from 'react'
+import { FINISH_LABEL } from '../services/finish'
 import { api } from '../services/api'
 import { formatMXN, parseMXN } from '../services/money'
 import { useGames } from '../services/games'
@@ -18,7 +19,7 @@ interface Single {
 }
 const PER_PAGE = 50
 const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG']
-const FINISH: Record<string, string> = { normal: '', foil: 'Foil', etched: 'Etched', reverse: 'Reverse Holo', first: '1st Edition' }
+const FINISH: Record<string, string> = { ...FINISH_LABEL, normal: '' }
 const field = 'border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm'
 
 export default function Inventory() {

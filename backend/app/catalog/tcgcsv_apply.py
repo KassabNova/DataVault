@@ -33,18 +33,34 @@ PRICE_COLUMNS = (("low_cents", "lowPrice"), ("mid_cents", "midPrice"),
 
 
 def finish_of(sub_type: str, is_single: bool) -> str:
+    """TCGCSV subTypeName → our finish. Each printing TCGplayer prices apart gets its own finish, so one product's
+    rows never overwrite each other: Holofoil ≠ Cold Foil (Lorcana), Rainbow ≠ Cold Foil and 1st vs Unlimited
+    Edition (FaB), 1st Edition / Unlimited / Limited (Yu-Gi-Oh), Holofoil ≠ Reverse Holofoil (Pokémon)."""
     if not is_single:
         return "none"
-    label = sub_type.lower()
+    label = " ".join(sub_type.lower().split())
+    first = label.startswith("1st edition")
+    for prefix in ("1st edition", "unlimited edition", "unlimited"):
+        if label.startswith(prefix):
+            label = label[len(prefix):].strip()
+            break
     if "etched" in label:
-        return "etched"
-    if "reverse" in label:          # Pokémon: a card can have both Holofoil and Reverse Holofoil
-        return "reverse"
-    if label.startswith("1st edition"):   # Yu-Gi-Oh: 1st Edition and Unlimited are priced apart
-        return "first"
-    if any(f in label for f in FOIL_LABELS):
-        return "foil"
-    return "normal"
+        base = "etched"
+    elif "reverse" in label:
+        base = "reverse"
+    elif "cold" in label:
+        base = "cold"
+    elif "rainbow" in label:
+        base = "rainbow"
+    elif label == "limited":
+        base = "limited"
+    elif any(f in label for f in FOIL_LABELS):
+        base = "foil"
+    else:
+        base = "normal"
+    if first:
+        return "first" if base == "normal" else f"first_{base}"
+    return base
 
 
 def is_single(row: dict) -> bool:

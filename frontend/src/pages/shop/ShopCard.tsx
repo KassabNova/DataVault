@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FINISH_LABEL } from '../../services/finish'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { gameStyle, money, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
@@ -16,7 +17,7 @@ interface CardDetail {
   in_stock: number
 }
 
-const FINISH: Record<string, string> = { normal: 'Normal', foil: 'Foil', etched: 'Etched', reverse: 'Reverse Holo', first: '1st Edition' }
+const FINISH = FINISH_LABEL
 const CONDITION_HELP: Record<string, string> = {
   NM: 'Como recién salida del sobre.',
   LP: 'Desgaste mínimo en orillas o esquinas.',

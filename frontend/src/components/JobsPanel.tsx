@@ -15,8 +15,8 @@ interface GameRow {
 }
 
 const LABELS: Record<string, string> = {
-  tcgcsv_sync: 'TCGCSV: precios, sellado y catálogo de Riftbound',
-  price_sync: 'Precios Scryfall / TCGTracking (legacy)',
+  tcgcsv_sync: 'TCGCSV: catálogo, sellado y precios (todos menos Magic)',
+  scryfall_sync: 'Magic: catálogo y precios de Scryfall',
   nightly_backup: 'Respaldo nocturno (base de datos y archivos)',
   reengagement_emails: 'Correos a clientes que no vienen',
 }
@@ -42,7 +42,6 @@ function gamesFor(job: string, games: GameRow[]): GameRow[] {
     return enabled.filter(g => g.tcgcsv_category_id)
       .sort((a, b) => (a.id !== 'riftbound' ? 1 : 0) - (b.id !== 'riftbound' ? 1 : 0) || a.name.localeCompare(b.name))
   }
-  if (job === 'price_sync') return enabled.filter(g => g.catalog_source !== 'tcgcsv')
   return []
 }
 

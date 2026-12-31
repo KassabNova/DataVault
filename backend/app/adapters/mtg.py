@@ -51,13 +51,6 @@ class Adapter(BaseAdapter):
         count = await self._import_cards(bulk_path, sets)
         return count
 
-    async def sync_prices(self, card_ids: list[str] | None = None) -> int:
-        """Extract prices from Scryfall bulk data (must run after sync_cards)."""
-        bulk_path = DATA_DIR / "scryfall_bulk.json"
-        if not bulk_path.exists():
-            bulk_path = await self._download_bulk_data()
-        return await self._extract_prices(bulk_path, card_ids)
-
     async def search(self, query: str, locale: str = "en") -> list[CardResult]:
         async with httpx.AsyncClient() as client:
             resp = await client.get(
@@ -219,63 +212,4 @@ class Adapter(BaseAdapter):
             await session.commit()
 
         logger.info("Import complete: %d cards, %d sets", count, len(sets_seen))
-        return count
-
-    async def _extract_prices(self, bulk_path: Path, card_ids: list[str] | None) -> int:
-        """Extract price data from Scryfall bulk JSON into PriceRecord."""
-        from app.models.price import PriceRecord
-
-        cards_data = iter_bulk_cards(bulk_path)
-
-        prices_batch = []
-        for c in cards_data:
-            if c.get("layout") in ("token", "double_faced_token", "art_series"):
-                continue
-            if c.get("digital", False):
-                continue
-
-            card_id = f"{GAME_ID}:{c['set']}:{c['collector_number']}"
-            if card_ids and card_id not in card_ids:
-                continue
-
-            prices = c.get("prices", {})
-            usd = prices.get("usd")
-            usd_foil = prices.get("usd_foil")
-            eur = prices.get("eur")
-
-            if usd or usd_foil:
-                prices_batch.append({
-                    "card_id": card_id,
-                    "source": "scryfall",
-                    "currency": "USD",
-                    "price_low": float(usd) if usd else None,
-                    "price_mid": float(usd) if usd else None,
-                    "price_high": float(usd_foil) if usd_foil else None,
-                    "price_market": float(usd) if usd else None,
-                })
-            if eur:
-                prices_batch.append({
-                    "card_id": card_id,
-                    "source": "scryfall",
-                    "currency": "EUR",
-                    "price_low": float(eur),
-                    "price_mid": float(eur),
-                    "price_high": float(prices.get("eur_foil") or eur),
-                    "price_market": float(eur),
-                })
-
-        # Bulk insert
-        batch_size = 5000
-        count = 0
-        async with async_session() as session:
-            conn = await session.connection()
-            for i in range(0, len(prices_batch), batch_size):
-                await conn.execute(
-                    PriceRecord.__table__.insert(),
-                    prices_batch[i:i + batch_size],
-                )
-                count += len(prices_batch[i:i + batch_size])
-            await session.commit()
-
-        logger.info("Price extraction complete: %d records", count)
         return count

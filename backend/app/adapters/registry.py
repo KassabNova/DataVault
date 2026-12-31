@@ -5,14 +5,7 @@ from app.adapters.base import BaseAdapter
 _registry: dict[str, BaseAdapter] = {}
 
 ADAPTER_MODULES = {
-    "mtg": "app.adapters.mtg",
-    "pokemon": "app.adapters.pokemon",
-    "lorcana": "app.adapters.lorcana",
-    "fab": "app.adapters.fab",
-    "riftbound": "app.adapters.riftbound",
-    "yugioh": "app.adapters.yugioh",
-    "swu": "app.adapters.swu",
-    "onepiece": "app.adapters.onepiece",
+    "mtg": "app.adapters.mtg",   # D13: every other game comes from TCGCSV (app.catalog.tcgcsv_apply)
 }
 
 

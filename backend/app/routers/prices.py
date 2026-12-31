@@ -7,7 +7,7 @@ from app.security.deps import require_owner
 from app.database import get_db
 from app.services import skus as sku_svc
 from app.models.card import Card
-from app.models.price import PriceRecord, PricingRule
+from app.models.price import PricingRule
 from app.services.pricing import calculate_store_prices
 from app.database import async_session
 from app.jobs.runner import create_run, sync_jobs
@@ -17,7 +17,7 @@ from app.models.job import Job, JobRun
 router = APIRouter(prefix="/api/v1", tags=["pricing"])
 
 
-PRICE_JOBS = ("tcgcsv_sync", "price_sync")
+PRICE_JOBS = ("tcgcsv_sync", "scryfall_sync")
 
 
 @router.get("/prices/sync-status")
@@ -54,40 +54,12 @@ async def get_card_prices(card_id: str = Query(...), db: AsyncSession = Depends(
 
     store_prices = await calculate_store_prices(db, card_id, card.game_id, card.rarity)
 
-    # Also get raw price records
-    records = (await db.execute(
-        select(PriceRecord)
-        .where(PriceRecord.card_id == card_id)
-        .order_by(desc(PriceRecord.fetched_at))
-        .limit(10)
-    )).scalars().all()
-
     return {
         "card_id": card_id,
         "card_name": card.name_en,
         "store": store_prices,
         "in_store": (await sku_svc.in_store(db, card_ids=[card_id])).get(card_id, []),
-        "records": [
-            {"source": r.source, "currency": r.currency, "market": r.price_market,
-             "low": r.price_low, "high": r.price_high, "fetched_at": r.fetched_at.isoformat() if r.fetched_at else None}
-            for r in records
-        ],
     }
-
-
-@router.get("/prices/history")
-async def get_price_history(card_id: str = Query(...), limit: int = 50, db: AsyncSession = Depends(get_db)):
-    records = (await db.execute(
-        select(PriceRecord)
-        .where(PriceRecord.card_id == card_id)
-        .order_by(desc(PriceRecord.fetched_at))
-        .limit(limit)
-    )).scalars().all()
-    return [
-        {"source": r.source, "currency": r.currency, "market": r.price_market,
-         "low": r.price_low, "high": r.price_high, "fetched_at": r.fetched_at.isoformat() if r.fetched_at else None}
-        for r in records
-    ]
 
 
 # --- Pricing Rules ---

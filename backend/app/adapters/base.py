@@ -22,11 +22,6 @@ class BaseAdapter(ABC):
         ...
 
     @abstractmethod
-    async def sync_prices(self, card_ids: list[str] | None = None) -> int:
-        """Sync price data. Returns count of price records created."""
-        ...
-
-    @abstractmethod
     async def search(self, query: str, locale: str = "en") -> list[CardResult]:
         """Search cards by name in the external API."""
         ...

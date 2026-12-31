@@ -1,3 +1,4 @@
+import { FINISH_LABEL } from './finish'
 /** Money is integer cents everywhere (D2). Format only at display time. */
 const MXN = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2 })
 const MXN_ROUND = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
@@ -16,7 +17,7 @@ export function parseMXN(input: string): number | null {
 }
 
 export interface EffectivePrice {
-  finish: 'normal' | 'foil' | 'etched' | 'reverse' | 'first' | 'none'
+  finish: string
   label: string | null
   basis: 'market' | 'mid'
   source: 'tcgcsv' | 'scryfall'
@@ -30,5 +31,5 @@ export interface EffectivePrice {
 
 export function finishLabel(p: { finish: string; label?: string | null }): string {
   if (p.finish === 'none') return ''
-  return p.label || (p.finish === 'foil' ? 'Foil' : p.finish === 'etched' ? 'Etched' : p.finish === 'reverse' ? 'Reverse Holo' : p.finish === 'first' ? '1st Edition' : 'Normal')
+  return p.label || (FINISH_LABEL[p.finish] ?? 'Normal')
 }

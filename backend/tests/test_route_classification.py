@@ -49,7 +49,7 @@ def test_public_prefix_has_no_staff_routes_and_admin_prefix_is_owner():
 SAMPLE_STAFF = [("GET", "/api/v1/skus"), ("GET", "/api/v1/sales"), ("POST", "/api/v1/skus"),
                 ("GET", "/api/v1/dashboard"), ("GET", "/api/v1/orders"), ("GET", "/api/v1/jobs")]
 SAMPLE_OWNER = [("GET", "/api/v1/admin/settings"), ("GET", "/api/v1/admin/games"), ("GET", "/api/v1/admin/staff-users"),
-                ("POST", "/api/v1/sync/cards?game_id=mtg"), ("POST", "/api/v1/jobs/price_sync/run")]
+                ("POST", "/api/v1/sync/cards?game_id=mtg"), ("POST", "/api/v1/jobs/scryfall_sync/run")]
 
 
 @pytest.mark.parametrize("method,path", SAMPLE_STAFF + SAMPLE_OWNER)

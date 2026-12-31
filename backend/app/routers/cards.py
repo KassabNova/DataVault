@@ -79,13 +79,3 @@ async def rebuild_index(db: AsyncSession = Depends(get_db)):
     count = await rebuild_fts_index(db)
     return {"status": "rebuilt", "entries": count}
 
-
-@router.post("/import")
-async def import_csv(file: UploadFile = File(...)):
-    """Import cards from CSV for games without an API (e.g., Riftbound)."""
-    from app.adapters.riftbound import Adapter
-    content = (await file.read()).decode("utf-8")
-    adapter = Adapter()
-    count = await adapter.import_csv(content)
-    return {"imported": count}
-

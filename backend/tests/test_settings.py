@@ -81,12 +81,14 @@ async def test_store_prices_use_the_setting(client, db):
     """The pricing service reads the rate from the settings store, not config."""
     from app.models.card import Card
     from app.models.game import CardSet, Game
-    from app.models.price import PriceRecord
+    from datetime import datetime
+    from app.models.catalog import CurrentPrice
     from app.services.pricing import calculate_store_prices
 
-    db.add_all([Game(id="mtg", name="Magic"), CardSet(id="mtg:x", game_id="mtg", code="x", name="X"),
+    db.add_all([Game(id="mtg", name="Magic", price_source="scryfall"), CardSet(id="mtg:x", game_id="mtg", code="x", name="X"),
                 Card(id="mtg:x:1", game_id="mtg", set_id="mtg:x", collector_number="1", name_en="A"),
-                PriceRecord(card_id="mtg:x:1", source="scryfall", currency="USD", price_market=10.0)])
+                CurrentPrice(subject_type="card", subject_id="mtg:x:1", finish="normal", source="scryfall", market_cents=1000,
+                             currency="USD", fetched_at=datetime.utcnow(), stale=False)])
     await db.commit()
     await client.patch("/api/v1/admin/settings/usd_to_mxn", json={"value": "20"})
 

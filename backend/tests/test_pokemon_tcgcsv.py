@@ -62,4 +62,8 @@ def test_other_games_fields_and_editions():
     assert _j.loads(op["colors"]) == ["Red", "Black"]
     ygo = _card_fields({"name": "Aqua Madoor", "extCardType": "Normal Monster", "extAttribute": "WATER", "extMonsterType": "Spellcaster"}, "yugioh")
     assert _j.loads(ygo["colors"]) == ["WATER"] and _j.loads(ygo["subtypes"]) == ["Spellcaster"]
-    assert [finish_of(x, True) for x in ("1st Edition", "Unlimited", "Cold Foil", "")] == ["first", "normal", "foil", "normal"]
+    assert [finish_of(x, True) for x in ("1st Edition", "Unlimited", "Limited", "Cold Foil", "Holofoil", "", "Rainbow Foil",
+                                         "1st Edition Rainbow Foil", "Unlimited Edition Rainbow Foil", "1st Edition Cold Foil",
+                                         "1st Edition Normal", "Unlimited Holofoil", "1st Edition Holofoil", "Reverse Holofoil", "Foil")] == \
+        ["first", "normal", "limited", "cold", "foil", "normal", "rainbow", "first_rainbow", "rainbow", "first_cold", "first",
+         "foil", "first_foil", "reverse", "foil"]

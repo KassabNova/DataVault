@@ -179,7 +179,7 @@ async def test_alerts_and_retry_endpoint(fake, client):
 
 async def test_jobs_list_includes_registered_jobs(client):
     names = {j["name"] for j in (await client.get("/api/v1/jobs")).json()}
-    assert {"tcgcsv_sync", "price_sync"} <= names
+    assert {"tcgcsv_sync", "scryfall_sync"} <= names
     tcg = next(j for j in (await client.get("/api/v1/jobs")).json() if j["name"] == "tcgcsv_sync")
     assert (tcg["schedule_kind"], tcg["schedule_value"]) == ("daily_utc", "21:00")
 

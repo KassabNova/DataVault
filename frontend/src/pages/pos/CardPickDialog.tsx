@@ -1,6 +1,7 @@
 // Sell a single that isn't in stock yet: pick condition, language, finish and
 // price, create the SKU with the copies on hand, then add it to the ticket.
 import { useState } from 'react'
+import { finishName } from '../../services/finish'
 import { api } from '../../services/api'
 import { finishLabel, formatMXN, parseMXN, type EffectivePrice } from '../../services/money'
 import type { SkuLike } from './cart'
@@ -62,7 +63,7 @@ export function CardPickDialog({ card, onAdd, onClose }: { card: CatalogCard; on
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
           <p className="text-xs text-gray-500 mb-1">Acabado</p>
-          <div className="flex flex-wrap gap-1.5">{finishes.map(f => <button key={f} onClick={() => setFinish(f)} className={chip(finish === f)}>{f === 'foil' ? 'Foil' : f === 'etched' ? 'Etched' : f === 'reverse' ? 'Reverse Holo' : f === 'first' ? '1st Edition' : 'Normal'}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{finishes.map(f => <button key={f} onClick={() => setFinish(f)} className={chip(finish === f)}>{finishName(f)}</button>)}</div>
         </div>
         <div>
           <p className="text-xs text-gray-500 mb-1">Idioma</p>

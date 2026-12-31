@@ -12,7 +12,7 @@ interface Alert {
 
 const JOB_NAMES: Record<string, string> = {
   tcgcsv_sync: 'Sincronización de precios TCGCSV',
-  price_sync: 'Sincronización de precios (Scryfall/TCGTracking)',
+  scryfall_sync: 'Catálogo y precios de Magic (Scryfall)',
   nightly_backup: 'Respaldo nocturno',
   reengagement_emails: 'Correos a clientes que no vienen',
 }

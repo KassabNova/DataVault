@@ -15,6 +15,7 @@ from app.models.scan_batch import ScanBatch, ScanItem
 from app.recognition import intake
 from app.security.deps import Actor, actor
 from app.services.audit import log_action
+from app.services.skus import FINISHES
 
 router = APIRouter(prefix="/api/v1/scan-batches", tags=["scan"])
 CONDITIONS = ("NM", "LP", "MP", "HP", "DMG")
@@ -184,7 +185,7 @@ async def open_batch(body: BatchIn, db: AsyncSession = Depends(get_db), who: Act
     from app.models.game import Game
     if await db.get(Game, body.game_id) is None:
         raise HTTPException(422, "juego desconocido")
-    if body.condition not in CONDITIONS or body.kind not in ("intake", "initial_load") or body.finish not in ("normal", "foil", "etched", "reverse", "first"):
+    if body.condition not in CONDITIONS or body.kind not in ("intake", "initial_load") or body.finish not in FINISHES:
         raise HTTPException(422, "condición, tipo o acabado inválido")
     if (await db.execute(select(ScanBatch.id).where(ScanBatch.status == "open"))).first():
         raise HTTPException(409, "ya hay un lote abierto; ciérralo o cancélalo antes de empezar otro")
