@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /tienda/
+Disallow: /api/
+Disallow: /kiosk
+Disallow: /carrito
+Disallow: /cuenta
+Disallow: /mis-pedidos
+Allow: /api/v1/public/catalog/set-icons/
+Allow: /api/v1/public/shop/images/
+
+Sitemap: https://sectorseven.mx/sitemap.xml

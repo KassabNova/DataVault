@@ -60,6 +60,14 @@ export default function ShopCard() {
     return () => { cancelled = true }
   }, [id, wanted, key])
 
+  // Same title the server puts in the page head (E11 R7), kept current while browsing between printings
+  useEffect(() => {
+    const d = state.data
+    if (!d) return
+    const v = variantLabel(d.card.treatment, d.finish)
+    document.title = `${d.card.base_name} (${(d.card.set.code ?? '').toUpperCase()} ${number(d.card.collector_number)})${v ? ` / ${v}` : ''} · Sector Seven`
+  }, [state.data])
+
   if (state.key !== key) return <p className="text-gray-400 py-16 text-center">Cargando…</p>
   if (state.error || !state.data) {
     return (

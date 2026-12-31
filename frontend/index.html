@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
     <meta name="theme-color" content="#07050d" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sector Seven · TCG y juegos de mesa</title>
+    <!-- E11 R7: in production nginx replaces the include with the page's title, description, Open Graph tags and
+         schema.org data from /api/v1/public/seo/head/<path>; the block is the fallback (and what the dev server shows). -->
+    <!--# config errmsg="" -->
+    <!--# block name="seo_fallback" --><title>Sector Seven · TCG y juegos de mesa</title><!--# endblock -->
+    <!--# include virtual="/__seo$request_uri" stub="seo_fallback" -->
   </head>
   <body>
     <div id="root"></div>
