@@ -41,7 +41,7 @@ def test_no_float_money_columns_left_outside_price_record(tmp_path):
               for c in insp.get_columns(t) if str(c["type"]) in ("FLOAT", "REAL")
               and any(w in c["name"] for w in ("price", "fee", "cost", "total", "amount", "multiplier", "cents"))]
     eng.dispose()
-    assert floats == []
+    assert [f for f in floats if f != ("card", "cost")] == []    # card.cost is a game number (mana value, HP), not money
 
 
 async def test_api_uses_integer_fields(client):
