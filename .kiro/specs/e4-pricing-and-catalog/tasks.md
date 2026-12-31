@@ -56,10 +56,11 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: Settings → Juegos table (sources, sets, cards, priced cards, sealed, last sync and data date, failed files, unclassified sealed, unmatched singles, archive size) with Activar/Desactivar. Enable starts a forced `tcgcsv_sync` for that game (or is picked up by the next run if one is running). Disabled games are hidden from `/games`, card search (all paths incl. FTS), sets/browse/sealed, shop, and the game chips in catalog, POS, add-card, scanner, intake and tournaments; inventory of a disabled game stays visible. The daily job now syncs every enabled game with a TCGCSV category, Riftbound first; the interim `tcgcsv_sync_games` setting is removed. Owner kept all 8 games enabled, so tonight's run downloads ~1,600 files over the hour; until tasks 8–9, other games get sealed products and their singles count as unmatched.
   - _R1_
 
-- [ ] 8. MTG: Scryfall ids and prices, TCGCSV secondary and sealed
+- [x] 8. MTG: Scryfall ids and prices, TCGCSV secondary and sealed
   - Scryfall sync reads gzipped JSONL and JSON arrays; stores `tcgplayer_id` / `tcgplayer_etched_id`; writes Scryfall `current_price`. TCGCSV MTG singles as secondary prices, sealed as catalog products, MTG classification rules; unmapped report.
   - Record mapping coverage in the task notes.
   - _R5.1, R8.1–R8.3_
+  - Done 2026-12-30: `app/catalog/scryfall_sync.py` + daily job `scryfall_sync` (09:30 UTC): downloads `default_cards`, adds new printings, sets `tcgplayer_id`/`tcgplayer_etched_id` (first printing keeps an id Scryfall shares; ids freed before reassigning, unique index), upserts `current_price` source scryfall (usd/usd_foil/usd_etched; previous kept on a new day; stale after 3 days). TCGCSV: etched products matched by `tcgplayer_etched_id` → finish etched; MTG sealed rules. Games panel shows coverage. **Coverage (live run 2026-12-30): 108,313 MTG cards, 103,219 with a TCGplayer id (95.3 %), 1,225 etched ids, 1,203 shared ids, 150,772 Scryfall prices; missing mostly normal-layout promos/oddities (~2.2k) and tokens (~2.2k).** TCGCSV MTG secondary prices and sealed come with the next daily tcgcsv_sync. Legacy price_sync still runs until task 11.
 
 - [ ] 9. Other games
   - Set alias tables and mapping for Pokémon, Lorcana, FaB, Yu-Gi-Oh, One Piece, SWU; classification rules; unmatched reports. One game per commit.
