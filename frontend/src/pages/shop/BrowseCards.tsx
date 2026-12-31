@@ -152,7 +152,7 @@ function SetCards({ game, set }: { game: string; set: string }) {
       <div className="flex flex-wrap items-end gap-3 mb-5">
         <h1 className="text-3xl font-bold text-white mr-auto"><SetSymbol set={{ id: d.set.slug, name: d.set.name, code: d.set.code, icon_url: d.set.icon_url }} /> {d.set.name}
           <span className="block text-sm font-normal text-gray-400 mt-1">{d.game.name} · {d.total} {d.in_stock ? 'en existencia' : 'cartas en el set'}</span></h1>
-        <label className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" checked={d.in_stock} onChange={e => put('in_stock', e.target.checked ? '1' : null)} />Solo en existencia</label>
+        <label className="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" checked={params.get('in_stock') === '1'} onChange={e => put('in_stock', e.target.checked ? '1' : null)} />Solo en existencia</label>
         <select value={params.get('sort') ?? 'number'} onChange={e => put('sort', e.target.value === 'number' ? null : e.target.value)} className="bg-s7-night border border-s7-line px-3 py-1.5 text-sm text-white">
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
