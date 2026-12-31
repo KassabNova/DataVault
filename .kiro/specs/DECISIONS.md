@@ -120,3 +120,25 @@ Each SKU category has a tax rate setting (IVA 16% by default; the store's contad
 - Private events are accepted from launch, for the whole store. Bookable spaces: play area part A (8 seats), part B (16 seats), and the whole play area (24).
 - Organized play for Riftbound, One Piece, Lorcana and SWU: imported later where an API exists; entered by hand until then.
 
+
+## D13. One catalog source: TCGCSV for every game except MTG (2026-12-30)
+
+**Decision (owner):** every game except Magic takes its catalog, sealed products, images, TCGplayer links and
+prices from TCGCSV, the way Riftbound already does ("option A"). Magic stays on Scryfall (catalog, TCGplayer
+ids and market prices; TCGCSV adds secondary prices and sealed, E4 task 8).
+
+**Why:** maintainability. The alternative kept one adapter per game (pokemontcg.io, lorcanajson.org,
+the-fab-cube on GitHub, YGOPRODeck, swu-db.com, Bandai TCG+) plus TCGCSV for prices: seven services with their
+own formats and limits, and a matching layer between each catalog and TCGCSV products that would never be
+perfect. pokemontcg.io had already broken (E0 task 9). TCGCSV publishes TCGplayer product ids, prices, images
+and product URLs for free, has been stable, and our job already validates files, keeps the last good prices,
+archives them and alerts. One source means card and price always come from the same product: nothing to match.
+
+**Accepted costs:** less card detail for some games (TCGCSV's `ext…` columns are kept in `card.metadata.ext`);
+TCGplayer's numbering, not always the printed code; one unofficial project for all non-MTG data (prices
+already depended on it). Extra metadata from a game's own service may be added later for one field and one
+game when a real need shows up, never as a second catalog.
+
+**Rollout:** game by game. Pokémon first (2026-12-30, also replaces E0 task 9). Stock in the other games is
+test data (owner 2026-12-30) and may be deleted when each game switches. The old adapters' catalog import and
+TCGTracking are removed with E4 task 11 once every game is on TCGCSV.

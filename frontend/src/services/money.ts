@@ -16,7 +16,7 @@ export function parseMXN(input: string): number | null {
 }
 
 export interface EffectivePrice {
-  finish: 'normal' | 'foil' | 'etched' | 'none'
+  finish: 'normal' | 'foil' | 'etched' | 'reverse' | 'none'
   label: string | null
   basis: 'market' | 'mid'
   source: 'tcgcsv' | 'scryfall'
@@ -30,5 +30,5 @@ export interface EffectivePrice {
 
 export function finishLabel(p: { finish: string; label?: string | null }): string {
   if (p.finish === 'none') return ''
-  return p.label || (p.finish === 'foil' ? 'Foil' : p.finish === 'etched' ? 'Etched' : 'Normal')
+  return p.label || (p.finish === 'foil' ? 'Foil' : p.finish === 'etched' ? 'Etched' : p.finish === 'reverse' ? 'Reverse Holo' : 'Normal')
 }

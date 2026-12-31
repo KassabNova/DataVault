@@ -26,6 +26,8 @@ from app.services.search import CREATE_FTS
 from app.tcgcsv.parse import NO_PRICES, Group
 
 FOIL_LABELS = ("foil", "holofoil")
+# Columns every game shares; everything else starting with "ext" is game-specific and kept in metadata.
+_SHARED_EXT = {"extNumber", "extRarity", "extUPC"}
 PRICE_COLUMNS = (("low_cents", "lowPrice"), ("mid_cents", "midPrice"),
                  ("high_cents", "highPrice"), ("market_cents", "marketPrice"))
 
@@ -36,6 +38,8 @@ def finish_of(sub_type: str, is_single: bool) -> str:
     label = sub_type.lower()
     if "etched" in label:
         return "etched"
+    if "reverse" in label:          # Pokémon: a card can have both Holofoil and Reverse Holofoil
+        return "reverse"
     if any(f in label for f in FOIL_LABELS):
         return "foil"
     return "normal"
@@ -65,20 +69,38 @@ def image_sizes(url: str) -> tuple[str | None, str | None, str | None]:
     return url, url, url
 
 
-def _card_fields(r: dict) -> dict:
+def _card_fields(r: dict, game_id: str = "riftbound") -> dict:
     small, normal, large = image_sizes(r.get("imageUrl", "") if has_image(r) else "")
     meta = {k: v for k, v in {
-        "clean_name": r.get("cleanName"), "rules_text": r.get("extDescription"),
-        "flavor_text": r.get("extFlavorText"), "energy_cost": r.get("extEnergyCost"),
-        "power_cost": r.get("extPowerCost"), "might": r.get("extMight"), "tcgplayer_url": r.get("url"),
+        "clean_name": r.get("cleanName"), "rules_text": r.get("extDescription") or r.get("extCardText"),
+        "flavor_text": r.get("extFlavorText"), "tcgplayer_url": r.get("url"),
     }.items() if v}
+    ext = {k[3:]: v for k, v in r.items() if k.startswith("ext") and k not in _SHARED_EXT and v and v != "None"}
+    if ext:
+        meta["ext"] = ext                      # every game-specific TCGCSV column (HP, stage, might, ink…)
     split = lambda v: json.dumps([x for x in v.split(";") if x]) if v else None  # noqa: E731
+    if game_id == "riftbound":
+        card_type, subtypes, colors = r.get("extCardType") or None, split(r.get("extTag", "")), split(r.get("extDomain", ""))
+        meta.update({k: v for k, v in {"energy_cost": r.get("extEnergyCost"), "power_cost": r.get("extPowerCost"),
+                                        "might": r.get("extMight")}.items() if v})
+    elif game_id == "pokemon":
+        kind = r.get("extCardType") or ""
+        card_type = r.get("extStage") or (kind if kind in ("Item", "Supporter", "Stadium", "Tool", "Energy") else None)
+        subtypes, colors = None, split(kind) if kind and kind not in ("Item", "Supporter", "Stadium", "Tool") else None
+    else:
+        card_type, subtypes, colors = r.get("extCardType") or None, None, split(r.get("extColor", "") or r.get("extInk", ""))
     return dict(
-        name_en=r["name"], rarity=r.get("extRarity") or None, card_type=r.get("extCardType") or None,
-        subtypes=split(r.get("extTag", "")), colors=split(r.get("extDomain", "")),
+        name_en=r["name"], rarity=r.get("extRarity") or None, card_type=card_type,
+        subtypes=subtypes, colors=colors,
         image_url_small=small, image_url_normal=normal, image_url_large=large,
         metadata_=json.dumps(meta) if meta else None,
     )
+
+
+def clean_name(r: dict) -> str:
+    """Pokémon product names end in the number ("Squirtle - 007/165"); the card's name doesn't."""
+    name, num = r.get("name") or "", r.get("extNumber") or ""
+    return name[: -len(num) - 3].strip() if num and name.endswith(f" - {num}") else name
 
 
 class TcgcsvApplier:
@@ -124,6 +146,8 @@ class TcgcsvApplier:
         own_catalog = game.catalog_source == "tcgcsv"
         products: "OrderedDict[int, list[dict]]" = OrderedDict()
         for r in rows:
+            if is_single(r):
+                r["name"] = clean_name(r)
             products.setdefault(int(r["productId"]), []).append(r)
         pids = list(products)
         self._seen.update(pids)
@@ -189,7 +213,7 @@ class TcgcsvApplier:
     @staticmethod
     def _upsert_card(db, game, set_id, set_part, pid, r, card, numbers, names, taken_ids) -> Card:
         number = r.get("extNumber") or str(pid)
-        fields = _card_fields(r)
+        fields = _card_fields(r, game.id)
         if card is not None:
             for k, v in fields.items():
                 setattr(card, k, v)

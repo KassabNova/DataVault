@@ -62,10 +62,12 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R5.1, R8.1–R8.3_
   - Done 2026-12-30: `app/catalog/scryfall_sync.py` + daily job `scryfall_sync` (09:30 UTC): downloads `default_cards`, adds new printings, sets `tcgplayer_id`/`tcgplayer_etched_id` (first printing keeps an id Scryfall shares; ids freed before reassigning, unique index), upserts `current_price` source scryfall (usd/usd_foil/usd_etched; previous kept on a new day; stale after 3 days). TCGCSV: etched products matched by `tcgplayer_etched_id` → finish etched; MTG sealed rules. Games panel shows coverage. **Coverage (live run 2026-12-30): 108,313 MTG cards, 103,219 with a TCGplayer id (95.3 %), 1,225 etched ids, 1,203 shared ids, 150,772 Scryfall prices; missing mostly normal-layout promos/oddities (~2.2k) and tokens (~2.2k).** TCGCSV MTG secondary prices and sealed come with the next daily tcgcsv_sync. Legacy price_sync still runs until task 11.
 
-- [ ] 9. Other games
-  - Set alias tables and mapping for Pokémon, Lorcana, FaB, Yu-Gi-Oh, One Piece, SWU; classification rules; unmatched reports. One game per commit.
-  - _R8.4_
-
+- [ ] 9. Other games on TCGCSV catalogs (D13)
+  - Rewritten 2026-12-30 (D13): instead of matching each adapter's catalog to TCGCSV, switch each game to `catalog_source = tcgcsv`, one game at a time, as Riftbound and Pokémon.
+  - Per game: game-specific `ext…` mapping in `_card_fields` (card type, colours/ink/aspects; the rest stays in `metadata.ext`), product-name cleanup if TCGCSV appends the number, finish labels; migration that switches the game, deletes its test stock (owner 2026-12-30: all stock is test data) and the adapter's cards and sets; enable the full download; code-reader lookup for its numbering if it's scanned.
+  - Order: Pokémon (done 2026-12-30, see E0 task 9) → Lorcana → One Piece → Yu-Gi-Oh → FaB → SWU.
+  - Check kiosk/catalog filters for each game against what TCGCSV provides.
+  - _R5.1, R8_
 - [x] 10. Exchange rate admin view
   - Settings page section for `usd_to_mxn`: current value, last change and author, edit with validation; audit log entry. (Built early with E0 task 3; this task adds the author once staff accounts exist.)
   - _R5.3_
@@ -74,6 +76,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 - [ ] 11. Remove the old price pipeline
   - After every enabled game has synced successfully: backup, drop `price_record`, remove `services/tcgtracking.py`, `workers/price_sync.py` and TCGTracking adapter code; point remaining readers at `current_price`.
   - _R4.4_
+  - D13: do it after task 9 has moved every game to TCGCSV; also removes the adapters' catalog import (keep search helpers only if still used).
 
 - [x] 5b. Missing images and catalog readability
   - Store no image URL when `imageCount = 0`; `CardImage` component with card-back fallback (uploaded per game or drawn); catalog tiles with the price always visible (Normal / ✦ Foil, `mid` marker when market is missing), larger grid, list view with Normal and Foil columns.

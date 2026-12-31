@@ -114,8 +114,10 @@ async def lookup(db, read: CodeRead) -> list[str]:
             return list((await db.execute(q.where(Card.collector_number == num))).scalars())
         return []
     if read.game_id == "pokemon":
-        n = read.number.lstrip("0") or "0"
-        return list((await db.execute(q.where(Card.collector_number == n))).scalars())[:20]
+        # TCGCSV numbers Pokémon as printed: "007/165". Try the printed form, zero-padded, and unpadded.
+        n, t = read.number, read.total
+        forms = {f"{n}/{t}", f"{n.zfill(3)}/{t.zfill(3)}", f"{n.lstrip('0') or '0'}/{t.lstrip('0') or '0'}"} if t and n.isdigit() and t.isdigit() else {n}
+        return list((await db.execute(q.where(Card.collector_number.in_(forms)))).scalars())[:20]
     return []
 
 

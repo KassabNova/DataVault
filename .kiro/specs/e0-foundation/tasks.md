@@ -82,12 +82,13 @@ Each task leaves the backend tests passing and `npm run build` succeeding. Requi
   - Notes: built ahead of tasks 4–7 because E4 task 6 needs it. Items run sequentially (no concurrency option yet). `HostThrottle` is deferred to E7; the TCGCSV client paces itself. A job that never ran counts its first interval from registration, so a fresh install doesn't start the 500 MB Scryfall download at boot. The legacy `price_sync` skips games whose catalog comes from TCGCSV and is not resumed after a restart. Endpoints are open until task 7.
   - _R6_
 
-- [ ] 9. Pokémon import fix
+- [x] 9. Pokémon import fix
   - Adapter: API key header, pagination, backoff via `HostThrottle`.
   - `pokemon_catalog_sync` resumable job, one item per set; rebuild search index at the end.
   - Run it against the real API on the local DB and record the card count in the task notes.
   - Tests: adapter against recorded HTTP fixtures (pagination, 429 retry); job resumes after a failed set.
   - _R10_
+  - Replaced 2026-12-30 by D13: Pokémon's catalog comes from TCGCSV (category 3) instead of pokemontcg.io. Migration d4e5f6a7b800 sets `catalog_source = tcgcsv` and drops the adapter's empty sets; `tcgcsv_apply` strips " - 007/165" from names, maps Reverse Holofoil to a new `reverse` finish (SKUs, labels, POS), stores HP/stage/attacks in `metadata.ext`; code reader looks up "007/165". Card count recorded after the first full download (see the E4 task 9 notes).
 
 - [x] 10. Deployment documentation
   - README: single-worker requirement, required environment variables, first-owner CLI, Cloudflare Tunnel forwarding the whole app on one host, store devices on the local address, (superseded: hosted static frontend and CORS.

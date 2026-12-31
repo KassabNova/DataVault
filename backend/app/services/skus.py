@@ -20,7 +20,7 @@ from app.services.pricing import get_applicable_rule
 from app.settings_registry import get_setting
 
 CONDITIONS = ("NM", "LP", "MP", "HP", "DMG")
-FINISHES = ("normal", "foil", "etched")
+FINISHES = ("normal", "foil", "etched", "reverse")   # reverse = Pokémon reverse holo
 LANG_LABEL = {"en": "EN", "es": "ES", "ja": "JP", "jp": "JP", "fr": "FR", "de": "DE", "it": "IT", "pt": "PT",
               "ko": "KO", "zh": "ZH"}
 DEFAULT_SELL_MULTIPLIER = Decimal("1.10")
@@ -45,7 +45,7 @@ async def tax_for(db: AsyncSession, sku: Sku) -> TaxCategory:
 
 def single_name(card_name: str, condition: str, language: str, finish: str) -> str:
     name = f"{card_name} · {condition} · {LANG_LABEL.get(language, language.upper())}"
-    return name + (" · Foil" if finish == "foil" else " · Etched" if finish == "etched" else "")
+    return name + {"foil": " · Foil", "etched": " · Etched", "reverse": " · Reverse Holo"}.get(finish, "")
 
 
 async def _resolve_price(db, tax: TaxCategory, shelf_price_cents: int | None, net_price_cents: int | None) -> int | None:

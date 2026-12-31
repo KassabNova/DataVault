@@ -184,7 +184,7 @@ async def open_batch(body: BatchIn, db: AsyncSession = Depends(get_db), who: Act
     from app.models.game import Game
     if await db.get(Game, body.game_id) is None:
         raise HTTPException(422, "juego desconocido")
-    if body.condition not in CONDITIONS or body.kind not in ("intake", "initial_load") or body.finish not in ("normal", "foil", "etched"):
+    if body.condition not in CONDITIONS or body.kind not in ("intake", "initial_load") or body.finish not in ("normal", "foil", "etched", "reverse"):
         raise HTTPException(422, "condición, tipo o acabado inválido")
     if (await db.execute(select(ScanBatch.id).where(ScanBatch.status == "open"))).first():
         raise HTTPException(409, "ya hay un lote abierto; ciérralo o cancélalo antes de empezar otro")

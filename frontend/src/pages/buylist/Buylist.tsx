@@ -152,7 +152,7 @@ export default function Buylist() {
                     </td>
                     <td className="p-2"><select value={l.condition} onChange={e => patch(i, { condition: e.target.value })} className={field}>{CONDITIONS.map(c => <option key={c}>{c}</option>)}</select></td>
                     <td className="p-2"><select value={l.finish} onChange={e => patch(i, { finish: e.target.value })} className={field}>
-                      <option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option></select></td>
+                      <option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option><option value="reverse">Reverse Holo</option></select></td>
                     <td className="p-2"><select value={l.language} onChange={e => patch(i, { language: e.target.value })} className={field}>{LANGS.map(x => <option key={x} value={x}>{x.toUpperCase()}</option>)}</select></td>
                     <td className="p-2 text-right"><QtyInput key={`q${i}-${l.quantity}`} value={l.quantity} onChange={n => patch(i, { quantity: n })} /></td>
                     <td className="p-2 text-right text-gray-500">{l.market_cents ? formatMXN(l.market_cents) : <span title="Sin precio de mercado para este acabado">—</span>}</td>

@@ -18,7 +18,7 @@ interface Single {
 }
 const PER_PAGE = 50
 const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG']
-const FINISH: Record<string, string> = { normal: '', foil: 'Foil', etched: 'Etched' }
+const FINISH: Record<string, string> = { normal: '', foil: 'Foil', etched: 'Etched', reverse: 'Reverse Holo' }
 const field = 'border dark:border-gray-700 dark:bg-gray-800 rounded px-3 py-1.5 text-sm'
 
 export default function Inventory() {
