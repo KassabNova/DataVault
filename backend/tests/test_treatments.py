@@ -43,7 +43,7 @@ def test_identity_groups():
 
 def test_scryfall_treatment():
     assert scryfall_treatment({"frame_effects": ["showcase"], "promo_types": ["textured"]}) == ["Showcase", "Textured Foil"]
-    assert scryfall_treatment({"border_color": "borderless", "frame_effects": ["etched"]}) == ["Borderless"]
+    assert scryfall_treatment({"border_color": "borderless", "frame_effects": ["etched", "inverted"]}) == ["Borderless"]
     assert scryfall_treatment({"lang": "ph", "frame_effects": ["showcase"]}) == ["Showcase", "Phyrexian"]
     assert scryfall_treatment({"full_art": True, "type_line": "Basic Land — Forest"}) == []
     assert identity("mtg", "Sheoldred", None, oracle_id="abc", scryfall={"frame_effects": ["showcase"]}) == \

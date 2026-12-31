@@ -81,7 +81,7 @@ def split_name(game_id: str, name: str) -> tuple[str, list[str]]:
 
 # --- MTG (Scryfall) ----------------------------------------------------------------------------------------
 
-_FRAME_EFFECTS = {"showcase": "Showcase", "extendedart": "Extended Art", "inverted": "Inverted",
+_FRAME_EFFECTS = {"showcase": "Showcase", "extendedart": "Extended Art", "inverted": None,   # text colour on borderless art: noise for customers
                   "shatteredglass": "Shattered Glass", "etched": None}
 _PROMO_TYPES = {"textured": "Textured Foil", "serialized": "Serialized", "galaxyfoil": "Galaxy Foil",
                 "surgefoil": "Surge Foil", "halofoil": "Halo Foil", "confettifoil": "Confetti Foil",
