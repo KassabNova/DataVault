@@ -142,7 +142,7 @@ html[data-print-paper="label-62"] { --s7-label-w: 62mm; }
 /* E11 R5: foil sheen over card images (components/shop/Foil.tsx). Two layers: a soft light and a rainbow band.
    The pointer moves them through --fx/--fy; with reduced motion they stay put. */
 .s7-foil { position: relative; overflow: hidden; --fx: 50%; --fy: 30%; }
-.s7-foil::before, .s7-foil::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.s7-foil::before, .s7-foil::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 1; }
 .s7-foil::before {
   background: linear-gradient(115deg, transparent 20%, rgba(255,0,170,.35) 36%, rgba(255,230,0,.30) 44%,
               rgba(0,255,200,.32) 52%, rgba(80,120,255,.35) 60%, transparent 76%);
