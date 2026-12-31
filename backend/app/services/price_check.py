@@ -12,7 +12,9 @@ from app.settings_registry import get_setting
 
 
 async def check(db: AsyncSession, skus: list[Sku], alert_pct: int | None = None) -> list[dict]:
+    """Flag = suggested price past `price_alert_pct` AND `price_alert_min_cents` from the shelf price (E4 R9.2)."""
     alert = alert_pct if alert_pct is not None else int(await get_setting(db, "price_alert_pct"))
+    min_cents = int(await get_setting(db, "price_alert_min_cents"))
     rows = []
     for s in skus:
         try:
@@ -26,7 +28,8 @@ async def check(db: AsyncSession, skus: list[Sku], alert_pct: int | None = None)
         if row["available"] and s.shelf_price_cents:
             diff = (row["suggested_cents"] - s.shelf_price_cents) * 100 / s.shelf_price_cents
             row["diff_pct"] = round(diff, 1)
-            row["flag"] = "up" if diff > alert else "down" if diff < -alert else None
+            big = abs(row["suggested_cents"] - s.shelf_price_cents) >= min_cents
+            row["flag"] = None if not big else "up" if diff > alert else "down" if diff < -alert else None
         elif row["available"]:
             row["flag"] = "no_price"
         rows.append(row)
@@ -108,3 +111,67 @@ async def rate_impact(db: AsyncSession, new_rate) -> dict:
     return {"old_rate": str(old), "new_rate": str(new), "change_pct": round(float((ratio - 1) * 100), 1),
             "priced_skus": len(rows), "flagged_now": now_flag, "flagged_after": later_flag, "binder_level_changes": moves,
             "example_10_usd_mxn_cents": int(1000 * new)}
+
+
+# --- E4 task 12: repricing page --------------------------------------------------------------------------------
+
+async def review(db: AsyncSession, flag: str | None = None, q: str | None = None, game: str | None = None) -> dict:
+    """The flagged SKUs with what staff needs to decide: old and new price, difference, market change since the
+    previous market data day, stock. Prices change only when staff accepts (R9.3)."""
+    from app.models.game import Game
+    from app.pricing.effective import price_dicts
+    query = select(PriceAlert, Sku).join(Sku, Sku.id == PriceAlert.sku_id).where(PriceAlert.flag.in_(("up", "down")))
+    if flag in ("up", "down"):
+        query = query.where(PriceAlert.flag == flag)
+    if game:
+        query = query.where(Sku.game_id == game)
+    for word in (q or "").split():
+        query = query.where(Sku.name.ilike(f"%{word}%"))
+    rows = (await db.execute(query)).all()
+    rows.sort(key=lambda x: -abs((x[0].suggested_cents or 0) - (x[0].current_cents or 0)))
+    scry = {g for (g,) in (await db.execute(select(Game.id).where(Game.price_source == "scryfall"))).all()}
+    cards = [s.card_id for _, s in rows if s.card_id]
+    prods = [s.catalog_product_id for _, s in rows if s.catalog_product_id and not s.card_id]
+    cp = await price_dicts(db, "card", cards, prefer_scryfall_for={s.card_id for _, s in rows if s.card_id and s.game_id in scry})
+    pp = await price_dicts(db, "product", prods)
+    out = []
+    for a, s in rows:
+        prices = cp.get(s.card_id, []) if s.card_id else pp.get(s.catalog_product_id, [])
+        eff = next((p for p in prices if p["finish"] == (s.finish or "normal")), None) or (prices[0] if prices and not s.card_id else None)
+        out.append({"id": s.id, "code": s.code, "name": s.name, "game_id": s.game_id, "category_id": s.category_id,
+                    "condition": s.condition, "finish": s.finish, "language": s.language, "card_id": s.card_id,
+                    "quantity": s.quantity, "current_cents": a.current_cents, "suggested_cents": a.suggested_cents,
+                    "diff_cents": a.suggested_cents - (a.current_cents or 0), "diff_pct": a.diff_pct, "flag": a.flag,
+                    "market_change_pct": eff.get("change_pct") if eff else None,
+                    "market_mxn_cents": eff.get("mxn_cents") if eff else None})
+    last = max((a.checked_at for a, _ in rows), default=None)
+    return {"rows": out, "count": len(out), "checked_at": last.isoformat() if last else None,
+            "alert_pct": int(await get_setting(db, "price_alert_pct")),
+            "alert_min_cents": int(await get_setting(db, "price_alert_min_cents"))}
+
+
+async def accept(db: AsyncSession, sku_ids: list[int], actor=None) -> dict:
+    """Set each SKU's shelf price to the suggestion staff saw (the stored one), log every change, drop the row.
+    A SKU whose price was changed by hand since the check is skipped, so nobody overwrites a newer decision."""
+    from app.services.audit import log_action
+    rows = (await db.execute(select(PriceAlert, Sku).join(Sku, Sku.id == PriceAlert.sku_id)
+                             .where(PriceAlert.sku_id.in_(sku_ids)))).all() if sku_ids else []
+    done, skipped = 0, 0
+    for a, s in rows:
+        if a.flag not in ("up", "down") or s.shelf_price_cents != a.current_cents:
+            skipped += 1
+            continue
+        old = s.shelf_price_cents
+        s.shelf_price_cents = a.suggested_cents
+        await log_action(db, "sku", s.id, "reprice", {"shelf_price_cents": [old, a.suggested_cents],
+                                                       "diff_pct": a.diff_pct, "source": "repricing"}, actor=actor)
+        await db.delete(a)
+        done += 1
+    await db.flush()
+    return {"updated": done, "skipped": skipped + len(set(sku_ids) - {a.sku_id for a, _ in rows})}
+
+
+async def dismiss(db: AsyncSession, sku_ids: list[int]) -> int:
+    """Hide until the next nightly check (which puts it back if it's still off)."""
+    res = await db.execute(delete(PriceAlert).where(PriceAlert.sku_id.in_(sku_ids)))
+    return res.rowcount or 0

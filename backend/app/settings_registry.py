@@ -65,6 +65,11 @@ register(SettingDef(
                 "arriba o abajo de su precio actual.",
 ))
 register(SettingDef(
+    key="price_alert_min_cents", kind="int", default=1000, min=0, max=1_000_000, group="pricing",
+    label="…y además por al menos (centavos)",
+    description="Solo se propone cambiar el precio si la diferencia también pasa de este monto ($10 = 1000). "
+                "Evita mover cartas baratas por centavos."))
+register(SettingDef(
     key="markup_cost_default_bp", kind="int", default=3000, min=0, max=100000, group="pricing",
     label="Margen sobre costo por omisión (puntos base, 3000 = 30 %)",
     description="Para productos que se precian por costo (sin precio de mercado, o elegidos así). "

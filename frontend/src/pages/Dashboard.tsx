@@ -139,7 +139,7 @@ function PricesCard({ p }: { p: PriceSummary }) {
         <h2 className="font-bold">Precios por revisar</h2>
         {p.count > 0 && <span className="text-sm text-gray-500">{p.up > 0 && <span className="text-red-500">▲ {p.up} abajo del mercado</span>}{p.up > 0 && p.down > 0 && ' · '}{p.down > 0 && <span className="text-amber-500">▼ {p.down} arriba del mercado</span>}{p.no_price > 0 && ` · ${p.no_price} sin precio`}</span>}
         <span className="text-xs text-gray-500 ml-auto">{p.checked_at ? `Revisión: ${WHEN.format(new Date(`${p.checked_at}Z`))} · ±${p.alert_pct} %` : 'Se revisa cada noche (20:00) después de bajar los precios'}</span>
-        <a href="/tienda/productos?revisar=1" className="text-sm text-indigo-600">Ver en productos →</a>
+        <a href="/tienda/repreciar" className="text-sm text-indigo-600">Repreciar →</a>
       </div>
       {p.count === 0 ? <p className="text-sm text-gray-500">{p.checked_at ? 'Todo en rango: ningún precio se aleja más del ' + p.alert_pct + ' % del sugerido.' : 'Aún no hay revisión.'}</p> : (
         <table className="w-full text-sm">

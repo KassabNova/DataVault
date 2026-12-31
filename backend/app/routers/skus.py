@@ -165,6 +165,34 @@ async def reprice(body: Reprice, db: AsyncSession = Depends(get_db), who: Actor 
     return {"updated": updated, "checked": len(skus)}
 
 
+class RepriceIds(BaseModel):
+    sku_ids: list[int] = Field(default_factory=list, max_length=5000)
+
+
+@router.get("/skus/repricing")
+async def repricing_list(flag: str | None = None, q: str | None = None, game: str | None = None,
+                         db: AsyncSession = Depends(get_db)):
+    """E4 R9: SKUs whose suggested price is off by more than the threshold, from the nightly check."""
+    from app.services import price_check
+    return await price_check.review(db, flag, q, game)
+
+
+@router.post("/skus/repricing/accept")
+async def repricing_accept(body: RepriceIds, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    from app.services import price_check
+    out = await price_check.accept(db, body.sku_ids, who)
+    await db.commit()
+    return out
+
+
+@router.post("/skus/repricing/dismiss")
+async def repricing_dismiss(body: RepriceIds, db: AsyncSession = Depends(get_db)):
+    from app.services import price_check
+    n = await price_check.dismiss(db, body.sku_ids)
+    await db.commit()
+    return {"dismissed": n}
+
+
 @router.get("/skus/export.csv")
 async def export_csv(category: str | None = None, db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(svc.list_query(category=category, in_stock=True).order_by(Sku.category_id, Sku.name))).scalars().all()

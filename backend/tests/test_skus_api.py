@@ -267,3 +267,41 @@ async def test_product_photo_upload_is_public_and_validated(client, anon, tmp_pa
     got = await anon.get(r["image_url"])
     assert got.status_code == 200 and got.content == png and got.headers["content-type"] == "image/png"
     assert (await anon.get("/api/v1/public/shop/images/..%2Fstore.db")).status_code == 404
+
+
+async def test_repricing_page_accept_dismiss_and_min_amount(client, db):
+    """E4 task 12: review, accept one / several (audited), skip if changed by hand, dismiss, $ threshold."""
+    from datetime import datetime
+    from app.models.audit import AuditLog
+    from app.models.catalog import CatalogProduct, CurrentPrice
+    from app.services import price_check
+    from sqlalchemy import select
+    for i, usd in ((31, 10000), (32, 10000), (33, 10000), (34, 30)):
+        db.add(CatalogProduct(id=f"tcg:{i}", tcgplayer_id=i, game_id="mtg", name=f"R{i}", product_type="sealed"))
+        db.add(CurrentPrice(subject_type="product", subject_id=f"tcg:{i}", finish="none", source="tcgcsv", market_cents=usd,
+                            prev_market_cents=usd * 8 // 10, currency="USD", fetched_at=datetime.utcnow()))
+    await db.commit()
+    for k, v in (("usd_to_mxn", "20"), ("price_rounding", "none"), ("price_floor_cents", 0)):
+        await client.patch(f"/api/v1/admin/settings/{k}", json={"value": v})
+    a = (await post(client, source="catalog_product", catalog_product_id="tcg:31", shelf_price_cents=200000, quantity=1)).json()
+    b = (await post(client, source="catalog_product", catalog_product_id="tcg:32", shelf_price_cents=300000, quantity=1)).json()
+    c = (await post(client, source="catalog_product", catalog_product_id="tcg:33", shelf_price_cents=200000, quantity=1)).json()
+    tiny = (await post(client, source="catalog_product", catalog_product_id="tcg:34", shelf_price_cents=500, quantity=1)).json()
+    await price_check.run_nightly(db)          # tiny: suggested $7.66 vs $5 is +53 % but only $2.66: not listed
+    await db.commit()
+    r = (await client.get("/api/v1/skus/repricing")).json()
+    by = {x["id"]: x for x in r["rows"]}
+    assert set(by) == {a["id"], b["id"], c["id"]} and tiny["id"] not in by and r["alert_min_cents"] == 1000
+    assert by[a["id"]]["suggested_cents"] == 255200 and by[a["id"]]["flag"] == "up" and by[a["id"]]["market_change_pct"] == 25.0
+    assert by[b["id"]]["flag"] == "down" and [x["id"] for x in (await client.get("/api/v1/skus/repricing", params={"flag": "down"})).json()["rows"]] == [b["id"]]
+    await client.patch(f"/api/v1/skus/{c['id']}", json={"shelf_price_cents": 210000})   # edited by hand: its row is refreshed
+    assert {x["id"]: x for x in (await client.get("/api/v1/skus/repricing")).json()["rows"]}[c["id"]]["current_cents"] == 210000
+    out = (await client.post("/api/v1/skus/repricing/accept", json={"sku_ids": [a["id"], c["id"], 999999]})).json()
+    assert out == {"updated": 2, "skipped": 1}
+    assert (await client.get(f"/api/v1/skus/{a['id']}")).json()["shelf_price_cents"] == 255200
+    log = (await db.execute(select(AuditLog).where(AuditLog.entity_type == "sku", AuditLog.entity_id == a["id"],
+                                                   AuditLog.action == "reprice"))).scalars().all()
+    assert len(log) == 1 and "300000" not in (log[0].changes or "") and "255200" in (log[0].changes or "")
+    assert (await client.post("/api/v1/skus/repricing/dismiss", json={"sku_ids": [b["id"]]})).json() == {"dismissed": 1}
+    assert b["id"] not in {x["id"] for x in (await client.get("/api/v1/skus/repricing")).json()["rows"]}
+    assert (await client.get(f"/api/v1/skus/{b['id']}")).json()["shelf_price_cents"] == 300000      # dismiss changes nothing
