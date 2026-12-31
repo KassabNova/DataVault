@@ -14,7 +14,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - `/public/shop/card` payload (finish, finishes, treatment, set, other_printings, counts); `ShopCard.tsx` title with symbol, badge, finish switcher, sold-out state, «Otras impresiones» with collapsed sold-out list.
   - _R1.1, R1.2, R1.4, R3, R4_
 
-- [ ] 3. Shop list per variant with chips and foil effect
+- [x] 3. Shop list per variant with chips and foil effect
   - `/public/shop/cards` one item per in-stock variant; finish and treatment chips; treatment filter; `CardImage` sheen for foil (reduced motion respected).
   - _R1.3, R2.3, R5_
 
