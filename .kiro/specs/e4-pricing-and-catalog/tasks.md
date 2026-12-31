@@ -93,9 +93,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 
 ## Part C: repricing (after E1)
 
-- [ ] 12. Repricing suggestions
+- [x] 12. Repricing suggestions
   - Pricing rules with basis-point multipliers and rounding; nightly suggestion job; Repricing page with accept / accept all; audit log.
   - _R9_
+  - Done 2026-12-31. Most pieces already existed from E1 (rules in basis points, `price_rounding`, `price_floor_cents`, nightly `price_check` job filling `price_alert`, `price_breakdown`). Added: `price_alert_min_cents` (default $10) on top of `price_alert_pct`; `/skus/repricing` (rows with old/new, difference, market change since the previous data day), `/accept` (applies the stored suggestion, one audit entry per SKU with old→new, skips SKUs whose price no longer matches the row), `/dismiss` (hidden until the next night); page Inventario → Repreciar; Dashboard card links there. No `reprice_suggestion` table: `price_alert` already is it.
 
 ## Order
 
