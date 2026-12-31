@@ -3,14 +3,15 @@ id, prices are MXN amounts (shelf price, IVA included)."""
 import json
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
+from app.catalog import popularity
 from app.catalog.treatments import split_name
 from app.database import get_db
-from app.models.card import Card
+from app.models.card import Card, CardPopularity
 from app.models.catalog import CatalogProduct
 from app.models.catalog import CurrentPrice
 from app.models.game import CardSet, Game
@@ -116,8 +117,13 @@ async def browse_cards(q: str | None = None, game: str | None = None, sort: str 
         base = base.where(Card.treatment_tags.like(f'%"{treatment}"%'))
         sub = base.subquery()
     total = (await db.execute(select(func.count()).select_from(sub))).scalar_one()
-    order = {"new": sub.c.created.desc(), "price_asc": sub.c.price.asc(), "price_desc": sub.c.price.desc()}.get(sort, sub.c.name)
-    groups = (await db.execute(select(sub).order_by(order, sub.c.card_id, sub.c.finish)
+    sel = select(sub)
+    if sort == "popular":                                   # E4 R12
+        sel = sel.outerjoin(CardPopularity, CardPopularity.card_id == sub.c.card_id)
+        order = func.coalesce(CardPopularity.score, 0).desc()
+    else:
+        order = {"new": sub.c.created.desc(), "price_asc": sub.c.price.asc(), "price_desc": sub.c.price.desc()}.get(sort, sub.c.name)
+    groups = (await db.execute(sel.order_by(order, sub.c.name, sub.c.card_id, sub.c.finish)
                                .offset((page - 1) * per_page).limit(per_page))).all()
     keys = [(g.card_id, g.finish) for g in groups]
     cards = {c.id: c for c in (await db.execute(select(Card).where(Card.id.in_({k[0] for k in keys})))).scalars()} if keys else {}
@@ -141,6 +147,7 @@ async def browse_cards(q: str | None = None, game: str | None = None, sort: str 
                       "by_condition": _by_condition(copies),
                       "several_prices": len({x.shelf_price_cents for x in copies}) > 1})
     return {"items": items, "total": total, "page": page,
+            **({"popular_note": await popularity.note(db, game)} if sort == "popular" else {}),
             "treatments": sorted(({"tag": t, "count": n[0]} for t, n in facets.items()), key=lambda x: -x["count"])[:15]}
 
 
@@ -324,7 +331,7 @@ async def _market_by_card(db, cards: list[Card], rate) -> dict[str, dict[str, in
 
 
 @router.get("/card")
-async def card_detail(id: str, finish: str | None = None, db: AsyncSession = Depends(get_db)):
+async def card_detail(request: Request, id: str, finish: str | None = None, db: AsyncSession = Depends(get_db)):
     """One card for the shop's detail page (E11 R1, R4): every copy we sell online by condition and finish, the
     finish shown (`finish`, default the cheapest in stock), the card's finishes with price and stock, and every
     other printing of the same card (same print group), in stock first, then cheapest first."""
@@ -368,6 +375,8 @@ async def card_detail(id: str, finish: str | None = None, db: AsyncSession = Dep
         min(in_stock_opts, key=lambda o: o["price"])["finish"] if in_stock_opts else finishes[0])
 
     others, total, available = await _other_printings(db, card, enabled, rate)
+    await popularity.count_view(db, card.id, request.headers.get("user-agent"))     # E4 R12 signal (b)
+    await db.commit()
     return {
         "card": {"id": card.id, "name": card.name_en, "base_name": _base_name(card), "game_id": card.game_id,
                  "rarity": card.rarity, "card_type": card.card_type, "collector_number": card.collector_number,

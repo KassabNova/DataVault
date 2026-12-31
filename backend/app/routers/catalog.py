@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.catalog.games import is_enabled
 from app.database import get_db
 from app.services import skus as sku_svc
-from app.models.card import Card
+from app.models.card import Card, CardPopularity
 from app.models.catalog import CatalogProduct, CurrentPrice
 from app.models.game import CardSet, Game
 from app.pricing.effective import price_dicts
@@ -58,7 +58,7 @@ async def list_sets(game: str = Query(...), db: AsyncSession = Depends(get_db)):
 @router.get("/cards/browse")
 async def browse_cards(
     game: str = Query(...), set_id: str | None = None,
-    sort: str = Query("number", pattern="^(number|name|price)$"),
+    sort: str = Query("number", pattern="^(number|name|price|popular)$"),
     page: int = Query(1, ge=1), per_page: int = Query(48, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
@@ -71,12 +71,22 @@ async def browse_cards(
         best = (select(CurrentPrice.subject_id, func.max(func.coalesce(CurrentPrice.market_cents, CurrentPrice.mid_cents)).label("p"))
                 .where(CurrentPrice.subject_type == "card").group_by(CurrentPrice.subject_id).subquery())
         q = q.outerjoin(best, best.c.subject_id == Card.id).order_by(best.c.p.desc().nullslast(), Card.name_en)
+    elif sort == "popular":                                   # E4 R12
+        q = q.outerjoin(CardPopularity, CardPopularity.card_id == Card.id) \
+            .order_by(func.coalesce(CardPopularity.score, 0).desc(), Card.name_en)
     elif sort == "name":
         q = q.order_by(Card.name_en)
     else:
         q = q.order_by(Card.set_id, Card.collector_number)
     cards = (await db.execute(q.offset((page - 1) * per_page).limit(per_page))).scalars().all()
     return await with_prices(db, cards)
+
+
+@router.get("/cards/popular-note")
+async def popular_note(game: str | None = None, db: AsyncSession = Depends(get_db)):
+    """R12.4: what the «Popular» sort is based on and when it was computed."""
+    from app.catalog.popularity import note
+    return await note(db, game)
 
 
 @router.get("/cards/{card_id:path}/prices")

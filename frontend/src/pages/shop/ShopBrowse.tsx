@@ -7,12 +7,12 @@ import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
 
 const TYPES = ['all', 'single', 'sealed', 'board_game', 'accessory', 'hobby', 'printed_3d'] as const
-const SORTS: Record<string, string> = { name: 'Nombre', new: 'Recién llegado', price_asc: 'Precio: menor a mayor', price_desc: 'Precio: mayor a menor' }
+const SORTS: Record<string, string> = { name: 'Nombre', popular: 'Populares', new: 'Recién llegado', price_asc: 'Precio: menor a mayor', price_desc: 'Precio: mayor a menor' }
 const PER_PAGE = 24
 /** "alternate_art" → "Alternate Art" (tags are the treatment labels, normalised). */
 const tagLabel = (t: string) => t.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
-interface Page { items: ShopItem[]; total: number; treatments?: { tag: string; count: number }[] }
+interface Page { items: ShopItem[]; total: number; treatments?: { tag: string; count: number }[]; popular_note?: { text: string } }
 
 /** Catalog: everything filterable from the URL (?game=&type=&q=&sort=), so links from the home page and header land pre-filtered. */
 export default function ShopBrowse() {
@@ -116,6 +116,7 @@ export default function ShopBrowse() {
                     className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white">
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            {sort === 'popular' && <p className="text-[11px] text-gray-500">Según las ventas y las vistas en Sector Seven y el movimiento del precio de mercado.</p>}
           </FilterGroup>
         </aside>
 

@@ -280,7 +280,12 @@ export default function Catalog() {
   }, [enabledGames, game])
   const [sets, setSets] = useState<SetItem[]>([])
   const [setId, setSetId] = useState('')
-  const [sort, setSort] = useState<'number' | 'price' | 'name'>('price')
+  const [sort, setSort] = useState<'number' | 'price' | 'name' | 'popular'>('price')
+  const [popNote, setPopNote] = useState<{ text: string; computed_on: string | null; cards_with_score: number } | null>(null)
+  useEffect(() => {
+    if (sort !== 'popular') return
+    api.get('/cards/popular-note', { params: { game } }).then(r => setPopNote(r.data)).catch(() => setPopNote(null))
+  }, [sort, game])
   const [view, setView] = useState<'grid' | 'list'>(() => (localStorage.getItem('catalog_view') as any) || 'grid')
   useEffect(() => localStorage.setItem('catalog_view', view), [view])
   const [cards, setCards] = useState<CardItem[]>([])
@@ -368,7 +373,13 @@ export default function Catalog() {
                   <option value="price">Precio ↓</option>
                   <option value="number">Número</option>
                   <option value="name">Nombre</option>
+                  <option value="popular">Populares</option>
                 </select>
+                {sort === 'popular' && popNote && (
+                  <p className="basis-full text-xs text-gray-500">
+                    {popNote.text} {popNote.computed_on ? `Calculado el ${popNote.computed_on}; ${popNote.cards_with_score} cartas con puntaje.` : 'Todavía no se ha calculado; sale al día siguiente.'}
+                  </p>
+                )}
               </>
             )}
             <div className="ml-auto flex rounded overflow-hidden border dark:border-gray-700 text-sm">

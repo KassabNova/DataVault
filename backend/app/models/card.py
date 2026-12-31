@@ -51,3 +51,32 @@ class CardName(Base):
     card: Mapped["Card"] = relationship(back_populates="names")
 
     __table_args__ = (UniqueConstraint("card_id", "locale"),)
+
+
+class CardViewDay(Base):
+    """E4 R12 signal (b): card detail views per day (shop card page and kiosk lookups)."""
+    __tablename__ = "card_view_day"
+
+    card_id: Mapped[str] = mapped_column(String, primary_key=True)
+    day: Mapped[str] = mapped_column(String, primary_key=True)     # YYYY-MM-DD (UTC)
+    views: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class CardPopularity(Base):
+    """E4 R12: daily popularity score per card and the signals behind it.
+
+    `moves_mask` keeps the last 14 market-data days as bits (bit 0 = latest): 1 when the market price moved by at
+    least 2 % that day. `data_date` is the latest market-data day already folded in."""
+    __tablename__ = "card_popularity"
+
+    card_id: Mapped[str] = mapped_column(String, primary_key=True)
+    game_id: Mapped[str] = mapped_column(String, nullable=False)
+    date: Mapped[str] = mapped_column(String, nullable=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sales_30d: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    views_30d: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    moves_14d: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    moves_mask: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    data_date: Mapped[str | None] = mapped_column(String)
+
+    __table_args__ = (Index("ix_card_popularity_game_score", "game_id", "score"),)
