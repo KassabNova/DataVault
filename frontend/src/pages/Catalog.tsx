@@ -377,7 +377,7 @@ export default function Catalog() {
                 </select>
                 {sort === 'popular' && popNote && (
                   <p className="basis-full text-xs text-gray-500">
-                    {popNote.text} {popNote.computed_on ? `Calculado el ${popNote.computed_on}; ${popNote.cards_with_score} cartas con puntaje.` : 'Todavía no se ha calculado; sale al día siguiente.'}
+                    {popNote.text} {!popNote.computed_on ? 'Todavía no se ha calculado; sale al día siguiente.' : popNote.cards_with_score ? `Calculado el ${popNote.computed_on}; ${popNote.cards_with_score} cartas con puntaje.` : `Calculado el ${popNote.computed_on}, pero aún no hay datos: se llena con los días (ventas, vistas y 14 días de precios).`}
                   </p>
                 )}
               </>

@@ -85,9 +85,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Notes: 119 Riftbound cards and 16 sealed products have no TCGplayer image (e.g. Galio T1 Serial Numbered, Akali Metal Prize Wall).
   - _R11_
 
-- [ ] 5c. Popular cards view (follow-up)
+- [x] 5c. Popular cards view (follow-up)
   - `card_popularity(card_id, date, score, signals JSON)`; daily job computing signals (b) store sales/searches/views and (c) market-price change frequency from the archive; "Popular" sort in the catalog with a note naming the signals. Add (a) when a volume source is chosen.
   - Needs: view/search logging (small table), at least 14 days of archive for (c).
+  - Done 2026-12-31: `card_popularity` (score, sales_30d, views_30d, moves_14d, 14-bit `moves_mask`, `data_date`) and `card_view_day` (shop card page and kiosk lookups; bots and link previews skipped). Job `card_popularity` daily 22:30 UTC; score = 10×units sold + views + 3×days the market price moved ≥2 %. The market signal is folded in one data day per run from `current_price` (prev vs market), so no archive re-read; it fills up over 14 days. «Populares» sort in staff Catalog (with the signals note) and shop list. First live run: 209,012 cards, 748 with a score (only one data day so far). Searches aren't a signal yet (free-text queries don't name a card).
   - _R12_
 
 ## Part C: repricing (after E1)

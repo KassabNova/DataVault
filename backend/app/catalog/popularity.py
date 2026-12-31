@@ -96,8 +96,10 @@ async def run(db, today: date | None = None, batch: int = 2000) -> dict:
 
 async def note(db, game_id: str | None = None) -> dict:
     """What the ranking is based on, for the UI (R12.4)."""
-    q = select(func.max(CardPopularity.date), func.count()).where(CardPopularity.score > 0)
+    from sqlalchemy import case
+    q = select(func.max(CardPopularity.date), func.sum(case((CardPopularity.score > 0, 1), else_=0)))
     if game_id:
         q = q.where(CardPopularity.game_id == game_id)
     last, n = (await db.execute(q)).one()
+    n = int(n or 0)
     return {"text": SIGNALS_NOTE, "computed_on": last, "cards_with_score": n}
