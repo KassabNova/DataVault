@@ -345,7 +345,8 @@ def _icon_url(cs: CardSet | None) -> str | None:
 
 
 def _set_info(cs: CardSet | None, set_id: str) -> dict:
-    return {"id": set_id, "name": cs.name if cs else set_id, "code": cs.code if cs else None, "icon_url": _icon_url(cs)}
+    return {"id": set_id, "name": cs.name if cs else set_id, "code": cs.code if cs else None, "icon_url": _icon_url(cs),
+            "slug": cs.slug if cs else None}
 
 
 def _base_name(card: Card) -> str:

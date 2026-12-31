@@ -48,7 +48,7 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
   const variant = isCard ? [item.treatment, item.finish && item.finish !== 'normal' ? finishName(item.finish) : null].filter(Boolean).join(' / ') : ''
   return (
     <article {...(foil ? foilTracking : {})} className="group relative flex flex-col bg-s7-panel/80 border border-s7-line hover:border-s7-violet s7-cut-sm transition-colors">
-      <Foil on={foil} className={`relative ${isCard ? 'aspect-[5/7]' : 'aspect-square'} bg-s7-night overflow-hidden`}>
+      <Foil on={foil && item.available !== 0} className={`relative ${isCard ? 'aspect-[5/7]' : 'aspect-square'} bg-s7-night overflow-hidden ${isCard && item.available === 0 ? 'opacity-50 grayscale' : ''}`}>
         {item.image_url
           ? <img src={item.image_url} alt={variant ? `${name} (${variant})` : name} loading="lazy"
                  className={`w-full h-full ${isCard ? 'object-cover' : 'object-contain p-3'} group-hover:scale-[1.03] transition-transform duration-300`} />
@@ -73,7 +73,9 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
             ? [item.set_code, item.by_condition?.length ? null : item.condition, item.rarity].filter(Boolean).join(' · ')
             : CATEGORY_LABEL[item.product_type ?? ''] ?? item.product_type}
         </p>
-        {isCard && item.by_condition && item.by_condition.length > 0 ? (
+        {isCard && item.available === 0 ? (
+          <div className="mt-auto pt-2 text-xs text-gray-500">Agotado · <span className="text-s7-neon">Avísame</span></div>
+        ) : isCard && item.by_condition && item.by_condition.length > 0 ? (
           /* One tile per printing and finish; each condition is a row with its own price and button. */
           <ul className="mt-auto pt-2 space-y-1">
             {item.by_condition.map(b => (

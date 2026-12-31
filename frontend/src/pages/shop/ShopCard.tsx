@@ -104,8 +104,9 @@ export default function ShopCard() {
     <div>
       <nav className="font-s7-mono text-xs uppercase tracking-widest text-gray-500 mb-6 flex gap-2 flex-wrap">
         <Link to="/" className="hover:text-white">Inicio</Link><span>/</span>
-        <Link to={`/catalogo?game=${card.game_id}`} className="hover:text-white" style={{ color: g.accent }}>{g.short}</Link><span>/</span>
-        <Link to={`/catalogo?game=${card.game_id}&type=single`} className="hover:text-white">Singles</Link>
+        <Link to={`/carta/${card.game_id}`} className="hover:text-white" style={{ color: g.accent }}>{g.short}</Link><span>/</span>
+        {card.set.slug ? <Link to={`/carta/${card.set.slug}?in_stock=1`} className="hover:text-white">{card.set.name}</Link> : <span>{card.set.name}</span>}<span>/</span>
+        <span>#{number(card.collector_number)}</span>
       </nav>
 
       <div className="grid md:grid-cols-[minmax(0,380px)_1fr] gap-8 lg:gap-12">
@@ -121,7 +122,7 @@ export default function ShopCard() {
           <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
             {card.base_name} <SetSymbol set={card.set} /> <span className="text-gray-400 font-normal">({number(card.collector_number)})</span>
           </h1>
-          <p className="mt-2 text-gray-400">{[card.set.name, card.rarity, card.card_type].filter(Boolean).join(' · ')}</p>
+          <p className="mt-2 text-gray-400">{card.set.slug ? <Link to={`/carta/${card.set.slug}?in_stock=1`} className="hover:text-white underline decoration-dotted">{card.set.name}</Link> : card.set.name}{[card.rarity, card.card_type].filter(Boolean).map(x => ` · ${x}`)}</p>
           {badge && (
             <span className="mt-3 inline-block s7-cut-sm bg-s7-night border border-s7-line px-3 py-1 font-s7-mono text-xs uppercase tracking-widest text-s7-cyan">{badge}</span>
           )}

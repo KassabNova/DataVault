@@ -1,5 +1,5 @@
 /** A set's symbol (E11 R3): the cached Scryfall SVG for MTG, else the set code in a small badge. */
-export interface SetRef { id: string; name: string; code: string | null; icon_url?: string | null }
+export interface SetRef { id: string; name: string; code: string | null; icon_url?: string | null; slug?: string | null }
 
 export function SetSymbol({ set, className = 'h-[0.9em] w-[0.9em]' }: { set: SetRef; className?: string }) {
   const title = set.code ? `${set.name} (${set.code.toUpperCase()})` : set.name

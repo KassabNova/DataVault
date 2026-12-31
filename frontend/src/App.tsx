@@ -14,13 +14,13 @@ import { STAFF_PAGES } from './app/staffPages'
 import { CartProvider } from './pages/shop/ShopCart'
 import ShopBrowse from './pages/shop/ShopBrowse'
 import ShopHome from './pages/shop/ShopHome'
-import ShopCard from './pages/shop/ShopCard'
 import ShopCheckout from './pages/shop/ShopCheckout'
 import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
 import { LegalPage, NotFound, ProductPage, VisitPage } from './pages/shop/PublicPages'
 import Taller from './pages/shop/Taller'
 import CelebraPage from './pages/shop/Celebra'
 import SearchHelp from './pages/shop/SearchHelp'
+import CartaRoute from './pages/shop/CartaRoute'
 import BoardGames from './pages/shop/BoardGames'
 import Ludoteca, { LudotecaGame } from './pages/shop/Ludoteca'
 import Login, { SetPassword } from './pages/auth/Login'
@@ -82,8 +82,8 @@ export default function App() {
           <Route path="eventos/:id" element={<EventDetail />} />
           <Route path="torneo/:code" element={<TournamentLive />} />
           <Route path="catalogo" element={<ShopBrowse />} />
-          <Route path="carta" element={<ShopCard />} />
-          <Route path="carta/*" element={<ShopCard />} />
+          <Route path="carta" element={<CartaRoute />} />
+          <Route path="carta/*" element={<CartaRoute />} />
           <Route path="producto/*" element={<ProductPage />} />
           <Route path="carrito" element={<ShopCheckout />} />
           <Route path="mis-pedidos" element={<MyOrders />} />

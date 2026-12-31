@@ -83,7 +83,8 @@ export default function ShopBrowse() {
         <h1 className="text-3xl font-bold text-white">
           {current?.name ?? (folder ? FOLDER_TITLE[folder] ?? 'Catálogo' : 'Todo el catálogo')}{type !== 'all' && <span className="text-gray-400"> · {CATEGORY_LABEL[type]}</span>}
         </h1>
-        <p className="text-sm text-gray-400 mt-1">{loading && page === 1 ? 'Buscando…' : `${total} resultados`}</p>
+        <p className="text-sm text-gray-400 mt-1">{loading && page === 1 ? 'Buscando…' : `${total} resultados`}
+          {game && (type === 'single' || type === 'all') && <> · <Link to={`/carta/${game}`} className="text-s7-neon hover:text-white">Explorar por set →</Link></>}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6">
