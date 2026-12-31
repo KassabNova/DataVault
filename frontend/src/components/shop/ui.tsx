@@ -69,20 +69,39 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
         </h3>
         <p className="font-s7-mono text-[10px] uppercase tracking-wider text-gray-400">
           {isCard
-            ? [item.set_code, (item.conditions?.length ? item.conditions : [item.condition]).filter(Boolean).join(' / '), item.rarity].filter(Boolean).join(' · ')
+            ? [item.set_code, item.by_condition?.length ? null : item.condition, item.rarity].filter(Boolean).join(' · ')
             : CATEGORY_LABEL[item.product_type ?? ''] ?? item.product_type}
         </p>
+        {isCard && item.by_condition && item.by_condition.length > 0 ? (
+          /* One tile per printing and finish; each condition is a row with its own price and button. */
+          <ul className="mt-auto pt-2 space-y-1">
+            {item.by_condition.map(b => (
+              <li key={b.sku_id} className="flex items-center justify-between gap-2">
+                <span className="min-w-0">
+                  <span className="font-s7-mono text-[11px] text-gray-300 mr-1.5">{b.condition}</span>
+                  <span className="text-sm font-bold text-white">{money(b.price)}</span>
+                  <span className="block leading-none"><StockNote available={b.available} /></span>
+                </span>
+                <button onClick={() => onAdd({ ...item, id: b.sku_id, condition: b.condition, language: b.language, price: b.price, price_cents: b.price_cents, available: b.available })}
+                        aria-label={`Agregar ${name} ${b.condition} al carrito`}
+                        className="relative z-10 shrink-0 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-[11px] font-semibold px-2.5 py-1.5 transition-colors">
+                  Agregar
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
         <div className="mt-auto pt-2 flex items-end justify-between gap-2">
           <div className="flex flex-col">
-            <span className="text-lg font-bold text-white">{item.several_prices ? <span className="text-xs font-normal text-gray-400">desde </span> : null}{money(item.price)}</span>
+            <span className="text-lg font-bold text-white">{money(item.price)}</span>
             <StockNote available={item.available} />
           </div>
-          <button onClick={() => onAdd(item)} aria-label={`Agregar ${name}${isCard && item.condition ? ` ${item.condition}` : ''} al carrito`}
-                  title={isCard && item.conditions && item.conditions.length > 1 ? `Agrega la copia más barata (${item.condition})` : undefined}
+          <button onClick={() => onAdd(item)} aria-label={`Agregar ${name} al carrito`}
                   className="relative z-10 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-xs font-semibold px-3 py-2 transition-colors">
             Agregar
           </button>
         </div>
+        )}
       </div>
     </article>
   )

@@ -70,7 +70,7 @@ export default function ShopBrowse() {
     return () => { cancelled = true }
   }, [filters, game, type, q, sort, page, folder, folderCats, treatment])
 
-  const add = (item: ShopItem) => { addItem(toCartItem(item)); toast(`${item.name} → carrito`) }
+  const add = (item: ShopItem) => { addItem(toCartItem(item)); toast(`${item.base_name ?? item.name}${item.kind === 'card' && item.condition ? ` (${item.condition})` : ''} → carrito`) }
   const current = data.games.find(g => g.id === game)
   const accent = gameStyle(game || null).accent
 

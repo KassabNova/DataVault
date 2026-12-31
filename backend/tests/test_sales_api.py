@@ -252,6 +252,7 @@ async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_pat
     assert lst["total"] == 3 and lst["items"][1]["is_foil"] and lst["items"][0]["several_prices"]
     assert lst["items"][2]["treatment"] == "Overnumbered" and lst["items"][2]["base_name"] == "Blazing Scorcher"
     assert {"tag": "overnumbered", "count": 1} in lst["treatments"]
+    assert [(b["condition"], b["price_cents"], b["available"]) for b in lst["items"][0]["by_condition"]] == [("NM", 4500, 4)]
     only = (await client.get("/api/v1/public/shop/cards", params={"q": "Blazing", "treatment": "overnumbered"})).json()
     assert [i["card_id"] for i in only["items"]] == ["riftbound:ogn:e11b"] and only["total"] == 1
 

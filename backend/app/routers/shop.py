@@ -75,6 +75,19 @@ async def _images(db, skus) -> dict:
 TAG_RE = re.compile(r"^[a-z0-9_]{1,40}$")
 
 
+def _by_condition(copies: list[Sku]) -> list[dict]:
+    """Per condition, the cheapest copy (what «Agregar» adds) and the units available, best condition first."""
+    out = []
+    for cond in CONDITIONS:
+        mine = [x for x in copies if x.condition == cond]
+        if mine:
+            best = min(mine, key=lambda x: x.shelf_price_cents)
+            out.append({"sku_id": best.id, "condition": cond, "language": best.language,
+                        "price": float(from_cents(best.shelf_price_cents)), "price_cents": best.shelf_price_cents,
+                        "available": sum(_available(x) for x in mine)})
+    return out
+
+
 @router.get("/cards")
 async def browse_cards(q: str | None = None, game: str | None = None, sort: str = "name", treatment: str | None = None,
                        page: int = Query(1, ge=1), per_page: int = Query(24, ge=1, le=48),
@@ -125,6 +138,7 @@ async def browse_cards(q: str | None = None, game: str | None = None, sort: str 
         items.append({**_card_item(copies[0], c), "available": int(g.available or 0), "base_name": _base_name(c),
                       "treatment": c.treatment, "set_code": cs.code if cs else None, "set_name": cs.name if cs else None,
                       "conditions": [k for k in CONDITIONS if any(x.condition == k for x in copies)],
+                      "by_condition": _by_condition(copies),
                       "several_prices": len({x.shelf_price_cents for x in copies}) > 1})
     return {"items": items, "total": total, "page": page,
             "treatments": sorted(({"tag": t, "count": n[0]} for t, n in facets.items()), key=lambda x: -x["count"])[:15]}
