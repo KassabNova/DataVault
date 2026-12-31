@@ -5,7 +5,7 @@ Disallow: /kiosk
 Disallow: /carrito
 Disallow: /cuenta
 Disallow: /mis-pedidos
-Allow: /api/v1/public/catalog/set-icons/
-Allow: /api/v1/public/shop/images/
+# Google renders the shop in the browser: it needs the public API (the longer Allow wins over Disallow: /api/)
+Allow: /api/v1/public/
 
 Sitemap: https://sectorseven.mx/sitemap.xml

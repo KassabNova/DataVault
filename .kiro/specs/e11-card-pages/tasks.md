@@ -22,9 +22,10 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - `stock_alert` table, customer endpoints, Mi cuenta «Mis alertas», trigger from inventory changes, `stock_alerts` job with one email per customer per run, premium cut setting, staff demand list.
   - _R6_
 
-- [ ] 5. schema.org Product blocks
+- [x] 5. schema.org Product blocks
   - JSON-LD on card and product pages; check with Google's Rich Results test.
   - _R7_
+  - As built: nginx server-side include in `index.html` asks `GET /api/v1/public/seo/head/<path>` for title, description, canonical, Open Graph and JSON-LD (`Product` on cards and products, `Store` on the home), so crawlers that don't run JavaScript see them too; `/sitemap.xml` (in-stock variants and products), `robots.txt`. URLs use `TCG_PUBLIC_BASE_URL`: set it to https://sectorseven.mx before go-live, then run Google's Rich Results Test on a card page.
 
 ## Order
 
