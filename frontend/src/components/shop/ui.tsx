@@ -4,6 +4,7 @@ import { ExplodingText } from '../exploding'
 import { CATEGORY_LABEL, S7_COLORS, gameStyle, money, type ShopItem } from './data.ts'
 import { CategoryIcon } from './icons.tsx'
 import { Foil } from './Foil.tsx'
+import { foilTracking } from './foilTracking.ts'
 import { finishName, isFoil } from '../../services/finish'
 
 /** Kicker + exploding heading used on every section of the shop. */
@@ -45,7 +46,7 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
     ? `/carta?id=${encodeURIComponent(item.card_id)}${item.finish ? `&finish=${item.finish}` : ''}` : `/producto/${item.id}`
   const variant = isCard ? [item.treatment, item.finish && item.finish !== 'normal' ? finishName(item.finish) : null].filter(Boolean).join(' / ') : ''
   return (
-    <article className="group relative flex flex-col bg-s7-panel/80 border border-s7-line hover:border-s7-violet s7-cut-sm transition-colors">
+    <article {...(foil ? foilTracking : {})} className="group relative flex flex-col bg-s7-panel/80 border border-s7-line hover:border-s7-violet s7-cut-sm transition-colors">
       <Foil on={foil} className={`relative ${isCard ? 'aspect-[5/7]' : 'aspect-square'} bg-s7-night overflow-hidden`}>
         {item.image_url
           ? <img src={item.image_url} alt={variant ? `${name} (${variant})` : name} loading="lazy"
