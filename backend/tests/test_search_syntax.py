@@ -118,3 +118,11 @@ async def test_shop_list_uses_syntax_and_product_slugs(client, anon, db):
     out = await slugs.fill_all(db)
     assert out["sets"] >= 2
     assert (await db.get(CardSet, "mtg:qs1")).slug == "mtg/qs1"
+
+
+async def test_no_game_scope_uses_mtg_keys(db):
+    await _mtg(db)
+    for q, want in {"kw:deathtouch": ["Sheoldred"], "f:commander t:artifact": ["Sol Ring"], "c:izzet": ["Expressive Iteration"], "s:qs2": ["Sol Ring"]}.items():
+        cond, unknown = compile_query(q, None)
+        got = (await db.execute(select(Card.name_en).where(Card.set_id.in_(["mtg:qs1", "mtg:qs2"]), cond))).scalars().all()
+        assert got == want and not unknown, q

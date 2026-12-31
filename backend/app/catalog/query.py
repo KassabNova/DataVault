@@ -217,14 +217,14 @@ def _term(t: Term, game_id: str, unknown: list):
         if not v:
             return None
         return func.lower(Card.name_en) == v.lower() if t.exact else Card.name_en.ilike(f"%{v}%")
-    color_col = Card.colors if game_id != "mtg" else func.coalesce(Card.colors, _meta("face_colors"))
+    color_col = Card.colors if game_id not in ("mtg", "*") else func.coalesce(Card.colors, _meta("face_colors"))
     if k in ("c", "color", "colour"):
-        w = _colors_of(v, game_id)
+        w = _colors_of(v, game_id) if game_id != "*" else (_colors_of(v, "mtg") or _colors_of(v, "other"))
         if w is None:
             unknown.append(f"{k}{op}{v}")
             return None
-        return _color_cond(color_col, op, w, list("WUBRG") if game_id == "mtg" else None)
-    if k in ("id", "identity", "ci") and game_id == "mtg":
+        return _color_cond(color_col, op, w, list("WUBRG") if game_id in ("mtg", "*") else None)
+    if k in ("id", "identity", "ci") and game_id in ("mtg", "*"):
         w = _colors_of(v, "mtg")
         if w is None:
             unknown.append(f"{k}{op}{v}")
@@ -238,7 +238,7 @@ def _term(t: Term, game_id: str, unknown: list):
         if "~" in v:                                   # ~ = this card's name
             return text_col.ilike(func.replace(literal(f"%{v}%"), "~", Card.name_en))
         return text_col.ilike(f"%{v}%")
-    if k in ("kw", "keyword") and game_id == "mtg":
+    if k in ("kw", "keyword") and game_id in ("mtg", "*"):
         return _meta("keywords").ilike(f'%"{v}"%')
     if k in ("mv", "cmc", "manavalue", "cost", "hp", "ps", "energy"):
         if v.lower() in ("even", "odd"):
@@ -248,9 +248,9 @@ def _term(t: Term, game_id: str, unknown: list):
         except ValueError:
             unknown.append(f"{k}{op}{v}")
             return None
-    if k in ("m", "mana") and game_id == "mtg":
+    if k in ("m", "mana") and game_id in ("mtg", "*"):
         return _mana_cond(v)
-    if k in STAT_KEYS and game_id == "mtg":
+    if k in STAT_KEYS and game_id in ("mtg", "*"):
         col = cast(_meta(STAT_KEYS[k]), Float)
         if v.lower() in STAT_KEYS:
             other = cast(_meta(STAT_KEYS[v.lower()]), Float)
@@ -268,10 +268,10 @@ def _term(t: Term, game_id: str, unknown: list):
         names = [r for r, lv in RARITY_ORDER.items() if _num_cmp_py(lv, op, level)]
         return low.in_(names)
     if k in ("s", "e", "set", "edition"):
-        return func.lower(Card.set_id) == f"{game_id}:{v.lower()}"
+        return func.lower(Card.set_id) == f"{game_id}:{v.lower()}" if game_id != "*" else func.lower(Card.set_id).like(f"%:{v.lower()}")
     if k in ("cn", "number"):
         return func.lower(Card.collector_number) == v.lower()
-    if k in ("f", "format", "legal") and game_id == "mtg":
+    if k in ("f", "format", "legal") and game_id in ("mtg", "*"):
         return _meta("legal").like(f'%"{v.lower()}"%')
     if k == "is":
         w = v.lower()
@@ -316,7 +316,7 @@ def compile_query(q: str, game_id: str | None) -> tuple:
     only when they make sense; colors as plain words."""
     tree = parse(q)
     unknown: list[str] = []
-    g = game_id or ""
+    g = game_id or "*"
 
     def walk(node):
         if node is None:
