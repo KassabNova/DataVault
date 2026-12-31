@@ -149,9 +149,12 @@ async def run(db: AsyncSession, now: datetime | None = None) -> dict:
         c = await db.get(Customer, cid)
         if c is None or not c.is_active or c.anonymized_at is not None:
             continue
-        lines = []
+        lines, listed = [], set()
         for a, new in items:
             for v in sorted(new, key=lambda v: v["price_cents"]):
+                if (v["card_id"], v["finish"]) in listed:      # matched by a variant alert and an «any printing» one
+                    continue
+                listed.add((v["card_id"], v["finish"]))
                 card = cards.get(v["card_id"]) or await db.get(Card, v["card_id"])
                 cards[v["card_id"]] = card
                 lines.append({"name": card.name_en, "number": card.collector_number, "set": card.set_id.split(":", 1)[-1].upper(),

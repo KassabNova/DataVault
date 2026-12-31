@@ -63,6 +63,7 @@ async def test_alerts_flow(client, anon, db, outbox):
     body = msg.get_body(("plain",)).get_content()
     assert msg["To"] == "ana@x.mx" and msg["Subject"].startswith("Llegó Jinx y 2 más")
     assert "Jinx (AL1 1 / Foil) · $90.00" in body and "Jinx (Alternate Art) (AL1 2) · $120.00" in body
+    assert body.count("Jinx (AL1 1 / Foil)") == 1                       # matched by both alerts, listed once
     assert "Serialized" not in body and "Overnumbered" not in body and "/avisos/quitar?t=" in body
     assert (await stock_alerts.run(db))["emails"] == 0                    # closed until renewed
     listed = (await anon.get("/api/v1/public/me/alerts", headers=me)).json()
