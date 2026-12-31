@@ -218,6 +218,32 @@ async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_pat
     assert by["NM"]["normal"]["price_cents"] == 4500 and by["NM"]["normal"]["languages"] == ["en", "es"]
     assert d["in_stock"] == 6 and d["card"]["name"] == "Blazing Scorcher"
     assert (await client.get("/api/v1/public/shop/card", params={"id": "nope"})).status_code == 404
+    # E11 R1/R4: chosen finish, finish options, other printings of the same card
+    assert d["finish"] == "normal"                                            # cheapest in stock
+    opts = {o["finish"]: o for o in d["finish_options"]}
+    assert opts["normal"]["price"] == 45.0 and opts["foil"]["available"] == 2 and not opts["foil"]["sold_out"]
+    assert (await client.get("/api/v1/public/shop/card", params={"id": cid, "finish": "foil"})).json()["finish"] == "foil"
+    assert (await client.get("/api/v1/public/shop/card", params={"id": cid, "finish": "zzz"})).json()["finish"] == "normal"
+    from app.database import async_session
+    from app.models.card import Card
+    async with async_session() as db:
+        me = await db.get(Card, cid)
+        db.add_all([Card(id="riftbound:ogn:e11a", game_id="riftbound", set_id=me.set_id, collector_number="e11a",
+                         name_en="Blazing Scorcher (Alternate Art)", treatment="Alternate Art", print_group=me.print_group),
+                    Card(id="riftbound:ogn:e11b", game_id="riftbound", set_id=me.set_id, collector_number="e11b",
+                         name_en="Blazing Scorcher (Overnumbered)", treatment="Overnumbered", print_group=me.print_group)])
+        await db.commit()
+    alt = await sku(client, source="card", card_id="riftbound:ogn:e11b", condition="NM", language="en", finish="normal",
+                    shelf_price_cents=99000, quantity=1)
+    await client.patch(f"/api/v1/skus/{alt['id']}", json={"available_online": True, "online_quantity": 1})
+    d = (await client.get("/api/v1/public/shop/card", params={"id": cid})).json()
+    others = d["other_printings"]
+    assert (others[0]["card_id"], others[0]["available"]) == ("riftbound:ogn:e11b", 1)
+    assert others[-1]["card_id"] == "riftbound:ogn:e11a" and others[-1]["price"] is None     # no price: last
+    assert any(o["card_id"].startswith("riftbound:opp:") and o["price_kind"] == "market" for o in others)  # real reprint
+    assert others[0]["price"] == 990.0 and others[0]["price_kind"] == "ours" and others[0]["base_name"] == "Blazing Scorcher"
+    assert others[0]["treatment"] == "Overnumbered" and d["other_counts"]["available"] == 1 and d["other_counts"]["total"] == len(others) >= 3
+    assert d["card"]["base_name"] == "Blazing Scorcher" and "icon_url" in d["card"]["set"]
 
 
 async def test_public_product_page_and_legal_texts(client, anon):

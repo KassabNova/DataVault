@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
+from app.catalog.treatments import split_name
 from app.database import get_db
 from app.models.card import Card
 from app.models.catalog import CatalogProduct
@@ -236,10 +237,38 @@ CONDITION_LABEL = {"NM": "Near Mint", "LP": "Lightly Played", "MP": "Moderately 
                    "HP": "Heavily Played", "DMG": "Damaged"}
 
 
+OTHER_PRINTINGS_SOLD_OUT_MAX = 60   # MTG basic lands have hundreds of printings: list every one in stock, cap the rest
+
+
+def _icon_url(cs: CardSet | None) -> str | None:
+    return f"/api/v1/public/catalog/set-icons/{cs.icon_path}.svg" if cs is not None and cs.icon_path else None
+
+
+def _set_info(cs: CardSet | None, set_id: str) -> dict:
+    return {"id": set_id, "name": cs.name if cs else set_id, "code": cs.code if cs else None, "icon_url": _icon_url(cs)}
+
+
+def _base_name(card: Card) -> str:
+    return card.name_en if card.game_id == "mtg" else split_name(card.game_id, card.name_en)[0]
+
+
+async def _market_by_card(db, cards: list[Card], rate) -> dict[str, dict[str, int]]:
+    """{card_id: {finish: market price in MXN cents}} from the effective (picked) prices."""
+    ids = [c.id for c in cards]
+    rows: dict[str, list] = {}
+    for i in range(0, len(ids), 500):
+        for p in (await db.execute(select(CurrentPrice).where(CurrentPrice.subject_type == "card",
+                                                              CurrentPrice.subject_id.in_(ids[i:i + 500])))).scalars():
+            rows.setdefault(p.subject_id, []).append(p)
+    game = {c.id: c.game_id for c in cards}
+    return {cid: {e.finish: apply_rate(e.usd_cents, rate) for e in pick(rs, game[cid] == "mtg")} for cid, rs in rows.items()}
+
+
 @router.get("/card")
-async def card_detail(id: str, db: AsyncSession = Depends(get_db)):
-    """One card for the shop's detail page: every copy we sell online, grouped
-    by condition and finish, plus the market reference price per finish."""
+async def card_detail(id: str, finish: str | None = None, db: AsyncSession = Depends(get_db)):
+    """One card for the shop's detail page (E11 R1, R4): every copy we sell online by condition and finish, the
+    finish shown (`finish`, default the cheapest in stock), the card's finishes with price and stock, and every
+    other printing of the same card (same print group), in stock first, then cheapest first."""
     card = await db.get(Card, id)
     enabled = await enabled_game_ids(db)
     if card is None or card.game_id not in enabled:
@@ -247,7 +276,6 @@ async def card_detail(id: str, db: AsyncSession = Depends(get_db)):
     card_set = await db.get(CardSet, card.set_id)
     skus = (await db.execute(select(Sku).where(Sku.card_id == id, *_online(enabled))
                              .order_by(Sku.shelf_price_cents.desc()))).scalars().all()
-    finishes = sorted({s.finish for s in skus} | {"normal"}, key=lambda f: (f != "normal", f))
     rows = (await db.execute(select(CurrentPrice).where(CurrentPrice.subject_type == "card",
                                                          CurrentPrice.subject_id == id))).scalars().all()
     rate = await get_setting(db, "usd_to_mxn")
@@ -255,7 +283,8 @@ async def card_detail(id: str, db: AsyncSession = Depends(get_db)):
     for eff in pick(rows, card.game_id == "mtg"):
         market[eff.finish] = {"mxn": float(from_cents(apply_rate(eff.usd_cents, rate))), "basis": eff.basis,
                               "source": eff.source, "stale": eff.stale}
-    finishes = sorted(set(finishes) | set(market), key=lambda f: (f != "normal", f))
+    finishes = sorted({s.finish for s in skus} | set(market) | ({"normal"} if not market and not skus else set()),
+                      key=lambda f: (f != "normal", f))
     conditions = []
     for cond in CONDITIONS:
         offers = {}
@@ -266,14 +295,68 @@ async def card_detail(id: str, db: AsyncSession = Depends(get_db)):
                 offers[f] = {**_card_item(best, card), "languages": sorted({s.language for s in copies}),
                              "available": sum(_available(s) for s in copies)}
         conditions.append({"condition": cond, "label": CONDITION_LABEL[cond], "offers": offers})
+
+    options = []
+    for f in finishes:
+        copies = [s for s in skus if s.finish == f]
+        stock = sum(_available(s) for s in copies)
+        cheapest = min((s.shelf_price_cents for s in copies), default=None)
+        options.append({"finish": f, "available": stock, "sold_out": stock == 0,
+                        "price": float(from_cents(cheapest)) if cheapest is not None else None,
+                        "market_mxn": market[f]["mxn"] if f in market else None})
+    in_stock_opts = [o for o in options if not o["sold_out"]]
+    chosen = finish if finish in finishes else (
+        min(in_stock_opts, key=lambda o: o["price"])["finish"] if in_stock_opts else finishes[0])
+
+    others, total, available = await _other_printings(db, card, enabled, rate)
     return {
-        "card": {"id": card.id, "name": card.name_en, "game_id": card.game_id, "rarity": card.rarity,
-                 "card_type": card.card_type, "collector_number": card.collector_number,
-                 "set": {"id": card.set_id, "name": card_set.name if card_set else card.set_id,
-                         "code": card_set.code if card_set else None},
+        "card": {"id": card.id, "name": card.name_en, "base_name": _base_name(card), "game_id": card.game_id,
+                 "rarity": card.rarity, "card_type": card.card_type, "collector_number": card.collector_number,
+                 "treatment": card.treatment, "set": _set_info(card_set, card.set_id),
                  "image_url": card.image_url_large or card.image_url_normal or card.image_url_small},
+        "finish": chosen,
         "finishes": finishes,
+        "finish_options": options,
         "market": market,
         "conditions": conditions,
         "in_stock": sum(_available(s) for s in skus),
+        "other_printings": others,
+        "other_counts": {"available": available, "total": total},
     }
+
+
+async def _other_printings(db, card: Card, enabled, rate) -> tuple[list[dict], int, int]:
+    """Every (printing, finish) of the card's print group except this card. Price: ours (cheapest online copy)
+    when in stock, else the market reference in pesos (`price_kind`)."""
+    if not card.print_group:
+        return [], 0, 0
+    cards = (await db.execute(select(Card).where(Card.game_id == card.game_id, Card.print_group == card.print_group,
+                                                 Card.id != card.id, Card.delisted_at.is_(None)))).scalars().all()
+    if not cards:
+        return [], 0, 0
+    ids = [c.id for c in cards]
+    stock: dict[tuple[str, str], list[Sku]] = {}
+    for i in range(0, len(ids), 500):
+        for s in (await db.execute(select(Sku).where(Sku.card_id.in_(ids[i:i + 500]), *_online(enabled)))).scalars():
+            stock.setdefault((s.card_id, s.finish), []).append(s)
+    market = await _market_by_card(db, cards, rate)
+    sets = {cs.id: cs for cs in (await db.execute(select(CardSet).where(
+        CardSet.id.in_({c.set_id for c in cards})))).scalars()}
+    items = []
+    for c in cards:
+        fins = set(market.get(c.id, {})) | {f for (cid, f) in stock if cid == c.id}
+        for f in sorted(fins or {"normal"}, key=lambda f: (f != "normal", f)):
+            copies = stock.get((c.id, f), [])
+            avail = sum(_available(s) for s in copies)
+            ours = min((s.shelf_price_cents for s in copies), default=None)
+            ref = market.get(c.id, {}).get(f)
+            cents = ours if ours is not None else ref
+            items.append({"card_id": c.id, "finish": f, "name": c.name_en, "base_name": _base_name(c),
+                          "collector_number": c.collector_number, "treatment": c.treatment,
+                          "set": _set_info(sets.get(c.set_id), c.set_id), "image_url": c.image_url_small,
+                          "available": avail, "price": float(from_cents(cents)) if cents is not None else None,
+                          "price_kind": "ours" if ours is not None else ("market" if ref is not None else None)})
+    items.sort(key=lambda x: (x["available"] == 0, x["price"] is None, x["price"] or 0, x["set"]["name"], x["collector_number"]))
+    available = sum(1 for x in items if x["available"])
+    shown = [x for x in items if x["available"]] + [x for x in items if not x["available"]][:OTHER_PRINTINGS_SOLD_OUT_MAX]
+    return shown, len(items), available

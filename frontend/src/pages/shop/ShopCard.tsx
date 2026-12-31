@@ -1,23 +1,32 @@
 import { useEffect, useState } from 'react'
-import { FINISH_LABEL } from '../../services/finish'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
+import { finishName } from '../../services/finish'
 import { gameStyle, money, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
+import { SetSymbol, type SetRef } from '../../components/shop/SetSymbol'
 import { StockNote } from '../../components/shop/ui'
 import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
 
 interface Offer extends ShopItem { languages: string[] }
+interface FinishOption { finish: string; available: number; sold_out: boolean; price: number | null; market_mxn: number | null }
+interface Printing {
+  card_id: string; finish: string; name: string; base_name: string; collector_number: string; treatment: string | null
+  set: SetRef; image_url: string | null; available: number; price: number | null; price_kind: 'ours' | 'market' | null
+}
 interface CardDetail {
-  card: { id: string; name: string; game_id: string; rarity: string | null; card_type: string | null; collector_number: string
-          set: { id: string; name: string; code: string | null }; image_url: string | null }
+  card: { id: string; name: string; base_name: string; game_id: string; rarity: string | null; card_type: string | null
+          collector_number: string; treatment: string | null; set: SetRef; image_url: string | null }
+  finish: string
   finishes: string[]
+  finish_options: FinishOption[]
   market: Record<string, { mxn: number; basis: string; source: string; stale: boolean }>
   conditions: { condition: string; label: string; offers: Record<string, Offer> }[]
   in_stock: number
+  other_printings: Printing[]
+  other_counts: { available: number; total: number }
 }
 
-const FINISH = FINISH_LABEL
 const CONDITION_HELP: Record<string, string> = {
   NM: 'Como recién salida del sobre.',
   LP: 'Desgaste mínimo en orillas o esquinas.',
@@ -25,25 +34,31 @@ const CONDITION_HELP: Record<string, string> = {
   HP: 'Muy jugada; puede tener marcas.',
   DMG: 'Dañada (doblez, rasgadura o agua).',
 }
+const number = (n: string) => n.replace(/#\d+$/, '')
+const variantLabel = (treatment: string | null, finish: string) =>
+  [treatment, finish !== 'normal' ? finishName(finish) : null].filter(Boolean).join(' / ')
+const cardUrl = (id: string, finish: string) => `/carta?id=${encodeURIComponent(id)}&finish=${finish}`
 
-/** /carta?id=<card id>: one card, every copy we sell, by condition and finish. */
+/** /carta?id=<card id>&finish=<finish>: one printing and finish, its copies by condition, and its other printings. */
 export default function ShopCard() {
   const [params] = useSearchParams()
   const id = params.get('id') ?? ''
-  const [state, setState] = useState<{ id: string; data: CardDetail | null; error: boolean }>({ id: '', data: null, error: false })
+  const wanted = params.get('finish') ?? ''
+  const key = `${id}|${wanted}`
+  const [state, setState] = useState<{ key: string; data: CardDetail | null; error: boolean }>({ key: '', data: null, error: false })
   const { data: { store } } = useShopData()
   const { addItem } = useCart()
   const toast = useToast()
 
   useEffect(() => {
     let cancelled = false
-    api.get<CardDetail>('/public/shop/card', { params: { id } })
-      .then(r => { if (!cancelled) setState({ id, data: r.data, error: false }) })
-      .catch(() => { if (!cancelled) setState({ id, data: null, error: true }) })
+    api.get<CardDetail>('/public/shop/card', { params: { id, finish: wanted || undefined } })
+      .then(r => { if (!cancelled) setState({ key, data: r.data, error: false }) })
+      .catch(() => { if (!cancelled) setState({ key, data: null, error: true }) })
     return () => { cancelled = true }
-  }, [id])
+  }, [id, wanted, key])
 
-  if (state.id !== id) return <p className="text-gray-400 py-16 text-center">Cargando…</p>
+  if (state.key !== key) return <p className="text-gray-400 py-16 text-center">Cargando…</p>
   if (state.error || !state.data) {
     return (
       <div className="text-center py-16">
@@ -54,11 +69,15 @@ export default function ShopCard() {
     )
   }
 
-  const { card, finishes, market, conditions, in_stock } = state.data
+  const { card, finish, finish_options, market, conditions, other_printings, other_counts } = state.data
   const g = gameStyle(card.game_id)
-  const add = (o: Offer) => { addItem(toCartItem(o)); toast(`${card.name} (${o.condition}${o.is_foil ? ' foil' : ''}) → carrito`) }
+  const option = finish_options.find(o => o.finish === finish)
+  const soldOut = !option || option.sold_out
+  const rows = conditions.filter(c => c.offers[finish])
+  const badge = variantLabel(card.treatment, finish)
+  const add = (o: Offer) => { addItem(toCartItem(o)); toast(`${card.base_name} (${o.condition}${finish !== 'normal' ? ` ${finishName(finish)}` : ''}) → carrito`) }
   const ask = store.whatsapp
-    ? `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hola Sector Seven, ¿tienen ${card.name} (${card.set.name})?`)}`
+    ? `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hola Sector Seven, ¿tienen ${card.base_name} (${card.set.name} #${number(card.collector_number)}${badge ? `, ${badge}` : ''})?`)}`
     : null
 
   return (
@@ -73,83 +92,155 @@ export default function ShopCard() {
         <div className="relative">
           <div className="absolute -inset-6 rounded-full blur-3xl opacity-40" style={{ background: g.accent }} aria-hidden />
           {card.image_url
-            ? <img src={card.image_url} alt={card.name} className="relative w-full rounded-[4%] shadow-2xl" />
+            ? <img src={card.image_url} alt={`${card.base_name}${badge ? ` (${badge})` : ''}`} className="relative w-full rounded-[4%] shadow-2xl" />
             : <div className="relative aspect-[5/7] s7-cut bg-s7-panel border border-s7-line flex items-center justify-center font-s7-mono text-4xl" style={{ color: g.accent }}>{g.short}</div>}
         </div>
 
         <div className="min-w-0">
           <p className="font-s7-mono text-xs tracking-[0.3em] uppercase mb-2" style={{ color: g.accent }}>// {g.blurb || card.game_id}</p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight">{card.name}</h1>
-          <p className="mt-2 text-gray-400">
-            {[card.set.name, `#${card.collector_number.replace(/#\d+$/, '')}`, card.rarity, card.card_type].filter(Boolean).join(' · ')}
-          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
+            {card.base_name} <SetSymbol set={card.set} /> <span className="text-gray-400 font-normal">({number(card.collector_number)})</span>
+          </h1>
+          <p className="mt-2 text-gray-400">{[card.set.name, card.rarity, card.card_type].filter(Boolean).join(' · ')}</p>
+          {badge && (
+            <span className="mt-3 inline-block s7-cut-sm bg-s7-night border border-s7-line px-3 py-1 font-s7-mono text-xs uppercase tracking-widest text-s7-cyan">{badge}</span>
+          )}
 
-          {/* Market reference */}
-          {Object.keys(market).length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-3">
-              {finishes.filter(f => market[f]).map(f => (
-                <div key={f} className="s7-cut-sm bg-s7-night border border-s7-line px-4 py-2">
-                  <p className="font-s7-mono text-[10px] uppercase tracking-widest text-gray-500">Mercado · {FINISH[f] ?? f}</p>
-                  <p className="text-white font-semibold">{money(Math.round(market[f].mxn))}</p>
-                </div>
-              ))}
-              <p className="basis-full text-xs text-gray-500">Referencia de TCGplayer convertida a pesos; nuestro precio está en la tabla.</p>
+          {finish_options.length > 1 && (
+            <div className="mt-6" role="group" aria-label="Acabado">
+              <p className="font-s7-mono text-[10px] uppercase tracking-widest text-gray-500 mb-2">Acabado</p>
+              <div className="flex flex-wrap gap-2">
+                {finish_options.map(o => (
+                  <Link key={o.finish} to={cardUrl(card.id, o.finish)} replace aria-current={o.finish === finish ? 'true' : undefined}
+                    className={`s7-cut-sm border px-3 py-2 text-sm transition-colors ${o.finish === finish
+                      ? 'border-s7-neon bg-s7-violet/30 text-white'
+                      : o.sold_out ? 'border-s7-line text-gray-500 hover:border-gray-400' : 'border-s7-line text-gray-200 hover:border-s7-neon'}`}>
+                    <span className="font-semibold">{finishName(o.finish)}</span>
+                    <span className="block text-xs">{o.sold_out ? 'Agotado' : o.price != null ? `desde ${money(o.price)}` : ''}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* Prices per condition */}
-          <h2 className="mt-8 mb-3 font-s7-mono text-xs uppercase tracking-[0.3em] text-s7-cyan">
-            // precio por condición {in_stock > 0 ? `· ${in_stock} disponibles` : ''}
-          </h2>
-          <div className="s7-cut-sm border border-s7-line overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-s7-night">
-                <tr>
-                  <th className="text-left font-s7-mono text-[10px] uppercase tracking-widest text-gray-500 px-4 py-3">Condición</th>
-                  {finishes.map(f => (
-                    <th key={f} className="text-left font-s7-mono text-[10px] uppercase tracking-widest text-gray-500 px-4 py-3">{FINISH[f] ?? f}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-s7-line">
-                {conditions.map(c => (
-                  <tr key={c.condition} className={Object.keys(c.offers).length ? 'bg-s7-panel/60' : ''}>
-                    <td className="px-4 py-3 align-top">
-                      <span className="font-s7-mono text-white font-bold">{c.condition}</span>
-                      <span className="block text-xs text-gray-400">{c.label}</span>
-                      <span className="block text-[11px] text-gray-500">{CONDITION_HELP[c.condition]}</span>
-                    </td>
-                    {finishes.map(f => {
-                      const o = c.offers[f]
-                      return (
-                        <td key={f} className="px-4 py-3 align-top">
-                          {o ? (
-                            <div className="flex flex-wrap items-center gap-3">
-                              <div>
-                                <p className="text-lg font-bold text-white">{money(o.price)}</p>
-                                <p className="font-s7-mono text-[10px] uppercase text-gray-400">{o.languages.join(' · ')}</p>
-                                <StockNote available={o.available} />
-                              </div>
-                              <button onClick={() => add(o)} className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-xs font-semibold px-3 py-2">
-                                Agregar
-                              </button>
-                            </div>
-                          ) : <span className="text-gray-600">—</span>}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-6">
+            {soldOut ? (
+              <>
+                <span className="inline-block s7-cut-sm bg-s7-night border border-s7-line px-3 py-1 font-s7-mono text-xs uppercase tracking-widest text-gray-400">Agotado</span>
+                <div className="mt-3"><button disabled className="s7-cut-sm bg-gray-700 text-gray-400 font-semibold px-6 py-3 cursor-not-allowed">Agotado</button></div>
+                <p className="mt-2 text-sm text-gray-400">
+                  Esta versión no está disponible.{other_counts.total > 0 ? ' Abajo puedes ver si hay otras.' : ''}
+                </p>
+              </>
+            ) : (
+              <p className="text-3xl font-bold text-white">{option?.price != null ? `desde ${money(option.price)}` : ''}</p>
+            )}
+            {market[finish] && (
+              <p className="mt-2 text-xs text-gray-500">
+                Referencia de mercado ({finishName(finish)}): {money(Math.round(market[finish].mxn))}, de TCGplayer convertida a pesos.
+              </p>
+            )}
           </div>
 
+          {rows.length > 0 && (
+            <>
+              <h2 className="mt-8 mb-3 font-s7-mono text-xs uppercase tracking-[0.3em] text-s7-cyan">// precio por condición · {option?.available} disponibles</h2>
+              <div className="s7-cut-sm border border-s7-line divide-y divide-s7-line">
+                {rows.map(c => {
+                  const o = c.offers[finish]
+                  return (
+                    <div key={c.condition} className="flex flex-wrap items-center gap-4 px-4 py-3 bg-s7-panel/60">
+                      <div className="flex-1 min-w-[10rem]">
+                        <span className="font-s7-mono text-white font-bold">{c.condition}</span>
+                        <span className="ml-2 text-xs text-gray-400">{c.label}</span>
+                        <span className="block text-[11px] text-gray-500">{CONDITION_HELP[c.condition]}</span>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-bold text-white">{money(o.price)}</p>
+                        <p className="font-s7-mono text-[10px] uppercase text-gray-400">{o.languages.join(' · ')}</p>
+                        <StockNote available={o.available} />
+                      </div>
+                      <button onClick={() => add(o)} className="s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white text-xs font-semibold px-3 py-2">
+                        Agregar
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
+
           <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-gray-400">
-            <span>{in_stock ? '¿Buscas otra condición o idioma?' : 'No la tenemos en línea ahora.'} Pregúntanos, puede estar en tienda.</span>
+            <span>{soldOut ? 'No la tenemos en línea ahora.' : '¿Buscas otra condición o idioma?'} Pregúntanos, puede estar en tienda.</span>
             {ask && <a href={ask} target="_blank" rel="noreferrer" className="s7-cut-sm border border-s7-cyan text-s7-cyan hover:bg-s7-cyan hover:text-s7-ink px-3 py-1.5 font-semibold">WhatsApp</a>}
           </div>
         </div>
       </div>
+
+      <OtherPrintings items={other_printings} counts={other_counts} />
     </div>
+  )
+}
+
+function OtherPrintings({ items, counts }: { items: Printing[]; counts: { available: number; total: number } }) {
+  const [open, setOpen] = useState(false)
+  if (counts.total === 0) return null
+  const inStock = items.filter(i => i.available > 0)
+  const soldOut = items.filter(i => i.available === 0)
+  const hiddenCount = counts.total - counts.available
+  return (
+    <section className="mt-12">
+      <h2 className="text-xl font-bold text-white">Otras impresiones</h2>
+      <p className="mt-1 text-sm text-gray-400">
+        La misma carta en otras ediciones, de la más barata a la más cara. Hay {counts.available} {counts.available === 1 ? 'disponible' : 'disponibles'} de {counts.total}.
+      </p>
+      {inStock.length > 0 && <PrintingGrid items={inStock} />}
+      {soldOut.length > 0 && (
+        <>
+          <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
+            className="mt-4 s7-cut-sm border border-s7-line text-gray-200 hover:border-s7-neon px-4 py-2 text-sm">
+            {open ? 'Ocultar no disponibles' : `Mostrar ${hiddenCount} no ${hiddenCount === 1 ? 'disponible' : 'disponibles'}`}
+          </button>
+          {open && (
+            <>
+              <PrintingGrid items={soldOut} />
+              {soldOut.length < hiddenCount && <p className="mt-2 text-xs text-gray-500">Se muestran {soldOut.length} de las {hiddenCount} agotadas.</p>}
+            </>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function PrintingGrid({ items }: { items: Printing[] }) {
+  return (
+    <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {items.map(p => {
+        const label = variantLabel(p.treatment, p.finish)
+        const out = p.available === 0
+        return (
+          <li key={`${p.card_id}|${p.finish}`}>
+            <Link to={cardUrl(p.card_id, p.finish)}
+              className="flex items-center gap-3 s7-cut-sm border border-s7-line bg-s7-panel/60 hover:border-s7-neon p-2 transition-colors">
+              <span className="relative h-[70px] w-[50px] shrink-0 bg-s7-night">
+                {p.image_url && <img src={p.image_url} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-contain ${out ? 'opacity-60 grayscale' : ''}`} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-white">
+                  {p.set.code ? `(${p.set.code.toUpperCase()}) ` : ''}({number(p.collector_number)}){label ? ` / ${label}` : ''}
+                </span>
+                <span className="block truncate text-xs text-gray-400">{p.base_name} <SetSymbol set={p.set} /> {p.set.name}</span>
+                <span className="mt-1 flex items-baseline gap-2">
+                  {p.price != null && <span className="font-semibold text-s7-neon">{money(p.price)}</span>}
+                  {p.price_kind === 'market' && <span className="text-[10px] uppercase tracking-wider text-gray-500">ref. mercado</span>}
+                  {out ? <span className="text-xs text-gray-500">Agotado</span> : <StockNote available={p.available} />}
+                </span>
+              </span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
