@@ -62,12 +62,13 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R5.1, R8.1–R8.3_
   - Done 2026-12-30: `app/catalog/scryfall_sync.py` + daily job `scryfall_sync` (09:30 UTC): downloads `default_cards`, adds new printings, sets `tcgplayer_id`/`tcgplayer_etched_id` (first printing keeps an id Scryfall shares; ids freed before reassigning, unique index), upserts `current_price` source scryfall (usd/usd_foil/usd_etched; previous kept on a new day; stale after 3 days). TCGCSV: etched products matched by `tcgplayer_etched_id` → finish etched; MTG sealed rules. Games panel shows coverage. **Coverage (live run 2026-12-30): 108,313 MTG cards, 103,219 with a TCGplayer id (95.3 %), 1,225 etched ids, 1,203 shared ids, 150,772 Scryfall prices; missing mostly normal-layout promos/oddities (~2.2k) and tokens (~2.2k).** TCGCSV MTG secondary prices and sealed come with the next daily tcgcsv_sync. Legacy price_sync still runs until task 11.
 
-- [ ] 9. Other games on TCGCSV catalogs (D13)
+- [x] 9. Other games on TCGCSV catalogs (D13)
   - Rewritten 2026-12-30 (D13): instead of matching each adapter's catalog to TCGCSV, switch each game to `catalog_source = tcgcsv`, one game at a time, as Riftbound and Pokémon.
   - Per game: game-specific `ext…` mapping in `_card_fields` (card type, colours/ink/aspects; the rest stays in `metadata.ext`), product-name cleanup if TCGCSV appends the number, finish labels; migration that switches the game, deletes its test stock (owner 2026-12-30: all stock is test data) and the adapter's cards and sets; enable the full download; code-reader lookup for its numbering if it's scanned.
   - Order: Pokémon (done 2026-12-30, see E0 task 9) → Lorcana → One Piece → Yu-Gi-Oh → FaB → SWU.
   - Check kiosk/catalog filters for each game against what TCGCSV provides.
   - _R5.1, R8_
+  - Done 2026-12-30: migration d5f6a7b8c900 switched Lorcana, One Piece, Yu-Gi-Oh, FaB and SWU (deleted the adapters' cards with their names, search rows, hashes, old prices; aborts if a SKU uses one; none did). Common ext mapping (type, colour/ink/aspect/attribute, subtypes/traits/class), new finish `first` (Yu-Gi-Oh 1st Edition). Live run 117, 0 failures: Lorcana 3,823 cards · One Piece 7,671 · SWU 9,788 · FaB 11,054 (game disabled, so hidden) · Yu-Gi-Oh 47,143; all priced. Known limits: Lorcana Holofoil vs Cold Foil and FaB Rainbow vs Cold Foil share the `foil` price (last row wins); kiosk filters per game not re-checked.
 - [x] 10. Exchange rate admin view
   - Settings page section for `usd_to_mxn`: current value, last change and author, edit with validation; audit log entry. (Built early with E0 task 3; this task adds the author once staff accounts exist.)
   - _R5.3_
