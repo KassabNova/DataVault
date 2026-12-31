@@ -59,6 +59,9 @@ async def games_admin(db: AsyncSession = Depends(get_db)):
         select(TcgcsvFile.game_id, func.count()).where(TcgcsvFile.last_status.in_(("failed", "rejected")))
         .group_by(TcgcsvFile.game_id))).all())
     stats = await _last_run_stats(db)
+    sf = (await db.execute(select(JobRun).where(JobRun.job_name == "scryfall_sync", JobRun.status == "succeeded")
+                           .order_by(JobRun.id.desc()).limit(1))).scalar_one_or_none()
+    scryfall = json.loads(sf.summary) if sf and sf.summary else None
     store = FileStore(Path(settings.data_dir) / "tcgcsv")
     running = await is_running(db, "tcgcsv_sync")
 
@@ -85,6 +88,9 @@ async def games_admin(db: AsyncSession = Depends(get_db)):
             "unmatched_singles": s.get("singles_unmatched", 0) if g.catalog_source != "tcgcsv" else 0,
             "archive_bytes": store.archive_bytes(g.id),
             "sync_running": running,
+            **({"scryfall": {"at": _iso(sf.finished_at),
+                             **{k: scryfall.get(k) for k in ("known", "with_tcgplayer_id", "coverage_pct", "prices", "missing_ids_by_layout")}}}
+               if g.id == "mtg" and scryfall else {}),
         })
     return out
 

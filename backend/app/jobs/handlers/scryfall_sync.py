@@ -1,0 +1,34 @@
+"""E4 task 8: daily MTG sync from Scryfall: new cards, TCGplayer ids and Scryfall market prices."""
+from app.jobs.runner import ItemSpec, JobHandler, RunContext, SkipRun, register
+
+
+class ScryfallSync(JobHandler):
+    name = "scryfall_sync"
+    schedule_kind = "daily_utc"
+    schedule_value = "09:30"          # Scryfall refreshes its bulk files overnight (US); ~3:30 in Mexico City
+    max_attempts = 2
+    resumable = False
+
+    async def plan(self, ctx: RunContext) -> list[ItemSpec]:
+        from app.models.game import Game
+        async with ctx.session_factory() as db:
+            g = await db.get(Game, "mtg")
+        if g is None or not g.enabled or g.catalog_source != "scryfall":
+            raise SkipRun("MTG no está activo con catálogo de Scryfall")
+        return [ItemSpec("mtg", {}, "Scryfall default_cards")]
+
+    async def process(self, ctx: RunContext, item: ItemSpec) -> dict:
+        from app.adapters.mtg import Adapter as MTGAdapter, iter_bulk_cards
+        from app.catalog.scryfall_sync import apply_bulk
+        adapter = MTGAdapter()
+        path = await adapter._download_bulk_data()
+        new = await adapter._import_cards(path, None)            # INSERT OR IGNORE: only new printings are added
+        async with ctx.session_factory() as db:
+            stats = await apply_bulk(db, iter_bulk_cards(path))
+            await db.commit()
+        stats["inserted_or_existing"] = new
+        ctx.summary.update(stats)
+        return {k: v for k, v in stats.items() if k != "missing_ids_by_layout"}
+
+
+register(ScryfallSync())

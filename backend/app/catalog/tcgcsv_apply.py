@@ -132,6 +132,9 @@ class TcgcsvApplier:
         # Bulk lookups for the whole file.
         cards = {c.tcgplayer_id: c for c in (await db.execute(
             select(Card).where(Card.game_id == game.id, Card.tcgplayer_id.in_(pids)))).scalars()} if pids else {}
+        etched = {c.tcgplayer_etched_id: c for c in (await db.execute(
+            select(Card).where(Card.game_id == game.id, Card.tcgplayer_etched_id.in_(pids)))).scalars()} if pids and not own_catalog else {}
+        cards.update({k: v for k, v in etched.items() if k not in cards})   # MTG etched printings have their own TCGplayer product
         catalog = {p.tcgplayer_id: p for p in (await db.execute(
             select(CatalogProduct).where(CatalogProduct.tcgplayer_id.in_(pids)))).scalars()} if pids else {}
         set_cards = (await db.execute(select(Card).where(Card.game_id == game.id, Card.set_id == set_id))).scalars().all() \
@@ -171,10 +174,12 @@ class TcgcsvApplier:
                 stats["sealed_added" if product is None else "sealed_updated"] += 1
                 product = self._upsert_product(db, game, set_id, pid, first, product)
                 subject = ("product", product.id)
+            is_etched = single and pid in etched and cards.get(pid) is etched[pid] and etched[pid].tcgplayer_id != pid
             for r in prows:
                 if r.get(NO_PRICES):
                     continue  # the group publishes no prices at all
-                self._upsert_price(db, prices, subject, finish_of(r["subTypeName"], single), r, group.group_id, data_date, now)
+                fin = "etched" if is_etched else finish_of(r["subTypeName"], single)
+                self._upsert_price(db, prices, subject, fin, r, group.group_id, data_date, now)
                 stats["prices"] += 1
 
         await db.flush()

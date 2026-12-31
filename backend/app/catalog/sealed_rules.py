@@ -18,6 +18,15 @@ _RULES: dict[str, list[tuple[str, str]]] = {
         (r"bulk runes", "other"),
     ],
 }
+_RULES["mtg"] = [
+    (r"\bcase\b", "case"),
+    (r"(play|draft|set|collector|jumpstart|commander|bundle).*booster (display|box)|booster (display|box)", "box"),
+    (r"prerelease (pack|kit)", "event_kit"),
+    (r"\bbundle\b|fat pack|gift (box|bundle)", "bundle"),
+    (r"commander deck|starter (kit|deck)|challenger deck|planeswalker deck|\bdeck\b", "deck"),
+    (r"booster pack|\bpack\b|sleeve", "pack"),
+    (r"secret lair|collection|box set|anthology|from the vault|signature spellbook", "bundle"),
+]
 _DEFAULT = [
     (r"\bcase\b", "case"),
     (r"booster (display|box)|display\b", "box"),

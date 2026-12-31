@@ -10,6 +10,7 @@ interface GameRow {
   last_sync: { status: string | null; at: string | null; data_date: string | null; error: string | null } | null
   failed_files: { group_id: number; url: string; status: string; http_status: number | null; error: string | null }[]
   stale_groups: number; unclassified_sealed: number; unmatched_singles: number; archive_bytes: number; sync_running: boolean
+  scryfall?: { at: string | null; known: number; with_tcgplayer_id: number; coverage_pct: number; prices: number; missing_ids_by_layout: Record<string, number> }
 }
 
 const SOURCE: Record<string, string> = { scryfall: 'Scryfall', tcgcsv: 'TCGCSV', adapter: 'API del juego' }
@@ -66,7 +67,7 @@ export default function GamesPanel() {
             const issues = g.failed_files.length + (g.unclassified_sealed ? 1 : 0) + (g.unmatched_singles ? 1 : 0)
             return [
               <tr key={g.id} className={`border-t dark:border-gray-700 ${g.enabled ? '' : 'opacity-60'}`}>
-                <td className="p-2 font-medium whitespace-nowrap">{g.name}</td>
+                <td className="p-2 font-medium whitespace-nowrap">{g.name}{g.scryfall && <div className="text-[11px] font-normal text-gray-500" title={Object.entries(g.scryfall.missing_ids_by_layout).map(([k, v]) => `${k}: ${n(v)}`).join(', ')}>Scryfall: {g.scryfall.coverage_pct} % con id de TCGplayer · {n(g.scryfall.prices)} precios</div>}</td>
                 <td className="p-2 text-xs text-gray-500 whitespace-nowrap">{SOURCE[g.catalog_source ?? ''] ?? '—'} · {SOURCE[g.price_source ?? ''] ?? '—'}</td>
                 <td className="p-2 text-right tabular-nums">{n(g.counts.sets)}</td>
                 <td className="p-2 text-right tabular-nums">{n(g.counts.cards)}</td>
