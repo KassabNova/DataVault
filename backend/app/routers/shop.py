@@ -95,8 +95,8 @@ async def browse_products(q: str | None = None, game: str | None = None, categor
             query = query.where(Sku.name.ilike(f"%{word}%"))
     if game:
         query = query.where(Sku.game_id == game)
-    if category:
-        query = query.where(Sku.category_id == category)
+    if category:   # one category or a comma list (header folders: accessory,hobby,printed_3d)
+        query = query.where(Sku.category_id.in_([c for c in category.split(",") if c]))
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
     skus = (await db.execute(query.order_by(_order(sort, Sku.name))
                              .offset((page - 1) * per_page).limit(per_page))).scalars().all()

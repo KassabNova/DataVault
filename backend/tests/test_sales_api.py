@@ -194,6 +194,8 @@ async def test_shop_home_and_filters(client, db):
     assert {a["name"] for a in home["new_arrivals"]} == {"Origins Booster Box", "Playmat S7"}  # drinks never online
     acc = (await client.get("/api/v1/public/shop/products", params={"category": "accessory"})).json()["items"]
     assert [i["name"] for i in acc] == ["Playmat S7"]
+    folder = (await client.get("/api/v1/public/shop/products", params={"category": "accessory,hobby,printed_3d"})).json()["items"]
+    assert [i["name"] for i in folder] == ["Playmat S7"]                    # header folder: several categories at once
     cheap_first = (await client.get("/api/v1/public/shop/products", params={"sort": "price_asc"})).json()["items"]
     assert [i["name"] for i in cheap_first] == ["Playmat S7", "Origins Booster Box"]
 

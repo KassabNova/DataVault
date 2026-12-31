@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
-import { CATEGORY_LABEL, gameStyle, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
+import { CATEGORY_LABEL, FOLDER_TITLE, folderCategories, gameStyle, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
 import { ProductCard } from '../../components/shop/ui'
 import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
@@ -19,12 +19,15 @@ export default function ShopBrowse() {
   const type = (params.get('type') ?? 'all') as (typeof TYPES)[number]
   const q = params.get('q') ?? ''
   const sort = params.get('sort') ?? 'name'
+  // ?folder=tcg|hobby (header tabs): only that folder's categories
+  const folder = params.get('folder') ?? ''
+  const folderCats = useMemo(() => (folder ? folderCategories(folder) : []), [folder])
   const { data } = useShopData()
   const { addItem } = useCart()
   const toast = useToast()
   const [query, setQuery] = useState(q)
   // Paging and results belong to one set of filters; changing a filter starts over at page 1.
-  const filters = [game, type, q, sort].join('|')
+  const filters = [game, type, q, sort, folder].join('|')
   const [paging, setPaging] = useState({ filters, page: 1 })
   const page = paging.filters === filters ? paging.page : 1
   const [result, setResult] = useState<{ key: string; items: ShopItem[]; total: number }>({ key: '', items: [], total: 0 })
@@ -51,8 +54,9 @@ export default function ShopBrowse() {
     if (q) base.q = q
     if (game) base.game = game
     const calls: Promise<Page>[] = []
-    if (type === 'all' || type === 'single') calls.push(api.get('/public/shop/cards', { params: base }).then(r => r.data))
-    if (type !== 'single') calls.push(api.get('/public/shop/products', { params: type === 'all' ? base : { ...base, category: type } }).then(r => r.data))
+    const productCats = type !== 'all' ? [type] : folderCats.filter(c => c !== 'single')
+    if (type === 'single' || (type === 'all' && (!folder || folderCats.includes('single')))) calls.push(api.get('/public/shop/cards', { params: base }).then(r => r.data))
+    if (type !== 'single' && (!folder || productCats.length)) calls.push(api.get('/public/shop/products', { params: productCats.length ? { ...base, category: productCats.join(',') } : base }).then(r => r.data))
     Promise.all(calls).then(pages => {
       if (cancelled) return
       const merged = pages.flatMap(p => p.items)
@@ -60,7 +64,7 @@ export default function ShopBrowse() {
       setResult(prev => ({ key, total: pageTotal, items: page === 1 ? merged : [...prev.items, ...merged] }))
     }).catch(() => { if (!cancelled) setResult({ key, items: [], total: 0 }) })
     return () => { cancelled = true }
-  }, [filters, game, type, q, sort, page])
+  }, [filters, game, type, q, sort, page, folder, folderCats])
 
   const add = (item: ShopItem) => { addItem(toCartItem(item)); toast(`${item.name} → carrito`) }
   const current = data.games.find(g => g.id === game)
@@ -73,7 +77,7 @@ export default function ShopBrowse() {
           // {current ? gameStyle(game).short : 'catálogo'}
         </p>
         <h1 className="text-3xl font-bold text-white">
-          {current?.name ?? 'Todo el catálogo'}{type !== 'all' && <span className="text-gray-400"> · {CATEGORY_LABEL[type]}</span>}
+          {current?.name ?? (folder ? FOLDER_TITLE[folder] ?? 'Catálogo' : 'Todo el catálogo')}{type !== 'all' && <span className="text-gray-400"> · {CATEGORY_LABEL[type]}</span>}
         </h1>
         <p className="text-sm text-gray-400 mt-1">{loading && page === 1 ? 'Buscando…' : `${total} resultados`}</p>
       </div>
@@ -84,7 +88,7 @@ export default function ShopBrowse() {
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar en el catálogo…"
                  className="w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2 text-sm text-white s7-cut-sm" />
           <FilterGroup title="Tipo">
-            {TYPES.map(t => (
+            {TYPES.filter(t => t === 'all' || !folder || folderCats.includes(t)).map(t => (
               <Chip key={t} active={type === t} onClick={() => set('type', t)}>{t === 'all' ? 'Todo' : CATEGORY_LABEL[t]}</Chip>
             ))}
           </FilterGroup>

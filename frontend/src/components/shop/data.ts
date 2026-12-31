@@ -59,3 +59,11 @@ export function toCartItem(item: ShopItem) {
     max_qty: item.available, condition: item.condition,
   } as const
 }
+
+/** Header folders (E8): which folder each shop category lives in. New categories default to hobby. */
+export type FolderId = 'tcg' | 'mesa' | 'hobby' | 'eventos'
+export const FOLDER_OF: Record<string, FolderId> = { single: 'tcg', sealed: 'tcg', board_game: 'mesa', accessory: 'hobby', hobby: 'hobby', printed_3d: 'hobby' }
+export const FOLDER_TITLE: Record<string, string> = { tcg: 'TCG', mesa: 'Juegos de mesa', hobby: 'Hobby y accesorios', eventos: 'Eventos' }
+/** Where clicking a folder tab goes: its landing page with the folder's filter. */
+export const FOLDER_HOME: Record<FolderId, string> = { tcg: '/catalogo?folder=tcg', mesa: '/juegos-de-mesa', hobby: '/catalogo?folder=hobby', eventos: '/eventos' }
+export const folderCategories = (f: string) => Object.entries(FOLDER_OF).filter(([, v]) => v === f).map(([k]) => k)

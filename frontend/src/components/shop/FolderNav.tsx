@@ -4,16 +4,14 @@
 // folder by FOLDER_OF, so a new category (e.g. pinturas) shows up without touching the header.
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CATEGORY_BLURB, CATEGORY_LABEL, gameStyle, useShopData } from './data'
+import { CATEGORY_BLURB, CATEGORY_LABEL, FOLDER_HOME, FOLDER_OF, gameStyle, useShopData, type FolderId } from './data'
 import { CategoryIcon } from './icons'
 
-type FolderId = 'tcg' | 'mesa' | 'hobby' | 'eventos'
 const BG_OCCASIONS: [string, string, string][] = [
   ['para-dos', 'Para dos', 'Para jugar en pareja'], ['cooperativos', 'Cooperativos', 'Todos contra el juego'],
   ['para-fiestas', 'Para fiestas', 'Muchos jugadores, muchas risas'], ['familiares', 'Familiares', 'Para jugar con los niños'],
   ['estrategicos', 'Estratégicos', 'Para pensar en serio'], ['en-espanol', 'En español', 'Caja y reglas en español'],
 ]
-const FOLDER_OF: Record<string, FolderId> = { single: 'tcg', sealed: 'tcg', board_game: 'mesa', accessory: 'hobby', hobby: 'hobby', printed_3d: 'hobby' }
 interface Entry { to: string; label: string; hint?: string; dot?: string; icon?: string; chips?: { to: string; label: string }[] }
 interface Folder { id: FolderId; label: string; icon: string; blurb: string; entries: Entry[]; footer?: Entry }
 
@@ -104,13 +102,15 @@ export function FolderNav() {
         {folders.map(f => {
           const on = open === f.id
           return (
-            <button key={f.id} aria-expanded={on} aria-controls="s7-folder-panel" onMouseEnter={() => hover(f.id)}
-              onClick={() => { window.clearTimeout(timer.current); setOpen(on ? null : f.id) }}
+            // Hover (or keyboard focus) unrolls the folder; a click goes to the folder's page with its filter.
+            <Link key={f.id} to={FOLDER_HOME[f.id]} aria-haspopup="true" aria-expanded={on} aria-controls="s7-folder-panel"
+              onMouseEnter={() => hover(f.id)} onFocus={() => { window.clearTimeout(timer.current); setOpen(f.id) }}
+              onClick={() => { window.clearTimeout(timer.current); setOpen(null) }}
               className={`s7-folder-tab flex items-center gap-2 px-4 py-2 border border-b-0 transition-colors ${on ? 'bg-s7-panel border-s7-line text-white' : 'border-transparent text-gray-300 hover:text-white'}`}>
               <CategoryIcon id={f.icon} className={`w-4 h-4 transition-transform duration-300 ${on ? 'text-s7-neon -rotate-6 scale-110' : ''}`} />
               {f.label}
               <span className={`text-[10px] transition-transform duration-300 ${on ? 'rotate-180 text-s7-neon' : 'text-gray-500'}`}>▾</span>
-            </button>
+            </Link>
           )
         })}
         <Link to="/ludoteca" className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:text-white"><CategoryIcon id="board_game" className="w-4 h-4" />Ludoteca</Link>
@@ -140,7 +140,9 @@ export function FolderAccordion({ onNavigate }: { onNavigate: () => void }) {
             <span className={`ml-auto transition-transform duration-300 ${open === f.id ? 'rotate-180' : ''}`}>▾</span>
           </button>
           <div className={`grid transition-[grid-template-rows] duration-300 ${open === f.id ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-            <div className="overflow-hidden"><div className="pb-3 pl-8"><Panel f={f} /></div></div>
+            <div className="overflow-hidden"><div className="pb-3 pl-8">
+              <Link to={FOLDER_HOME[f.id]} className="block text-sm text-s7-neon mb-2">Ver todo {f.label} →</Link>
+              <Panel f={f} /></div></div>
           </div>
         </div>
       ))}
