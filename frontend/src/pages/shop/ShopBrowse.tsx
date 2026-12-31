@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { CATEGORY_LABEL, FOLDER_TITLE, folderCategories, gameStyle, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
 import { ProductCard } from '../../components/shop/ui'
@@ -12,7 +12,7 @@ const PER_PAGE = 24
 /** "alternate_art" → "Alternate Art" (tags are the treatment labels, normalised). */
 const tagLabel = (t: string) => t.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
-interface Page { items: ShopItem[]; total: number; treatments?: { tag: string; count: number }[]; popular_note?: { text: string } }
+interface Page { items: ShopItem[]; total: number; unknown?: string[]; treatments?: { tag: string; count: number }[]; popular_note?: { text: string } }
 
 /** Catalog: everything filterable from the URL (?game=&type=&q=&sort=), so links from the home page and header land pre-filtered. */
 export default function ShopBrowse() {
@@ -33,9 +33,9 @@ export default function ShopBrowse() {
   const filters = [game, type, q, sort, folder, treatment].join('|')
   const [paging, setPaging] = useState({ filters, page: 1 })
   const page = paging.filters === filters ? paging.page : 1
-  const [result, setResult] = useState<{ key: string; items: ShopItem[]; total: number; treatments: { tag: string; count: number }[] }>({ key: '', items: [], total: 0, treatments: [] })
+  const [result, setResult] = useState<{ key: string; items: ShopItem[]; total: number; treatments: { tag: string; count: number }[]; unknown: string[] }>({ key: '', items: [], total: 0, treatments: [], unknown: [] })
   const loading = result.key !== `${filters}#${page}`
-  const { items, total, treatments } = result
+  const { items, total, treatments, unknown } = result
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -65,8 +65,8 @@ export default function ShopBrowse() {
       const merged = pages.flatMap(p => p.items)
       const pageTotal = pages.reduce((n, p) => n + p.total, 0)
       const facets = pages.find(p => p.treatments)?.treatments ?? []
-      setResult(prev => ({ key, total: pageTotal, treatments: page === 1 ? facets : prev.treatments, items: page === 1 ? merged : [...prev.items, ...merged] }))
-    }).catch(() => { if (!cancelled) setResult({ key, items: [], total: 0, treatments: [] }) })
+      setResult(prev => ({ key, total: pageTotal, unknown: pages.find(p => p.unknown)?.unknown ?? [], treatments: page === 1 ? facets : prev.treatments, items: page === 1 ? merged : [...prev.items, ...merged] }))
+    }).catch(() => { if (!cancelled) setResult({ key, items: [], total: 0, treatments: [], unknown: [] }) })
     return () => { cancelled = true }
   }, [filters, game, type, q, sort, page, folder, folderCats, treatment])
 
@@ -89,8 +89,12 @@ export default function ShopBrowse() {
       <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6">
         {/* Filters */}
         <aside className="space-y-6 min-w-0">
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar en el catálogo…"
-                 className="w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2 text-sm text-white s7-cut-sm" />
+          <div>
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar… (ej. c:r t:instant)"
+                   className="w-full bg-s7-night border border-s7-line focus:border-s7-violet outline-none px-3 py-2 text-sm text-white s7-cut-sm" />
+            <Link to="/ayuda/busqueda" className="block mt-1 text-[11px] text-gray-500 hover:text-s7-neon">¿Cómo buscar? · How to search</Link>
+            {unknown.length > 0 && <p className="mt-1 text-[11px] text-s7-pink">No entendimos: {unknown.join(', ')}</p>}
+          </div>
           <FilterGroup title="Tipo">
             {TYPES.filter(t => t === 'all' || !folder || folderCats.includes(t)).map(t => (
               <Chip key={t} active={type === t} onClick={() => set('type', t)}>{t === 'all' ? 'Todo' : CATEGORY_LABEL[t]}</Chip>

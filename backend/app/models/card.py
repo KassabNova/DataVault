@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -32,6 +32,7 @@ class Card(Base):
     # E7: local mirror URLs of the primary front image (thumb ≈ small, normal ≈ normal/large); NULL = not mirrored yet
     local_thumb: Mapped[str | None] = mapped_column(String)
     slug: Mapped[str | None] = mapped_column(String, unique=True)   # readable URL, app/catalog/slugs.py
+    cost: Mapped[float | None] = mapped_column(Float)              # E13: the game's main number (app/catalog/attributes.py)
     local_normal: Mapped[str | None] = mapped_column(String)
 
     @property

@@ -35,6 +35,7 @@ class Sku(Base):
     __tablename__ = "sku"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    slug: Mapped[str | None] = mapped_column(String, unique=True)   # E13: readable /producto/<slug>
     code: Mapped[str] = mapped_column(String, nullable=False, unique=True)
     category_id: Mapped[str] = mapped_column(ForeignKey("sku_category.id"), nullable=False)
     name: Mapped[str] = mapped_column(String, nullable=False)

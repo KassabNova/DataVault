@@ -1,6 +1,6 @@
 // Public pages (E8 R4): product detail for non-card items, Visítanos, legal texts and 404.
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { CATEGORY_LABEL, gameStyle, money, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
 import { SectionHeading, StockNote } from '../../components/shop/ui'
@@ -14,11 +14,17 @@ const btn = 's7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-whit
 
 /** /producto/:id — sealed, board game, accessory or hobby item. Cards have /carta. */
 export function ProductPage() {
-  const { id } = useParams()
+  const params = useParams()
+  const rest = (params['*'] ?? params.id ?? '').replace(/^\/+|\/+$/g, '')
+  const navigate = useNavigate()
   const [p, setP] = useState<(ShopItem & { description?: string | null; made_to_order?: boolean; lead_time_days?: number | null }) | null | false>(null)
   const { addItem } = useCart()
   const toast = useToast()
-  useEffect(() => { api.get(`/public/shop/products/${id}`).then(r => setP(r.data)).catch(() => setP(false)) }, [id])
+  useEffect(() => {
+    // /producto/123 (old) or /producto/<category>/<name> and /producto/<game>/<set>/<name> (E13)
+    const req = /^\d+$/.test(rest) ? api.get(`/public/shop/products/${rest}`) : api.get('/public/shop/products/by-slug', { params: { slug: rest } })
+    req.then(r => { setP(r.data); if (/^\d+$/.test(rest) && r.data.slug) navigate(`/producto/${r.data.slug}`, { replace: true }) }).catch(() => setP(false))
+  }, [rest, navigate])
   if (p === null) return <p className="py-16 text-gray-400">Cargando…</p>
   if (p === false) return <NotFound what="ese producto" />
   const g = gameStyle(p.game_id)

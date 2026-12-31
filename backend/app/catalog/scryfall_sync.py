@@ -32,8 +32,25 @@ ON CONFLICT (subject_type, subject_id, finish, source) DO UPDATE SET
 _SET_LOOK = text("UPDATE card SET treatment = :treatment, treatment_tags = :treatment_tags, print_group = :print_group WHERE id = :id")
 # E7: double-faced layouts get both faces mirrored; the layout is kept in card.metadata
 DFC_LAYOUTS = ("transform", "modal_dfc", "double_faced_token", "reversible_card")
-_SET_LAYOUT = text("UPDATE card SET metadata = json_set(coalesce(metadata, '{}'), '$.layout', :layout) "
-                   "WHERE id = :id AND (metadata IS NULL OR json_extract(metadata, '$.layout') IS NOT :layout)")
+_SET_META = text("UPDATE card SET metadata = :meta, cost = :cost WHERE id = :id")
+
+
+def search_fields(c: dict) -> dict:
+    """E13 R2c: what the Scryfall-style search needs, kept in card.metadata (layout also drives E7 back faces)."""
+    faces = c.get("card_faces") or []
+    def pick(k):
+        v = c.get(k)
+        if v is None and faces:
+            vals = [f.get(k) for f in faces if f.get(k) is not None]
+            v = " // ".join(vals) if vals and isinstance(vals[0], str) and k == "oracle_text" else (vals[0] if vals else None)
+        return v
+    out = {"layout": c.get("layout"), "oracle_text": pick("oracle_text"), "keywords": c.get("keywords") or None,
+           "color_identity": c.get("color_identity"), "power": pick("power"), "toughness": pick("toughness"),
+           "loyalty": pick("loyalty"),
+           "legal": sorted(f for f, v in (c.get("legalities") or {}).items() if v in ("legal", "restricted")) or None}
+    if not c.get("colors") and faces:
+        out["face_colors"] = sorted({x for f in faces for x in (f.get("colors") or [])}) or None
+    return {k: v for k, v in out.items() if v not in (None, "", [])}
 _SET_IDS = text("UPDATE card SET tcgplayer_id = :t, tcgplayer_etched_id = :e WHERE id = :id")
 # tcgplayer_id is unique per game: free an id held by another card before giving it to this one
 _FREE = text("UPDATE card SET tcgplayer_id = NULL WHERE game_id = 'mtg' AND tcgplayer_id = :t AND id != :id")
@@ -52,6 +69,8 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
     """`cards`: iterable of Scryfall card dicts. Caller commits."""
     now = now or datetime.utcnow()
     day = now.date().isoformat()
+    metas = {cid: (m, cost) for cid, m, cost in (await db.execute(
+        select(Card.id, Card.metadata_, Card.cost).where(Card.game_id == GAME_ID))).all()}
     looks = {cid: (t, tt, g) for cid, t, tt, g in (await db.execute(
         select(Card.id, Card.treatment, Card.treatment_tags, Card.print_group).where(Card.game_id == GAME_ID))).all()}
     known = set(looks)
@@ -79,8 +98,12 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
         stats["known"] += 1
         look = identity(GAME_ID, c.get("name") or "", None, oracle_id=c.get("oracle_id")
                         or ((c.get("card_faces") or [{}])[0].get("oracle_id")), scryfall=c)
-        if c.get("layout") in DFC_LAYOUTS:
-            layout_rows.append({"id": cid, "layout": c["layout"]})
+        import json as _json
+        meta = _json.dumps(search_fields(c), sort_keys=True)
+        cmc = c.get("cmc")
+        cost = float(cmc) if isinstance(cmc, (int, float)) else None
+        if metas.get(cid) != (meta, cost):
+            layout_rows.append({"id": cid, "meta": meta, "cost": cost})
         if looks[cid] != (look["treatment"], look["treatment_tags"], look["print_group"]):
             look_rows.append({"id": cid, **look})
         t, e = c.get("tcgplayer_id"), c.get("tcgplayer_etched_id")
@@ -117,8 +140,8 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
         await db.execute(_SET_LOOK, look_rows[i:i + batch])
     stats["looks_changed"] = len(look_rows)
     for i in range(0, len(layout_rows), batch):
-        await db.execute(_SET_LAYOUT, layout_rows[i:i + batch])
-    stats["double_faced"] = len(layout_rows)
+        await db.execute(_SET_META, layout_rows[i:i + batch])
+    stats["search_fields_changed"] = len(layout_rows)
     res = await db.execute(text("UPDATE current_price SET stale = 1 WHERE source = 'scryfall' AND stale = 0 AND fetched_at < :t"),
                            {"t": now - timedelta(days=STALE_AFTER_DAYS)})
     stats["stale_marked"] = res.rowcount or 0

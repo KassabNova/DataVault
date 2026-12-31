@@ -67,3 +67,52 @@ def split_path(rest: str) -> tuple[str, str | None]:
     if head.count("/") >= 2 and URL_TO_FINISH(last) in FINISHES:
         return head, URL_TO_FINISH(last)
     return rest, None
+
+
+CATEGORY_PART = {"sealed": "sellado", "board_game": "juegos-de-mesa", "accessory": "accesorios", "hobby": "hobby",
+                 "printed_3d": "taller-3d"}
+
+
+def _unique(b: str, taken: set) -> str:
+    s, n = b, 1
+    while s in taken:
+        n += 1
+        s = f"{b}-{n}"
+    taken.add(s)
+    return s
+
+
+async def fill_sets(db) -> int:
+    taken = {s for (s,) in (await db.execute(text("SELECT slug FROM card_set WHERE slug IS NOT NULL"))).all()}
+    out = [{"id": i, "slug": _unique(f"{part(g)}/{part(i.split(':', 1)[1] if ':' in i else c)}", taken)}
+           for i, g, c in (await db.execute(text("SELECT id, game_id, code FROM card_set WHERE slug IS NULL ORDER BY id"))).all()]
+    if out:
+        await db.execute(text("UPDATE card_set SET slug = :slug WHERE id = :id"), out)
+    return len(out)
+
+
+def product_path(slug: str | None, sku_id: int) -> str:
+    return f"/producto/{slug}" if slug else f"/producto/{sku_id}"
+
+
+def product_base(category_id: str, name: str, game_id: str | None, set_id: str | None) -> str:
+    if category_id == "sealed" and game_id and set_id:
+        return f"{part(game_id)}/{part(set_id.split(':', 1)[1])}/{part(name)}"[:200]
+    return f"{CATEGORY_PART.get(category_id, part(category_id))}/{part(name)}"[:200]
+
+
+async def fill_products(db) -> int:
+    """Shop products (sealed, board games, accessories, hobby, Taller) without a slug. Kept on rename (stable URLs)."""
+    taken = {s for (s,) in (await db.execute(text("SELECT slug FROM sku WHERE slug IS NOT NULL"))).all()}
+    rows = (await db.execute(text(
+        "SELECT s.id, s.category_id, s.name, s.game_id, cp.set_id FROM sku s LEFT JOIN catalog_product cp ON cp.id = s.catalog_product_id "
+        "WHERE s.slug IS NULL AND s.category_id IN ('sealed', 'board_game', 'accessory', 'hobby', 'printed_3d') ORDER BY s.id"))).all()
+    out = [{"id": i, "slug": _unique(product_base(c, n, g, st), taken)} for i, c, n, g, st in rows]
+    if out:
+        await db.execute(text("UPDATE sku SET slug = :slug WHERE id = :id"), out)
+    return len(out)
+
+
+async def fill_all(db) -> dict:
+    from app.catalog.attributes import fill_costs
+    return {"cards": await fill(db), "sets": await fill_sets(db), "products": await fill_products(db), "costs": await fill_costs(db)}

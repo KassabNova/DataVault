@@ -17,6 +17,7 @@ from datetime import datetime
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.catalog.attributes import cost_from_metadata
 from app.catalog.sealed_rules import classify
 from app.catalog.treatments import identity
 from app.models.card import Card, CardName
@@ -112,7 +113,7 @@ def _card_fields(r: dict, game_id: str = "riftbound") -> dict:
         colors = split(first("extColor", "extInkType", "extAspect", "extAttribute", "extDomain"))
         subtypes = split(first("extSubtypes", "extClassification", "extTraits", "extClass", "extMonsterType", "extTag"))
     return dict(
-        **identity(game_id, r["name"], meta),
+        **identity(game_id, r["name"], meta), cost=cost_from_metadata(game_id, meta),
         name_en=r["name"], rarity=r.get("extRarity") or None, card_type=card_type,
         subtypes=subtypes, colors=colors,
         image_url_small=small, image_url_normal=normal, image_url_large=large,

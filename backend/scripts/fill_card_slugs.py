@@ -4,15 +4,15 @@
     docker compose exec backend python -m scripts.fill_card_slugs"""
 import asyncio
 
-from app.catalog.slugs import fill
+from app.catalog.slugs import fill_all
 from app.database import async_session
 
 
 async def main() -> None:
     async with async_session() as db:
-        n = await fill(db)
+        n = await fill_all(db)
         await db.commit()
-    print(f"{n} slugs")
+    print(n)
 
 
 if __name__ == "__main__":

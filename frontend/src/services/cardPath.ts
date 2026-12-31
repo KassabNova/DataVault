@@ -1,6 +1,8 @@
 // Readable card URLs (backend app/catalog/slugs.py): /carta/<game>/<set>/<number>-<name>[/<finish>].
 // Cards without a slug yet fall back to the old /carta?id= form, which still works.
 /** `explicit`: keep "/normal" in the path (a finish chosen on purpose; without it the page opens the cheapest in stock). */
+export const productPath = (slug: string | null | undefined, id: number) => (slug ? `/producto/${slug}` : `/producto/${id}`)
+
 export function cardPath(slug: string | null | undefined, id: string, finish?: string | null, explicit = false): string {
   if (slug) return `/carta/${slug}${finish && (explicit || finish !== 'normal') ? `/${finish.replace(/_/g, '-')}` : ''}`
   return `/carta?id=${encodeURIComponent(id)}${finish ? `&finish=${finish}` : ''}`

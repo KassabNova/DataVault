@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
 from app.catalog import popularity
+from app.catalog.query import compile_query
 from app.catalog.slugs import URL_TO_FINISH
 from app.catalog.treatments import split_name
 from app.database import get_db
@@ -58,7 +59,7 @@ def _card_item(s: Sku, c: Card) -> dict:
 
 def _product_item(s: Sku, images: dict) -> dict:
     return {
-        "id": s.id, "kind": "product", "name": s.name, "game_id": s.game_id, "product_type": s.category_id,
+        "id": s.id, "kind": "product", "slug": s.slug, "name": s.name, "game_id": s.game_id, "product_type": s.category_id,
         "image_url": (s.image_url if s.image_url and not s.image_url.startswith("http") else None)
                      or images.get(s.catalog_product_id) or s.image_url, "language": s.language,
         "price": float(from_cents(s.shelf_price_cents)), "price_cents": s.shelf_price_cents,
@@ -129,8 +130,9 @@ async def browse_cards(q: str | None = None, game: str | None = None, sort: str 
     enabled = await enabled_game_ids(db)
     avail = func.max(0, func.min(Sku.online_quantity, Sku.quantity - Sku.reserved_quantity))
     where = [Sku.category_id == "single", *_online(enabled)]
-    for word in (q or "").split():
-        where.append(Card.name_en.ilike(f"%{word}%"))
+    cond, unknown = compile_query(q or "", game)      # E13: Scryfall-style syntax; plain words = name
+    if cond is not None:
+        where.append(cond)
     if game:
         where.append(Sku.game_id == game)
     facets: dict[str, list] = {}
@@ -156,7 +158,7 @@ async def browse_cards(q: str | None = None, game: str | None = None, sort: str 
     groups = (await db.execute(sel.order_by(order, sub.c.name, sub.c.card_id, sub.c.finish)
                                .offset((page - 1) * per_page).limit(per_page))).all()
     items = await _variant_tiles(db, enabled, [(g.card_id, g.finish) for g in groups])
-    return {"items": items, "total": total, "page": page,
+    return {"items": items, "total": total, "page": page, "unknown": unknown,
             **({"popular_note": await popularity.note(db, game)} if sort == "popular" else {}),
             "treatments": sorted(({"tag": t, "count": n[0]} for t, n in facets.items()), key=lambda x: -x["count"])[:15]}
 
@@ -179,6 +181,15 @@ async def browse_products(q: str | None = None, game: str | None = None, categor
                              .offset((page - 1) * per_page).limit(per_page))).scalars().all()
     images = await _images(db, skus)
     return {"items": [_product_item(s, images) for s in skus], "total": total, "page": page}
+
+
+@router.get("/products/by-slug")
+async def product_by_slug(slug: str, db: AsyncSession = Depends(get_db)):
+    """E13 R4: /producto/<slug>."""
+    sid = (await db.execute(select(Sku.id).where(Sku.slug == slug[:220].strip("/")))).scalar()
+    if sid is None:
+        raise HTTPException(404, "producto no encontrado")
+    return await product_detail(sid, db)
 
 
 @router.get("/products/{sku_id}")

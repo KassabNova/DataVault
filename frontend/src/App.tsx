@@ -20,6 +20,7 @@ import { OrderDetail, MyOrders } from './pages/shop/ShopOrders'
 import { LegalPage, NotFound, ProductPage, VisitPage } from './pages/shop/PublicPages'
 import Taller from './pages/shop/Taller'
 import CelebraPage from './pages/shop/Celebra'
+import SearchHelp from './pages/shop/SearchHelp'
 import BoardGames from './pages/shop/BoardGames'
 import Ludoteca, { LudotecaGame } from './pages/shop/Ludoteca'
 import Login, { SetPassword } from './pages/auth/Login'
@@ -83,7 +84,7 @@ export default function App() {
           <Route path="catalogo" element={<ShopBrowse />} />
           <Route path="carta" element={<ShopCard />} />
           <Route path="carta/*" element={<ShopCard />} />
-          <Route path="producto/:id" element={<ProductPage />} />
+          <Route path="producto/*" element={<ProductPage />} />
           <Route path="carrito" element={<ShopCheckout />} />
           <Route path="mis-pedidos" element={<MyOrders />} />
           <Route path="mis-pedidos/:id" element={<OrderDetail />} />
@@ -91,6 +92,7 @@ export default function App() {
           <Route path="visitanos" element={<VisitPage />} />
           <Route path="taller" element={<Taller />} />
           <Route path="celebra" element={<CelebraPage />} />
+          <Route path="ayuda/busqueda" element={<SearchHelp />} />
           <Route path="juegos-de-mesa" element={<BoardGames />} />
           <Route path="ludoteca" element={<Ludoteca />} />
           <Route path="ludoteca/:slug" element={<LudotecaGame />} />

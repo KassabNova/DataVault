@@ -31,7 +31,9 @@ class CardSet(Base):
     released_at: Mapped[str | None] = mapped_column(String)
     card_count: Mapped[int | None] = mapped_column(Integer)
     icon_url: Mapped[str | None] = mapped_column(String)
-    icon_path: Mapped[str | None] = mapped_column(String)  # E11: cached set symbol, data/set-icons/<icon_path>.svg
+    icon_path: Mapped[str | None] = mapped_column(String)
+    # E11: cached set symbol, data/set-icons/<icon_path>.svg
+    slug: Mapped[str | None] = mapped_column(String, unique=True)   # E13: <game>/<set>, e.g. mtg/dmu
     tcgcsv_group_id: Mapped[int | None] = mapped_column(Integer)
     abbreviation: Mapped[str | None] = mapped_column(String)
     published_on: Mapped[str | None] = mapped_column(String)
