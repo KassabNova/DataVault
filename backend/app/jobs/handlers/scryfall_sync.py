@@ -20,12 +20,19 @@ class ScryfallSync(JobHandler):
     async def process(self, ctx: RunContext, item: ItemSpec) -> dict:
         from app.adapters.mtg import Adapter as MTGAdapter, iter_bulk_cards
         from app.catalog.scryfall_sync import apply_bulk
+        from app.catalog.set_icons import sync as sync_icons
         adapter = MTGAdapter()
         path = await adapter._download_bulk_data()
         new = await adapter._import_cards(path, None)            # INSERT OR IGNORE: only new printings are added
         async with ctx.session_factory() as db:
             stats = await apply_bulk(db, iter_bulk_cards(path))
             await db.commit()
+            try:                                                   # E11: set symbols; a failure here doesn't fail the prices
+                stats["set_icons"] = await sync_icons(db)
+                await db.commit()
+            except Exception as e:  # noqa: BLE001
+                await db.rollback()
+                stats["set_icons"] = {"error": str(e)[:200]}
         stats["inserted_or_existing"] = new
         ctx.summary.update(stats)
         return {k: v for k, v in stats.items() if k != "missing_ids_by_layout"}

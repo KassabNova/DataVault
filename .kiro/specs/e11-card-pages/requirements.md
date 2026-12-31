@@ -38,7 +38,7 @@ Decisions referenced: D13 (TCGCSV for every game except MTG; Scryfall for MTG).
 ### R2. Treatments
 
 1. MTG treatments SHALL come from Scryfall (`frame_effects`, `border_color`, `full_art`, `promo_types`, `finishes`) and be stored on the card.
-2. TCGCSV games' treatments SHALL be read from the product name's parentheses (e.g. «(Alternate Art)», «(Showcase)», «(Signature)», «(Overnumbered)») with a per-game list of known words; unknown words are kept as text, not guessed.
+2. TCGCSV games' treatments SHALL be read from the product name's parentheses (e.g. «(Alternate Art)», «(Showcase)», «(Signature)», «(Overnumbered)») with a per-game list of known words; unknown words stay part of the name, not guessed as a treatment.
 3. Treatment SHALL be a filter in the shop list.
 
 ### R3. Set symbols

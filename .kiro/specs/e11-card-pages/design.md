@@ -12,19 +12,19 @@ Implements `requirements.md`. Builds on the D13 catalog (TCGCSV + Scryfall) and 
 | `card_set.icon_path` | Local path of the cached SVG (`data/set-icons/<set>.svg`), MTG only |
 | `stock_alert` | `id, customer_id, card_id, finish (null = any printing), print_group (for any), max_price_cents, include_premium, created_at, notified_at, removed_at` |
 
-Migration backfills `print_group` for existing cards (MTG from `external_ids.scryfall` → needs oracle_id, filled on the next Scryfall sync; until then MTG falls back to the name key).
+Migration `e7a8b9c0d100` adds the columns only (plain ADD COLUMN, no rebuild). `python -m scripts.refresh_print_groups` fills the TCGCSV games from the stored name and metadata; the Scryfall sync fills MTG (oracle_id). Both syncs keep them current. `card_set.icon_path` is the symbol file name, shared by sets that share a symbol (DMU, PDMU → `dmu`).
 
 ## Sources
 
 - **Scryfall sync** (E4 task 8 code): read `oracle_id`, `frame_effects`, `border_color`, `full_art`, `promo_types`, `promo` and set `icon_svg_uri` (sets endpoint, once per new set). Treatment mapping: `showcase`→Showcase, `extendedart`→Extended Art, `border_color=borderless`→Borderless, `textured` in promo_types→Textured Foil, `serialized`→Serialized, `inverted`/`etched`… shown as text.
-- **TCGCSV apply**: after `clean_name`, split trailing parentheses: `Name (Showcase) (Foil Etched)` → name «Name», words «Showcase», «Foil Etched». Known words per game in `app/catalog/treatments.py`; finish words (Foil, Holofoil) are dropped because finish comes from `subTypeName`. The rest become `treatment`.
+- **TCGCSV apply**: after `clean_name`, split trailing parentheses: `Name (Showcase) (Foil Etched)` → name «Name», words «Showcase», «Foil Etched». Known words per game in `app/catalog/treatments.py`; finish words (Foil, Holofoil) are dropped because finish comes from `subTypeName`. **Unknown parentheses stay part of the name** (and so of the group key): for some games they are the card (FaB pitch «(Red)», One Piece character names, Pokémon «(Delta Species)»). This errs towards not grouping rather than merging different cards.
 
 ## API
 
 - `GET /public/shop/card?id=&finish=`: adds `finish` (chosen), `finishes` (list with price, stock, sold_out), `treatment`, `set: {code, name, icon_url}`, `other_printings: [{card_id, finish, set, number, treatment, price, in_stock, image}]` ordered in-stock first then by price, `counts: {available, total}`, and `jsonld` (R7).
 - `GET /public/shop/cards` (list): one item per in-stock variant (card + finish) instead of per card; adds `finish`, `treatment`, `foil` (bool) for the chip and sheen; filter `treatment=`.
 - Alerts: `GET/POST/DELETE /public/me/alerts` (customer), `GET /api/v1/alerts/demand` (staff).
-- Set icons: served from `/set-icons/<set>.svg` by the frontend web server (static, cached).
+- Set icons: `GET /api/v1/public/catalog/set-icons/<icon_path>.svg` (name checked against `^[a-z0-9_-]{1,40}$`, served with `Content-Security-Policy: default-src 'none'; sandbox`, cached a week). Downloaded by the Scryfall job from `/sets` (only missing files; one request a day after the first run).
 
 ## Stock-alert trigger
 

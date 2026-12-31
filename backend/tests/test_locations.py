@@ -80,7 +80,7 @@ async def test_planner_fills_low_stacks_opens_new_and_sends_binder_cards(synced,
     from app.services import skus as sku_svc
     from sqlalchemy import select as _s
     from app.models.card import Card
-    cards = [{"id": i} for i in (await db.execute(_s(Card.id).where(Card.game_id == "riftbound").limit(4))).scalars()]
+    cards = [{"id": i} for i in (await db.execute(_s(Card.id).where(Card.game_id == "riftbound").order_by(Card.id).limit(4))).scalars()]
     ids = []
     for i, c in enumerate(cards[:4]):
         s = await sku_svc.add_single_stock(db, c["id"], 60 if i < 3 else 1, shelf_price_cents=1000 if i < 3 else 200000)

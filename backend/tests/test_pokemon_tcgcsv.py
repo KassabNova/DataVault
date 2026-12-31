@@ -41,6 +41,7 @@ async def test_pokemon_group_from_tcgcsv(db):
     assert stats["cards_added"] >= 4 and stats["sealed_added"] >= 1
     sq = (await db.execute(select(Card).where(Card.game_id == "pokemon", Card.collector_number == "007/165"))).scalar_one()
     assert sq.name_en == "Squirtle" and sq.card_type == "Basic" and json.loads(sq.colors) == ["Water"]
+    assert sq.print_group.startswith("pokemon:squirtle:") and sq.treatment is None   # E11
     meta = json.loads(sq.metadata_)
     assert meta["ext"]["HP"] == "60" and meta["tcgplayer_url"].startswith("https://")
     fins = {p.finish for p in (await db.execute(select(CurrentPrice).where(CurrentPrice.subject_id == sq.id))).scalars()}

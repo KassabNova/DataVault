@@ -2,7 +2,7 @@
 
 Each task leaves the tests passing and `npm run build` succeeding. Requirement IDs refer to `requirements.md`.
 
-- [ ] 1. Treatments, print groups and set icons (data)
+- [x] 1. Treatments, print groups and set icons (data)
   - Migration: `card.treatment`, `card.treatment_tags`, `card.print_group` (index), `card_set.icon_path`; backfill print_group.
   - Scryfall sync: oracle_id → print_group, treatment from frame_effects/border/promo types, set icons cached to `data/set-icons/`.
   - TCGCSV apply: parenthesis parsing with `app/catalog/treatments.py`; Pokémon rules-text fingerprint.

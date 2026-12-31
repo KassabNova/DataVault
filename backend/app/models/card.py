@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -25,6 +25,10 @@ class Card(Base):
     external_ids: Mapped[str | None] = mapped_column(String)  # JSON
     tcgplayer_id: Mapped[int | None] = mapped_column(Integer)
     tcgplayer_etched_id: Mapped[int | None] = mapped_column(Integer)
+    # E11: how the printing looks («Showcase · Textured Foil») and the key that groups every printing of the card
+    treatment: Mapped[str | None] = mapped_column(String)
+    treatment_tags: Mapped[str | None] = mapped_column(String)  # JSON array, e.g. ["showcase", "textured_foil"]
+    print_group: Mapped[str | None] = mapped_column(String)
     delisted_at: Mapped[datetime | None] = mapped_column(DateTime)
     metadata_: Mapped[str | None] = mapped_column("metadata", String)  # JSON
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -32,7 +36,8 @@ class Card(Base):
 
     names: Mapped[list["CardName"]] = relationship(back_populates="card")
 
-    __table_args__ = (UniqueConstraint("game_id", "set_id", "collector_number"),)
+    __table_args__ = (UniqueConstraint("game_id", "set_id", "collector_number"),
+                      Index("ix_card_print_group", "game_id", "print_group"))
 
 
 class CardName(Base):

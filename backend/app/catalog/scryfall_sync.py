@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select, text
 
+from app.catalog.treatments import identity
 from app.models.card import Card
 
 GAME_ID = "mtg"
@@ -28,6 +29,7 @@ ON CONFLICT (subject_type, subject_id, finish, source) DO UPDATE SET
   prev_fetched_at   = CASE WHEN current_price.data_date IS NOT excluded.data_date THEN current_price.fetched_at ELSE current_price.prev_fetched_at END,
   market_cents = excluded.market_cents, fetched_at = excluded.fetched_at, data_date = excluded.data_date, stale = 0
 """)
+_SET_LOOK = text("UPDATE card SET treatment = :treatment, treatment_tags = :treatment_tags, print_group = :print_group WHERE id = :id")
 _SET_IDS = text("UPDATE card SET tcgplayer_id = :t, tcgplayer_etched_id = :e WHERE id = :id")
 # tcgplayer_id is unique per game: free an id held by another card before giving it to this one
 _FREE = text("UPDATE card SET tcgplayer_id = NULL WHERE game_id = 'mtg' AND tcgplayer_id = :t AND id != :id")
@@ -46,7 +48,10 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
     """`cards`: iterable of Scryfall card dicts. Caller commits."""
     now = now or datetime.utcnow()
     day = now.date().isoformat()
-    known = set((await db.execute(select(Card.id).where(Card.game_id == GAME_ID))).scalars())
+    looks = {cid: (t, tt, g) for cid, t, tt, g in (await db.execute(
+        select(Card.id, Card.treatment, Card.treatment_tags, Card.print_group).where(Card.game_id == GAME_ID))).all()}
+    known = set(looks)
+    look_rows: list[dict] = []
     stats = {"seen": 0, "known": 0, "with_tcgplayer_id": 0, "with_etched_id": 0, "prices": 0, "ids_changed": 0, "shared_ids": 0}
     missing_by_layout: Counter = Counter()
     id_rows: list[dict] = []
@@ -67,6 +72,10 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
         if cid not in known:
             continue
         stats["known"] += 1
+        look = identity(GAME_ID, c.get("name") or "", None, oracle_id=c.get("oracle_id")
+                        or ((c.get("card_faces") or [{}])[0].get("oracle_id")), scryfall=c)
+        if looks[cid] != (look["treatment"], look["treatment_tags"], look["print_group"]):
+            look_rows.append({"id": cid, **look})
         t, e = c.get("tcgplayer_id"), c.get("tcgplayer_etched_id")
         if t is not None and t in taken_t:     # Scryfall maps a few printings to the same TCGplayer product: first one keeps it
             stats["shared_ids"] += 1
@@ -97,6 +106,9 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
     for i in range(0, len(changed), batch):
         await db.execute(_SET_IDS, changed[i:i + batch])
     stats["ids_changed"] = len(changed)
+    for i in range(0, len(look_rows), batch):
+        await db.execute(_SET_LOOK, look_rows[i:i + batch])
+    stats["looks_changed"] = len(look_rows)
     res = await db.execute(text("UPDATE current_price SET stale = 1 WHERE source = 'scryfall' AND stale = 0 AND fetched_at < :t"),
                            {"t": now - timedelta(days=STALE_AFTER_DAYS)})
     stats["stale_marked"] = res.rowcount or 0
