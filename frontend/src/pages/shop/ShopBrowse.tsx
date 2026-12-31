@@ -9,8 +9,10 @@ import { useCart } from './ShopCart'
 const TYPES = ['all', 'single', 'sealed', 'board_game', 'accessory', 'hobby', 'printed_3d'] as const
 const SORTS: Record<string, string> = { name: 'Nombre', new: 'Recién llegado', price_asc: 'Precio: menor a mayor', price_desc: 'Precio: mayor a menor' }
 const PER_PAGE = 24
+/** "alternate_art" → "Alternate Art" (tags are the treatment labels, normalised). */
+const tagLabel = (t: string) => t.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
-interface Page { items: ShopItem[]; total: number }
+interface Page { items: ShopItem[]; total: number; treatments?: { tag: string; count: number }[] }
 
 /** Catalog: everything filterable from the URL (?game=&type=&q=&sort=), so links from the home page and header land pre-filtered. */
 export default function ShopBrowse() {
@@ -19,6 +21,7 @@ export default function ShopBrowse() {
   const type = (params.get('type') ?? 'all') as (typeof TYPES)[number]
   const q = params.get('q') ?? ''
   const sort = params.get('sort') ?? 'name'
+  const treatment = params.get('treatment') ?? ''
   // ?folder=tcg|hobby (header tabs): only that folder's categories
   const folder = params.get('folder') ?? ''
   const folderCats = useMemo(() => (folder ? folderCategories(folder) : []), [folder])
@@ -27,12 +30,12 @@ export default function ShopBrowse() {
   const toast = useToast()
   const [query, setQuery] = useState(q)
   // Paging and results belong to one set of filters; changing a filter starts over at page 1.
-  const filters = [game, type, q, sort, folder].join('|')
+  const filters = [game, type, q, sort, folder, treatment].join('|')
   const [paging, setPaging] = useState({ filters, page: 1 })
   const page = paging.filters === filters ? paging.page : 1
-  const [result, setResult] = useState<{ key: string; items: ShopItem[]; total: number }>({ key: '', items: [], total: 0 })
+  const [result, setResult] = useState<{ key: string; items: ShopItem[]; total: number; treatments: { tag: string; count: number }[] }>({ key: '', items: [], total: 0, treatments: [] })
   const loading = result.key !== `${filters}#${page}`
-  const { items, total } = result
+  const { items, total, treatments } = result
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -55,16 +58,17 @@ export default function ShopBrowse() {
     if (game) base.game = game
     const calls: Promise<Page>[] = []
     const productCats = type !== 'all' ? [type] : folderCats.filter(c => c !== 'single')
-    if (type === 'single' || (type === 'all' && (!folder || folderCats.includes('single')))) calls.push(api.get('/public/shop/cards', { params: base }).then(r => r.data))
-    if (type !== 'single' && (!folder || productCats.length)) calls.push(api.get('/public/shop/products', { params: productCats.length ? { ...base, category: productCats.join(',') } : base }).then(r => r.data))
+    if (type === 'single' || (type === 'all' && (!folder || folderCats.includes('single')))) calls.push(api.get('/public/shop/cards', { params: treatment ? { ...base, treatment } : base }).then(r => r.data))
+    if (type !== 'single' && !treatment && (!folder || productCats.length)) calls.push(api.get('/public/shop/products', { params: productCats.length ? { ...base, category: productCats.join(',') } : base }).then(r => r.data))
     Promise.all(calls).then(pages => {
       if (cancelled) return
       const merged = pages.flatMap(p => p.items)
       const pageTotal = pages.reduce((n, p) => n + p.total, 0)
-      setResult(prev => ({ key, total: pageTotal, items: page === 1 ? merged : [...prev.items, ...merged] }))
-    }).catch(() => { if (!cancelled) setResult({ key, items: [], total: 0 }) })
+      const facets = pages.find(p => p.treatments)?.treatments ?? []
+      setResult(prev => ({ key, total: pageTotal, treatments: page === 1 ? facets : prev.treatments, items: page === 1 ? merged : [...prev.items, ...merged] }))
+    }).catch(() => { if (!cancelled) setResult({ key, items: [], total: 0, treatments: [] }) })
     return () => { cancelled = true }
-  }, [filters, game, type, q, sort, page, folder, folderCats])
+  }, [filters, game, type, q, sort, page, folder, folderCats, treatment])
 
   const add = (item: ShopItem) => { addItem(toCartItem(item)); toast(`${item.name} → carrito`) }
   const current = data.games.find(g => g.id === game)
@@ -98,6 +102,15 @@ export default function ShopBrowse() {
               <Chip key={g.id} active={game === g.id} onClick={() => set('game', g.id)} accent={gameStyle(g.id).accent}>{g.name}</Chip>
             ))}
           </FilterGroup>
+          {(treatments.length > 0 || treatment) && (
+            <FilterGroup title="Tratamiento">
+              <Chip active={!treatment} onClick={() => set('treatment', '')}>Todos</Chip>
+              {treatment && !treatments.some(t => t.tag === treatment) && <Chip active onClick={() => set('treatment', '')}>{tagLabel(treatment)}</Chip>}
+              {treatments.map(t => (
+                <Chip key={t.tag} active={treatment === t.tag} onClick={() => set('treatment', t.tag)}>{tagLabel(t.tag)} <span className="text-gray-500">({t.count})</span></Chip>
+              ))}
+            </FilterGroup>
+          )}
           <FilterGroup title="Ordenar">
             <select value={sort} onChange={e => set('sort', e.target.value)}
                     className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white">

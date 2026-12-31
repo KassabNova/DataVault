@@ -12,6 +12,9 @@ export interface ShopItem {
   id: number; kind: 'card' | 'product'; name: string; image_url: string | null; price: number; price_cents: number
   available: number; game_id: string | null; card_id?: string; condition?: string; language?: string; is_foil?: boolean
   rarity?: string | null; product_type?: string
+  // singles (E11): one tile per card + finish
+  finish?: string; treatment?: string | null; base_name?: string; set_code?: string | null; set_name?: string | null
+  conditions?: string[]; several_prices?: boolean
 }
 export interface ShopHome { games: ShopGame[]; categories: ShopCategory[]; new_arrivals: ShopItem[]; events: ShopEvent[]; store: StoreInfo }
 

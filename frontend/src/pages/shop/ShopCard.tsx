@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
-import { finishName } from '../../services/finish'
+import { finishName, isFoil } from '../../services/finish'
 import { gameStyle, money, toCartItem, useShopData, type ShopItem } from '../../components/shop/data'
+import { Foil } from '../../components/shop/Foil'
 import { SetSymbol, type SetRef } from '../../components/shop/SetSymbol'
 import { StockNote } from '../../components/shop/ui'
 import { useToast } from '../../components/Toast'
@@ -92,7 +93,7 @@ export default function ShopCard() {
         <div className="relative">
           <div className="absolute -inset-6 rounded-full blur-3xl opacity-40" style={{ background: g.accent }} aria-hidden />
           {card.image_url
-            ? <img src={card.image_url} alt={`${card.base_name}${badge ? ` (${badge})` : ''}`} className="relative w-full rounded-[4%] shadow-2xl" />
+            ? <Foil on={isFoil(finish)} className="relative rounded-[4%] shadow-2xl"><img src={card.image_url} alt={`${card.base_name}${badge ? ` (${badge})` : ''}`} className="block w-full rounded-[4%]" /></Foil>
             : <div className="relative aspect-[5/7] s7-cut bg-s7-panel border border-s7-line flex items-center justify-center font-s7-mono text-4xl" style={{ color: g.accent }}>{g.short}</div>}
         </div>
 
@@ -223,9 +224,9 @@ function PrintingGrid({ items }: { items: Printing[] }) {
           <li key={`${p.card_id}|${p.finish}`}>
             <Link to={cardUrl(p.card_id, p.finish)}
               className="flex items-center gap-3 s7-cut-sm border border-s7-line bg-s7-panel/60 hover:border-s7-neon p-2 transition-colors">
-              <span className="relative h-[70px] w-[50px] shrink-0 bg-s7-night">
+              <Foil on={isFoil(p.finish) && !out} className="relative h-[70px] w-[50px] shrink-0 bg-s7-night">
                 {p.image_url && <img src={p.image_url} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-contain ${out ? 'opacity-60 grayscale' : ''}`} />}
-              </span>
+              </Foil>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-white">
                   {p.set.code ? `(${p.set.code.toUpperCase()}) ` : ''}({number(p.collector_number)}){label ? ` / ${label}` : ''}

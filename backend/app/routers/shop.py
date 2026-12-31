@@ -1,5 +1,8 @@
 """Online shop (public). Lists SKUs flagged for online sale; `id` is the SKU
 id, prices are MXN amounts (shelf price, IVA included)."""
+import json
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +15,7 @@ from app.models.catalog import CatalogProduct
 from app.models.catalog import CurrentPrice
 from app.models.game import CardSet, Game
 from app.models.sku import Sku, SkuCategory
+from app.services.skus import FOIL_FINISHES
 from app.models.event import Event
 from app.money import apply_rate, from_cents
 from app.pricing.effective import pick
@@ -45,7 +49,7 @@ def _card_item(s: Sku, c: Card) -> dict:
     return {
         "id": s.id, "kind": "card", "card_id": c.id, "name": c.name_en, "image_url": c.image_url_small,
         "rarity": c.rarity, "set_id": c.set_id, "condition": s.condition, "language": s.language,
-        "is_foil": s.finish == "foil", "finish": s.finish, "price": float(from_cents(s.shelf_price_cents)),
+        "is_foil": s.finish in FOIL_FINISHES, "finish": s.finish, "price": float(from_cents(s.shelf_price_cents)),
         "price_cents": s.shelf_price_cents, "available": _available(s), "game_id": s.game_id,
     }
 
@@ -68,21 +72,62 @@ async def _images(db, skus) -> dict:
                                   .where(CatalogProduct.id.in_(ids)))).all())
 
 
+TAG_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+
+
 @router.get("/cards")
-async def browse_cards(q: str | None = None, game: str | None = None, sort: str = "name",
+async def browse_cards(q: str | None = None, game: str | None = None, sort: str = "name", treatment: str | None = None,
                        page: int = Query(1, ge=1), per_page: int = Query(24, ge=1, le=48),
                        db: AsyncSession = Depends(get_db)):
+    """Singles in stock, one item per variant (card + finish; E11 R1.3): the cheapest copy's price, all conditions,
+    the total available. `treatment` filters by tag (showcase, alternate_art…); `treatments` lists the tags of the
+    matching variants for the filter."""
     enabled = await enabled_game_ids(db)
-    query = select(Sku, Card).join(Card, Card.id == Sku.card_id).where(Sku.category_id == "single", *_online(enabled))
-    if q:
-        for word in q.split():
-            query = query.where(Card.name_en.ilike(f"%{word}%"))
+    avail = func.max(0, func.min(Sku.online_quantity, Sku.quantity - Sku.reserved_quantity))
+    where = [Sku.category_id == "single", *_online(enabled)]
+    for word in (q or "").split():
+        where.append(Card.name_en.ilike(f"%{word}%"))
     if game:
-        query = query.where(Sku.game_id == game)
-    total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    rows = (await db.execute(query.order_by(_order(sort, Card.name_en))
-                             .offset((page - 1) * per_page).limit(per_page))).all()
-    return {"items": [_card_item(s, c) for s, c in rows], "total": total, "page": page}
+        where.append(Sku.game_id == game)
+    facets: dict[str, list] = {}
+    base = select(Sku.card_id, Sku.finish, func.min(Sku.shelf_price_cents).label("price"),
+                  func.sum(avail).label("available"), func.max(Sku.created_at).label("created"),
+                  Card.name_en.label("name"), Card.treatment_tags.label("tags")) \
+        .join(Card, Card.id == Sku.card_id).where(*where).group_by(Sku.card_id, Sku.finish)
+    sub = base.subquery()
+    for tags_json, n in (await db.execute(select(sub.c.tags, func.count()).where(sub.c.tags.is_not(None))
+                                          .group_by(sub.c.tags))).all():
+        for t in json.loads(tags_json):
+            facets.setdefault(t, [0])[0] += n
+    if treatment and TAG_RE.match(treatment):
+        base = base.where(Card.treatment_tags.like(f'%"{treatment}"%'))
+        sub = base.subquery()
+    total = (await db.execute(select(func.count()).select_from(sub))).scalar_one()
+    order = {"new": sub.c.created.desc(), "price_asc": sub.c.price.asc(), "price_desc": sub.c.price.desc()}.get(sort, sub.c.name)
+    groups = (await db.execute(select(sub).order_by(order, sub.c.card_id, sub.c.finish)
+                               .offset((page - 1) * per_page).limit(per_page))).all()
+    keys = [(g.card_id, g.finish) for g in groups]
+    cards = {c.id: c for c in (await db.execute(select(Card).where(Card.id.in_({k[0] for k in keys})))).scalars()} if keys else {}
+    skus = (await db.execute(select(Sku).where(Sku.card_id.in_(list(cards)), *where[:1], *_online(enabled))
+                             .order_by(Sku.shelf_price_cents))).scalars().all() if keys else []
+    sets = {cs.id: cs for cs in (await db.execute(select(CardSet).where(
+        CardSet.id.in_({c.set_id for c in cards.values()})))).scalars()} if cards else {}
+    by_key: dict[tuple, list[Sku]] = {}
+    for s_ in skus:
+        by_key.setdefault((s_.card_id, s_.finish), []).append(s_)
+    items = []
+    for g in groups:
+        copies = by_key.get((g.card_id, g.finish), [])
+        if not copies:
+            continue
+        c = cards[g.card_id]
+        cs = sets.get(c.set_id)
+        items.append({**_card_item(copies[0], c), "available": int(g.available or 0), "base_name": _base_name(c),
+                      "treatment": c.treatment, "set_code": cs.code if cs else None, "set_name": cs.name if cs else None,
+                      "conditions": [k for k in CONDITIONS if any(x.condition == k for x in copies)],
+                      "several_prices": len({x.shelf_price_cents for x in copies}) > 1})
+    return {"items": items, "total": total, "page": page,
+            "treatments": sorted(({"tag": t, "count": n[0]} for t, n in facets.items()), key=lambda x: -x["count"])[:15]}
 
 
 @router.get("/products")

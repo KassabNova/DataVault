@@ -21,7 +21,9 @@ from app.settings_registry import get_setting
 
 CONDITIONS = ("NM", "LP", "MP", "HP", "DMG")
 FINISHES = ("normal", "foil", "etched", "reverse", "cold", "rainbow", "limited",
-            "first", "first_foil", "first_cold", "first_rainbow")   # see tcgcsv_apply.finish_of
+            "first", "first_foil", "first_cold", "first_rainbow")
+# E11 R5: finishes that get the foil sheen on the shop (1st Edition and Limited alone are not foil)
+FOIL_FINISHES = frozenset({"foil", "etched", "reverse", "cold", "rainbow", "first_foil", "first_cold", "first_rainbow"})   # see tcgcsv_apply.finish_of
 FINISH_LABEL = {"foil": "Foil", "etched": "Etched", "reverse": "Reverse Holo", "cold": "Cold Foil", "rainbow": "Rainbow Foil",
                 "limited": "Limited", "first": "1st Edition", "first_foil": "1st Ed. Foil", "first_cold": "1st Ed. Cold Foil",
                 "first_rainbow": "1st Ed. Rainbow Foil"}

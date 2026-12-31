@@ -5,3 +5,6 @@ export const FINISH_LABEL: Record<string, string> = {
 }
 export const FINISHES = Object.keys(FINISH_LABEL)
 export const finishName = (f: string | null | undefined) => (f ? FINISH_LABEL[f] ?? f : 'Normal')
+// E11 R5: finishes that get the foil sheen (mirrors skus.FOIL_FINISHES)
+export const FOIL_FINISHES = new Set(['foil', 'etched', 'reverse', 'cold', 'rainbow', 'first_foil', 'first_cold', 'first_rainbow'])
+export const isFoil = (f: string | null | undefined) => !!f && FOIL_FINISHES.has(f)

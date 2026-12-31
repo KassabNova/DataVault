@@ -231,7 +231,8 @@ async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_pat
         db.add_all([Card(id="riftbound:ogn:e11a", game_id="riftbound", set_id=me.set_id, collector_number="e11a",
                          name_en="Blazing Scorcher (Alternate Art)", treatment="Alternate Art", print_group=me.print_group),
                     Card(id="riftbound:ogn:e11b", game_id="riftbound", set_id=me.set_id, collector_number="e11b",
-                         name_en="Blazing Scorcher (Overnumbered)", treatment="Overnumbered", print_group=me.print_group)])
+                         name_en="Blazing Scorcher (Overnumbered)", treatment="Overnumbered", treatment_tags='["overnumbered"]',
+                         print_group=me.print_group)])
         await db.commit()
     alt = await sku(client, source="card", card_id="riftbound:ogn:e11b", condition="NM", language="en", finish="normal",
                     shelf_price_cents=99000, quantity=1)
@@ -244,6 +245,15 @@ async def test_shop_card_detail_groups_by_condition(riftbound, snapshot, tmp_pat
     assert others[0]["price"] == 990.0 and others[0]["price_kind"] == "ours" and others[0]["base_name"] == "Blazing Scorcher"
     assert others[0]["treatment"] == "Overnumbered" and d["other_counts"]["available"] == 1 and d["other_counts"]["total"] == len(others) >= 3
     assert d["card"]["base_name"] == "Blazing Scorcher" and "icon_url" in d["card"]["set"]
+    # E11 R1.3: the shop list has one tile per variant (card + finish), cheapest copy, all conditions
+    lst = (await client.get("/api/v1/public/shop/cards", params={"q": "Blazing Scorcher", "sort": "price_asc"})).json()
+    tiles = [(i["card_id"], i["finish"], i["price_cents"], i["available"], i["conditions"]) for i in lst["items"]]
+    assert tiles == [(cid, "normal", 4500, 4, ["NM"]), (cid, "foil", 9000, 2, ["LP"]), ("riftbound:ogn:e11b", "normal", 99000, 1, ["NM"])]
+    assert lst["total"] == 3 and lst["items"][1]["is_foil"] and lst["items"][0]["several_prices"]
+    assert lst["items"][2]["treatment"] == "Overnumbered" and lst["items"][2]["base_name"] == "Blazing Scorcher"
+    assert {"tag": "overnumbered", "count": 1} in lst["treatments"]
+    only = (await client.get("/api/v1/public/shop/cards", params={"q": "Blazing", "treatment": "overnumbered"})).json()
+    assert [i["card_id"] for i in only["items"]] == ["riftbound:ogn:e11b"] and only["total"] == 1
 
 
 async def test_public_product_page_and_legal_texts(client, anon):
