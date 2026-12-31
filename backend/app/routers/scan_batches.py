@@ -86,7 +86,7 @@ async def identify(image: UploadFile = File(...), game_id: str = Form(...), db: 
     if read is None:
         return {**out, "decision": "review" if res["status"] == "ok" else None, "candidates": []}
     ids = await code.lookup(db, read)
-    urls = dict((await db.execute(select(Card.id, func.coalesce(Card.image_url_large, Card.image_url_normal)).where(Card.id.in_(ids)))).all()) if ids else {}
+    urls = dict((await db.execute(select(Card.id, func.coalesce(Card.local_normal, Card.image_url_large, Card.image_url_normal)).where(Card.id.in_(ids)))).all()) if ids else {}
     scores = await asyncio.to_thread(image_scores, res["card"], game_id, [(c, urls.get(c)) for c in ids]) if ids else {}
     decision, chosen, reasons = decide(read.found, ids, scores, float(await get_setting(db, "recognition_image_min")),
                                        float(await get_setting(db, "recognition_image_margin")))

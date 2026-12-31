@@ -315,3 +315,26 @@ register(SettingDef(key="wizards_store_id", kind="str", default="", group="store
 register(SettingDef(key="stock_alert_premium_multiplier", kind="int", default=3, min=1, max=100, group="store",
                     label="Avísame «cualquier impresión»: deja fuera las que cuesten más de N veces la más barata",
                     description="Las serializadas siempre quedan fuera. El cliente puede pedir aviso de esas una por una."))
+# E7 image mirror. Off by default: the full mirror (~200 GB) runs only on the store server (owner decision).
+register(SettingDef(key="image_mirror_enabled", kind="bool", default=False, group="images",
+                    label="Descargar imágenes al servidor",
+                    description="Actívalo solo en el servidor de la tienda (son ~200 GB). Apagado: se planea pero no se descarga nada."))
+register(SettingDef(key="image_mirror_secondary", kind="bool", default=True, group="images",
+                    label="Copia de respaldo de TCGplayer para Magic",
+                    description="Además de Scryfall, guarda la imagen de TCGplayer de cada carta de Magic."))
+register(SettingDef(key="image_mirror_game_order", kind="str", default="riftbound,mtg,pokemon,onepiece,lorcana,swu,yugioh,fab",
+                    group="images", label="Orden de descarga por juego", description="Separados por coma; el primero baja primero."))
+register(SettingDef(key="image_mirror_contact", kind="str", default="ckassabandre@gmail.com", group="images",
+                    label="Correo de contacto en las descargas", description="Va en el User-Agent para que las fuentes sepan quién descarga."))
+register(SettingDef(key="image_mirror_rate_scryfall", kind="decimal", default="5", min=Decimal("0.1"), max=Decimal("10"),
+                    group="images", label="Peticiones por segundo a Scryfall"))
+register(SettingDef(key="image_mirror_rate_tcgplayer", kind="decimal", default="2", min=Decimal("0.1"), max=Decimal("10"),
+                    group="images", label="Peticiones por segundo a TCGplayer"))
+register(SettingDef(key="image_mirror_bandwidth_kbps", kind="int", default=5000, min=100, max=200000, group="images",
+                    label="Límite de descarga total (KB/s)", description="5000 = 5 MB/s. Bájalo si el internet de la tienda se pone lento."))
+register(SettingDef(key="image_mirror_min_free_gb", kind="int", default=50, min=1, max=10000, group="images",
+                    label="Espacio libre mínimo (GB)", description="Por debajo de esto se detienen las descargas y aparece una alerta."))
+register(SettingDef(key="image_mirror_active_hours", kind="str", default="", group="images",
+                    label="Horas de descarga (opcional)", description="Ej. 22-8 para descargar solo de 10 pm a 8 am. Vacío: a cualquier hora."))
+register(SettingDef(key="image_mirror_paused", kind="bool", default=False, group="images",
+                    label="Descargas en pausa", description="Lo cambian los botones Pausar / Reanudar del espejo de imágenes."))

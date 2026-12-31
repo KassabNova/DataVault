@@ -124,7 +124,7 @@ async def describe(db: AsyncSession, alerts: list[StockAlert]) -> list[dict]:
         out.append({"id": a.id, "card_id": a.card_id, "finish": a.finish, "any_printing": a.finish is None,
                     "name": name, "set_code": s.code if s else None, "set_name": s.name if s else None,
                     "collector_number": c.collector_number if c else None, "treatment": c.treatment if c else None,
-                    "image_url": c.image_url_small if c else None, "max_price_cents": a.max_price_cents,
+                    "image_url": c.img_small if c else None, "max_price_cents": a.max_price_cents,
                     "created_at": a.created_at.isoformat() if a.created_at else None,
                     "notified_at": a.notified_at.isoformat() if a.notified_at else None})
     return out

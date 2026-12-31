@@ -48,7 +48,7 @@ def _order(sort: str, name_col):
 
 def _card_item(s: Sku, c: Card) -> dict:
     return {
-        "id": s.id, "kind": "card", "card_id": c.id, "name": c.name_en, "image_url": c.image_url_small,
+        "id": s.id, "kind": "card", "card_id": c.id, "name": c.name_en, "image_url": c.img_small,
         "rarity": c.rarity, "set_id": c.set_id, "condition": s.condition, "language": s.language,
         "is_foil": s.finish in FOIL_FINISHES, "finish": s.finish, "price": float(from_cents(s.shelf_price_cents)),
         "price_cents": s.shelf_price_cents, "available": _available(s), "game_id": s.game_id,
@@ -58,7 +58,8 @@ def _card_item(s: Sku, c: Card) -> dict:
 def _product_item(s: Sku, images: dict) -> dict:
     return {
         "id": s.id, "kind": "product", "name": s.name, "game_id": s.game_id, "product_type": s.category_id,
-        "image_url": s.image_url or images.get(s.catalog_product_id), "language": s.language,
+        "image_url": (s.image_url if s.image_url and not s.image_url.startswith("http") else None)
+                     or images.get(s.catalog_product_id) or s.image_url, "language": s.language,
         "price": float(from_cents(s.shelf_price_cents)), "price_cents": s.shelf_price_cents,
         "available": _available(s), "description": s.notes,
         "made_to_order": s.made_to_order, "lead_time_days": s.lead_time_days,
@@ -69,7 +70,7 @@ async def _images(db, skus) -> dict:
     ids = [s.catalog_product_id for s in skus if s.catalog_product_id]
     if not ids:
         return {}
-    return dict((await db.execute(select(CatalogProduct.id, CatalogProduct.image_url)
+    return dict((await db.execute(select(CatalogProduct.id, func.coalesce(CatalogProduct.local_image, CatalogProduct.image_url))
                                   .where(CatalogProduct.id.in_(ids)))).all())
 
 
@@ -402,7 +403,7 @@ async def card_detail(request: Request, id: str, finish: str | None = None, db: 
         "card": {"id": card.id, "name": card.name_en, "base_name": _base_name(card), "game_id": card.game_id,
                  "rarity": card.rarity, "card_type": card.card_type, "collector_number": card.collector_number,
                  "treatment": card.treatment, "set": _set_info(card_set, card.set_id),
-                 "image_url": card.image_url_large or card.image_url_normal or card.image_url_small},
+                 "image_url": card.img_large},
         "finish": chosen,
         "finishes": finishes,
         "finish_options": options,
@@ -442,7 +443,7 @@ async def _other_printings(db, card: Card, enabled, rate) -> tuple[list[dict], i
             cents = ours if ours is not None else ref
             items.append({"card_id": c.id, "finish": f, "name": c.name_en, "base_name": _base_name(c),
                           "collector_number": c.collector_number, "treatment": c.treatment,
-                          "set": _set_info(sets.get(c.set_id), c.set_id), "image_url": c.image_url_small,
+                          "set": _set_info(sets.get(c.set_id), c.set_id), "image_url": c.img_small,
                           "available": avail, "price": float(from_cents(cents)) if cents is not None else None,
                           "price_kind": "ours" if ours is not None else ("market" if ref is not None else None)})
     items.sort(key=lambda x: (x["available"] == 0, x["price"] is None, x["price"] or 0, x["set"]["name"], x["collector_number"]))

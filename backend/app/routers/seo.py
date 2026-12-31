@@ -101,7 +101,7 @@ async def _card_head(db, enabled, card_id: str, finish: str | None) -> str | Non
     name = f"{base} ({set_part}){' / ' + variant if variant else ''}"
     price = min((s.shelf_price_cents for s in stock), default=None) or min((s.shelf_price_cents for s in mine), default=None)
     url = f"{_base()}/carta?{urlencode({'id': card.id, 'finish': finish})}"
-    image = card.image_url_large or card.image_url_normal or card.image_url_small
+    image = _abs(card.img_large)
     meta = json.loads(card.metadata_) if card.metadata_ else {}
     set_name = cs.name if cs else card.set_id
     if price is not None:
@@ -143,7 +143,7 @@ async def _product_head(db, enabled, sku_id: int) -> str | None:
     image = s.image_url
     if not image and s.catalog_product_id:
         cp = await db.get(CatalogProduct, s.catalog_product_id)
-        image = cp.image_url if cp else None
+        image = cp.img if cp else None
     image = _abs(image)
     url = f"{_base()}/producto/{s.id}"
     stock = _in_stock(s) or s.made_to_order

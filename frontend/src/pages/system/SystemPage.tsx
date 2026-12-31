@@ -6,6 +6,7 @@ import { api } from '../../services/api'
 import { useSession } from '../../app/session'
 import { Mascot } from '../../components/Mascot'
 import { errorText, utc } from '../pos/util'
+import ImageMirrorPanel from '../../components/ImageMirrorPanel'
 
 interface Disk { path: string; total_bytes: number; free_bytes: number; used_pct: number }
 interface Run { id: number; status: string; started_at: string | null; finished_at: string | null; error: string | null; items_ok: number; items_total: number }
@@ -19,7 +20,7 @@ interface Status {
   failed_items: number; tcgcsv: { game_id: string; name: string; data_date: string | null; status: string | null }[]
 }
 
-const JOB: Record<string, string> = { reengagement_emails: 'Correos de regreso', nightly_backup: 'Respaldo nocturno', tcgcsv_sync: 'Catálogo y precios TCGCSV', scryfall_sync: 'Magic (Scryfall)' }
+const JOB: Record<string, string> = { reengagement_emails: 'Correos de regreso', nightly_backup: 'Respaldo nocturno', tcgcsv_sync: 'Catálogo y precios TCGCSV', scryfall_sync: 'Magic (Scryfall)', image_mirror_plan: 'Imágenes: planear', image_mirror_fetch: 'Imágenes: descargar', image_mirror_recheck: 'Imágenes: revisar cambios', image_mirror_verify: 'Imágenes: verificar', image_variants: 'Imágenes: tamaños' }
 const RUN: Record<string, string> = { succeeded: 'bien', partial: 'con errores', failed: 'falló', interrupted: 'interrumpido', skipped: 'sin cambios', running: 'corriendo' }
 const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 const fmtBytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(0)} MB` : `${Math.round(n / 1e3)} KB`)
@@ -126,7 +127,11 @@ export default function SystemPage() {
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-gray-500 mt-2">Más de 3 días sin datos nuevos se marca en amarillo. Imágenes locales: llegan con E7.</p>
+          <p className="text-xs text-gray-500 mt-2">Más de 3 días sin datos nuevos se marca en amarillo.</p>
+        </Card>
+
+        <Card title="Imágenes (copia local)" level="ok">
+          <ImageMirrorPanel />
         </Card>
       </div>
     </div>

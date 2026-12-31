@@ -29,6 +29,21 @@ class Card(Base):
     treatment: Mapped[str | None] = mapped_column(String)
     treatment_tags: Mapped[str | None] = mapped_column(String)  # JSON array, e.g. ["showcase", "textured_foil"]
     print_group: Mapped[str | None] = mapped_column(String)
+    # E7: local mirror URLs of the primary front image (thumb ≈ small, normal ≈ normal/large); NULL = not mirrored yet
+    local_thumb: Mapped[str | None] = mapped_column(String)
+    local_normal: Mapped[str | None] = mapped_column(String)
+
+    @property
+    def img_small(self) -> str | None:
+        return self.local_thumb or self.image_url_small
+
+    @property
+    def img_normal(self) -> str | None:
+        return self.local_normal or self.image_url_normal or self.image_url_small
+
+    @property
+    def img_large(self) -> str | None:
+        return self.local_normal or self.image_url_large or self.image_url_normal or self.image_url_small
     delisted_at: Mapped[datetime | None] = mapped_column(DateTime)
     metadata_: Mapped[str | None] = mapped_column("metadata", String)  # JSON
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

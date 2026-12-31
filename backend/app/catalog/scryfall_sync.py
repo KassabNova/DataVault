@@ -30,6 +30,10 @@ ON CONFLICT (subject_type, subject_id, finish, source) DO UPDATE SET
   market_cents = excluded.market_cents, fetched_at = excluded.fetched_at, data_date = excluded.data_date, stale = 0
 """)
 _SET_LOOK = text("UPDATE card SET treatment = :treatment, treatment_tags = :treatment_tags, print_group = :print_group WHERE id = :id")
+# E7: double-faced layouts get both faces mirrored; the layout is kept in card.metadata
+DFC_LAYOUTS = ("transform", "modal_dfc", "double_faced_token", "reversible_card")
+_SET_LAYOUT = text("UPDATE card SET metadata = json_set(coalesce(metadata, '{}'), '$.layout', :layout) "
+                   "WHERE id = :id AND (metadata IS NULL OR json_extract(metadata, '$.layout') IS NOT :layout)")
 _SET_IDS = text("UPDATE card SET tcgplayer_id = :t, tcgplayer_etched_id = :e WHERE id = :id")
 # tcgplayer_id is unique per game: free an id held by another card before giving it to this one
 _FREE = text("UPDATE card SET tcgplayer_id = NULL WHERE game_id = 'mtg' AND tcgplayer_id = :t AND id != :id")
@@ -52,6 +56,7 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
         select(Card.id, Card.treatment, Card.treatment_tags, Card.print_group).where(Card.game_id == GAME_ID))).all()}
     known = set(looks)
     look_rows: list[dict] = []
+    layout_rows: list[dict] = []
     stats = {"seen": 0, "known": 0, "with_tcgplayer_id": 0, "with_etched_id": 0, "prices": 0, "ids_changed": 0, "shared_ids": 0}
     missing_by_layout: Counter = Counter()
     id_rows: list[dict] = []
@@ -74,6 +79,8 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
         stats["known"] += 1
         look = identity(GAME_ID, c.get("name") or "", None, oracle_id=c.get("oracle_id")
                         or ((c.get("card_faces") or [{}])[0].get("oracle_id")), scryfall=c)
+        if c.get("layout") in DFC_LAYOUTS:
+            layout_rows.append({"id": cid, "layout": c["layout"]})
         if looks[cid] != (look["treatment"], look["treatment_tags"], look["print_group"]):
             look_rows.append({"id": cid, **look})
         t, e = c.get("tcgplayer_id"), c.get("tcgplayer_etched_id")
@@ -109,6 +116,9 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
     for i in range(0, len(look_rows), batch):
         await db.execute(_SET_LOOK, look_rows[i:i + batch])
     stats["looks_changed"] = len(look_rows)
+    for i in range(0, len(layout_rows), batch):
+        await db.execute(_SET_LAYOUT, layout_rows[i:i + batch])
+    stats["double_faced"] = len(layout_rows)
     res = await db.execute(text("UPDATE current_price SET stale = 1 WHERE source = 'scryfall' AND stale = 0 AND fetched_at < :t"),
                            {"t": now - timedelta(days=STALE_AFTER_DAYS)})
     stats["stale_marked"] = res.rowcount or 0

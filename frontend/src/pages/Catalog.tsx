@@ -129,7 +129,7 @@ function CardDetail({ card, onClose }: { card: CardItem; onClose: () => void }) 
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex gap-4 flex-col sm:flex-row">
-          <div className="w-48 shrink-0 self-start"><CardImage src={card.image_url?.replace('_200w.', '_400w.')} game={card.game_id} name={card.name} className="w-48 rounded" /></div>
+          <div className="w-48 shrink-0 self-start"><CardImage src={card.image_url?.replace('_200w.', '_400w.').replace('/images/variants/thumb/', '/images/variants/normal/')} game={card.game_id} name={card.name} className="w-48 rounded" /></div>
           <div className="flex-1 min-w-0">
             <h2 className="text-lg font-bold">{card.name}</h2>
             <p className="text-sm text-gray-500">{card.set_id} · #{card.collector_number}</p>

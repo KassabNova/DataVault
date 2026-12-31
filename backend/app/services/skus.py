@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
@@ -210,7 +210,10 @@ async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
     card_images = {}
     card_ids = [s.card_id for s in skus if s.card_id]
     if card_ids:
-        card_images = dict((await db.execute(select(Card.id, Card.image_url_small).where(Card.id.in_(card_ids)))).all())
+        card_images = dict((await db.execute(select(Card.id, func.coalesce(Card.local_thumb, Card.image_url_small)).where(Card.id.in_(card_ids)))).all())
+    pids = [s.catalog_product_id for s in skus if s.catalog_product_id]
+    product_local = dict((await db.execute(select(CatalogProduct.id, CatalogProduct.local_image).where(
+        CatalogProduct.id.in_(pids), CatalogProduct.local_image.is_not(None)))).all()) if pids else {}
     out = []
     for s in skus:
         tax = taxes[s.tax_category_id or cats[s.category_id].default_tax_category_id]
@@ -228,7 +231,7 @@ async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
             "low_stock_threshold": s.low_stock_threshold,
             "low_stock": bool(s.tracked and s.low_stock_threshold is not None and s.quantity <= s.low_stock_threshold),
             "available_online": s.available_online, "online_quantity": s.online_quantity,
-            "image_url": s.image_url or card_images.get(s.card_id), "active": s.active,
+            "image_url": sku_image(s, product_local) or card_images.get(s.card_id), "active": s.active,
             "quick_button": s.quick_button, "quick_sort": s.quick_sort, "notes": s.notes,
             "barcodes": sorted(codes.get(s.id, [])),
         })
@@ -359,6 +362,13 @@ async def price_suggestion(db: AsyncSession, sku: Sku, **overrides) -> dict:
         finish=sku.finish, cost_cents=pick_("cost_cents", sku.cost_cents), tax_category_id=pick_("tax_category_id", sku.tax_category_id),
         basis=pick_("basis", sku.price_basis), markup_bp=pick_("markup_bp", sku.markup_bp),
         current_shelf_price_cents=sku.shelf_price_cents)
+
+
+def sku_image(s, product_local: dict) -> str | None:
+    """A staff-uploaded photo wins; a remote catalog URL copied at creation gives way to the local mirror (E7)."""
+    if s.image_url and not s.image_url.startswith("http"):
+        return s.image_url
+    return product_local.get(s.catalog_product_id) or s.image_url
 
 
 async def add_single_stock(db: AsyncSession, card_id: str, quantity: int, *, condition: str = "NM",

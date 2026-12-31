@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/v1", tags=["catalog"])
 def card_summary(c: Card) -> dict:
     return {
         "id": c.id, "name": c.name_en, "game_id": c.game_id, "set_id": c.set_id, "rarity": c.rarity,
-        "collector_number": c.collector_number, "image_url": c.image_url_small, "card_type": c.card_type,
+        "collector_number": c.collector_number, "image_url": c.img_small, "card_type": c.card_type,
         "treatment": c.treatment, "print_group": c.print_group,
     }
 
@@ -130,7 +130,7 @@ async def list_catalog_products(
     stock = await sku_svc.in_store(db, product_ids=[p.id for p in products])
     return [{
         "id": p.id, "tcgplayer_id": p.tcgplayer_id, "name": p.name, "set_id": p.set_id,
-        "product_type": p.effective_type, "upc": p.upc, "image_url": p.image_url,
+        "product_type": p.effective_type, "upc": p.upc, "image_url": p.img,
         "price": (prices.get(p.id) or [None])[0], "in_store": stock.get(p.id, []),
     } for p in products]
 

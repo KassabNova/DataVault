@@ -21,6 +21,11 @@ class CatalogProduct(Base):
     product_type_override: Mapped[str | None] = mapped_column(String)
     upc: Mapped[str | None] = mapped_column(String)
     image_url: Mapped[str | None] = mapped_column(String)
+    local_image: Mapped[str | None] = mapped_column(String)   # E7: mirrored «normal» variant; NULL = not mirrored
+
+    @property
+    def img(self) -> str | None:
+        return self.local_image or self.image_url
     tcgplayer_url: Mapped[str | None] = mapped_column(String)
     modified_on: Mapped[str | None] = mapped_column(String)
     delisted_at: Mapped[datetime | None] = mapped_column(DateTime)

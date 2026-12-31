@@ -10,6 +10,8 @@ services:
     volumes:
       - db-data:/app/data
       - ./scans:/app/data/scans/incoming  # Share scan folder with host
+      # E7 image mirror (docs/DEPLOYMENT.md §9): a host folder, ideally on the large disk. nginx serves it read-only.
+      - ${TCG_IMAGES_HOST_DIR:-./images}:/app/data/images
       # Backup disk (docs/DEPLOYMENT.md §8). Set TCG_BACKUP_HOST_DIR=/mnt/backup in ./.env;
       # unset, an empty volume is used and the nightly backup fails with an alert.
       - ${TCG_BACKUP_HOST_DIR:-backup-unset}:/backup
@@ -31,6 +33,8 @@ services:
 
   frontend:
     build: ./frontend
+    volumes:
+      - ${TCG_IMAGES_HOST_DIR:-./images}:/srv/images:ro
     ports:
       - "80:80"
     depends_on:

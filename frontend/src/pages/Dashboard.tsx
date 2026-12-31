@@ -13,6 +13,7 @@ const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 
 interface DashboardData {
   events_today?: TodayEvents
   visits_today?: { period: string; count: number }[]
+  images?: { failed: number; source_gone: number; disk_low: boolean; hosts_paused: string[] } | null
   binders?: Record<string, number>
   prices?: PriceSummary
   inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[]; breakdown?: Record<'singles' | 'sealed' | 'other', { skus: number; units: number; value_cents: number; cost_cents: number }> }
@@ -63,6 +64,12 @@ export default function Dashboard() {
         </div>
       )}
 
+      {data.images && (
+        <a href="/tienda/sistema" className="block bg-white dark:bg-gray-800 rounded shadow p-3 mb-6 text-sm border-l-4 border-amber-500 hover:ring-1 hover:ring-indigo-500">
+          <b>Imágenes:</b> {[data.images.disk_low && 'poco espacio en disco, descargas detenidas', data.images.failed && `${data.images.failed} con error`,
+            data.images.source_gone && `${data.images.source_gone} ya no están en la fuente`, data.images.hosts_paused.length && `en pausa: ${data.images.hosts_paused.join(', ')}`].filter(Boolean).join(' · ')} <span className="text-indigo-500">→ Sistema</span>
+        </a>
+      )}
       {data.events_today && <TodayCard d={data.events_today} />}
       {(data.visits_today ?? []).some(v => v.count > 0) && (
         <p className="bg-white dark:bg-gray-800 rounded shadow p-3 mb-6 text-sm"><b>Dijeron que vienen hoy («Voy a ir»):</b> {data.visits_today!.map(v => `${({ manana: 'mañana', tarde: 'tarde', noche: 'noche' } as Record<string, string>)[v.period]} ${v.count}`).join(' · ')}</p>

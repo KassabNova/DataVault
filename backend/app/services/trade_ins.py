@@ -217,7 +217,7 @@ async def to_dict(db: AsyncSession, trade: TradeIn) -> dict:
             "set_id": cards[l.card_id].set_id if l.card_id in cards else None,
             "collector_number": cards[l.card_id].collector_number if l.card_id in cards else None,
             "rarity": cards[l.card_id].rarity if l.card_id in cards else None,
-            "image_url": cards[l.card_id].image_url_small if l.card_id in cards else None,
+            "image_url": cards[l.card_id].img_small if l.card_id in cards else None,
             "quantity": l.quantity, "condition": l.condition, "language": l.language, "finish": l.finish,
             "market_cents": l.market_cents, "suggested_cents": l.suggested_cents, "offer_cents": l.offered_price_cents,
             "edited": l.offered_price_cents != l.suggested_cents, "flagged": l.flagged,

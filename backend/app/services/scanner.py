@@ -141,7 +141,7 @@ async def find_matches(image_bytes: bytes, threshold: int = 18, top_n: int = 5, 
                 "card_id": card_id,
                 "confidence": round(confidence, 3),
                 "name": card.name_en,
-                "image_url": card.image_url_small,
+                "image_url": card.img_small,
                 "set_id": card.set_id,
                 "distance": dist,
             })

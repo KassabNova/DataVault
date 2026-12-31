@@ -15,3 +15,6 @@ frontend/dist/
 # Secrets
 .env
 backend/.env
+
+# E7 image mirror (host folder)
+/images/

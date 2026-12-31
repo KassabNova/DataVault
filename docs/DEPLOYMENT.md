@@ -333,6 +333,16 @@ On the **new** machine:
 the price archive as plain folders on the backup disk. To move a whole
 installation, use this section.
 
+## 11. Card images (local copy)
+
+The store keeps its own copy of every card and product image (E7, ~200 GB for every game), so the site doesn't depend on Scryfall or TCGplayer when showing them. Only on the store server:
+
+1. Put the images on the large disk: in `./.env` set `TCG_IMAGES_HOST_DIR=/mnt/datos/images` (any folder on a disk with 250 GB or more free) and run `docker compose up -d`. Without it they go to `./images` next to the code. The database stays where it is.
+2. In **Configuración → Imágenes**, turn on **Descargar imágenes al servidor**. Optional: download hours (e.g. `22-8`) and the speed limit if the store's internet gets slow.
+3. **Sistema → Imágenes** shows progress per source, time left, disk use and errors, with Pausar / Reanudar / Reintentar errores. Riftbound goes first, then Magic and the rest.
+
+Downloads stop by themselves when free space drops below the minimum (50 GB by default) and the Dashboard shows an alert. Images are never overwritten: a changed image is saved as a new file. `image_mirror_verify` (Tareas programadas) re-checks every file; the nightly backup can copy the folder with `rsync` (only new files are copied). The `variants/` folder can be deleted at any time and rebuilt with the `image_variants` task.
+
 ## Checklist before opening to the public
 
 - [ ] `TCG_ENV=production` and a generated `TCG_SECRET_KEY` in `backend/.env`

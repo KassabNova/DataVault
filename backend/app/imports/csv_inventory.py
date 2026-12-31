@@ -174,7 +174,7 @@ class Match:
 
 def _card(c: Card) -> dict:
     return {"id": c.id, "name": c.name_en, "set_id": c.set_id, "number": c.collector_number, "rarity": c.rarity,
-            "image_url": c.image_url_small}
+            "image_url": c.img_small}
 
 
 async def _sets(db, game: str | None, code: str, name: str) -> list[str]:

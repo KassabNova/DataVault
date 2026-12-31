@@ -102,7 +102,7 @@ async def recognize_pending(session_factory, recognizer=None, scorer=None, limit
                 if batch.game_id == "mtg" and read.language and item.language is None and read.language != batch.language:
                     item.language = read.language      # MTG prints its language; the pile default covers the rest
                 ids = await code.lookup(db, read)
-                urls = dict((await db.execute(select(Card.id, func.coalesce(Card.image_url_large, Card.image_url_normal))
+                urls = dict((await db.execute(select(Card.id, func.coalesce(Card.local_normal, Card.image_url_large, Card.image_url_normal))
                                               .where(Card.id.in_(ids)))).all()) if ids else {}
                 scores = await asyncio.to_thread(scorer, res.get("card"), batch.game_id, [(c, urls.get(c)) for c in ids]) if ids and res.get("card") is not None else {}
                 t_min = float(await get_setting(db, "recognition_image_min"))
