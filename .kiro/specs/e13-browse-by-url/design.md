@@ -1,0 +1,31 @@
+# E13 Browse by URL — Design
+
+## Routing
+Frontend routes: `carta/*` (one component decides by segment count: 0 games, 1 game, 2 set, 3 card, 4 card+finish),
+`sellado/*`, `producto/*` (one numeric segment = old id → redirect; else slug). Backend resolves, the frontend
+never guesses.
+
+## Data
+- `card_set.slug` (`<game>/<set code part>`, unique) filled by the syncs and a script, like `card.slug`.
+- `catalog_product.slug` (`<game>/<set part>/<name part>`), `sku.slug` for non-catalog products
+  (`<category label part>/<name part>`), unique, `-2` on collision; filled on create/rename and by a script.
+
+## API
+- `GET /public/shop/browse/cards?game=&set=&finish=&treatment=&rarity=&condition=&price=&q=&sort=&page=` → tiles (reuses
+  `_variant_tiles`), `total`, `facets` (finishes, treatments, rarities, conditions with counts), `scope` (game/set
+  names, symbol), or `{"not_found": …, "suggestions": [...]}`.
+- `GET /public/shop/browse/sets?game=` → sets with in-stock counts; `GET /public/shop/browse/games`.
+- Same three for sealed under `/browse/sealed…`. `GET /public/shop/products/by-slug?slug=`.
+- `browse_cards` in `/public/shop/cards` gets `set`, `rarity`, `condition`, `price` so `/catalogo` can share it.
+
+## Frontend
+`BrowseCards.tsx` (game list, set list, set page with filter sidebar and chips; URL is the state), `BrowseSealed.tsx`,
+`ProductPage` by slug; breadcrumbs with links; `cardPath`/`productPath` helpers.
+
+## SEO
+Head tags for `/carta/<g>`, `/carta/<g>/<s>`, `/sellado/…` (title «Dominaria United · Magic · Sector Seven», count
+in the description); sitemap adds game and set pages that have stock.
+
+## Testing
+Path resolution per segment count, not-found suggestions, every filter alone and combined, page boundaries,
+slug collisions for sets/products, old product id redirect, SEO head per new page.
