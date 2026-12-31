@@ -61,7 +61,7 @@ async def test_alerts_flow(client, anon, db, outbox):
     assert (r["emails"], r["alerts_notified"]) == (1, 2)
     msg = outbox.messages()[-1]
     body = msg.get_body(("plain",)).get_content()
-    assert msg["To"] == "ana@x.mx" and msg["Subject"].startswith("Llegó Jinx y 2 más")
+    assert msg["To"] == "ana@x.mx" and msg["Subject"].startswith("Llegó Jinx y 1 más")
     assert "Jinx (AL1 1 / Foil) · $90.00" in body and "Jinx (Alternate Art) (AL1 2) · $120.00" in body
     assert body.count("Jinx (AL1 1 / Foil)") == 1                       # matched by both alerts, listed once
     assert "Serialized" not in body and "Overnumbered" not in body and "/avisos/quitar?t=" in body
