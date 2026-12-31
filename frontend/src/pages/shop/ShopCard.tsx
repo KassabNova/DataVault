@@ -16,7 +16,7 @@ interface CardDetail {
   in_stock: number
 }
 
-const FINISH: Record<string, string> = { normal: 'Normal', foil: 'Foil', etched: 'Etched', reverse: 'Reverse Holo' }
+const FINISH: Record<string, string> = { normal: 'Normal', foil: 'Foil', etched: 'Etched', reverse: 'Reverse Holo', first: '1st Edition' }
 const CONDITION_HELP: Record<string, string> = {
   NM: 'Como recién salida del sobre.',
   LP: 'Desgaste mínimo en orillas o esquinas.',

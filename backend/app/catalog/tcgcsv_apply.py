@@ -40,6 +40,8 @@ def finish_of(sub_type: str, is_single: bool) -> str:
         return "etched"
     if "reverse" in label:          # Pokémon: a card can have both Holofoil and Reverse Holofoil
         return "reverse"
+    if label.startswith("1st edition"):   # Yu-Gi-Oh: 1st Edition and Unlimited are priced apart
+        return "first"
     if any(f in label for f in FOIL_LABELS):
         return "foil"
     return "normal"
@@ -87,8 +89,11 @@ def _card_fields(r: dict, game_id: str = "riftbound") -> dict:
         kind = r.get("extCardType") or ""
         card_type = r.get("extStage") or (kind if kind in ("Item", "Supporter", "Stadium", "Tool", "Energy") else None)
         subtypes, colors = None, split(kind) if kind and kind not in ("Item", "Supporter", "Stadium", "Tool") else None
-    else:
-        card_type, subtypes, colors = r.get("extCardType") or None, None, split(r.get("extColor", "") or r.get("extInk", ""))
+    else:   # Lorcana, One Piece, Yu-Gi-Oh, FaB, SWU and anything new: the common columns
+        first = lambda *ks: next((r[k] for k in ks if r.get(k) and r[k] != "None"), "")  # noqa: E731
+        card_type = r.get("extCardType") or None
+        colors = split(first("extColor", "extInkType", "extAspect", "extAttribute", "extDomain"))
+        subtypes = split(first("extSubtypes", "extClassification", "extTraits", "extClass", "extMonsterType", "extTag"))
     return dict(
         name_en=r["name"], rarity=r.get("extRarity") or None, card_type=card_type,
         subtypes=subtypes, colors=colors,

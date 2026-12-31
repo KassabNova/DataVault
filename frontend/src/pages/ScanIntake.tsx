@@ -147,7 +147,7 @@ function StartForm({ onStarted }: { onStarted: () => void }) {
         <label>Juego<select value={f.game_id} onChange={e => setF({ ...f, game_id: e.target.value })} className={`${field} block`}>{games.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
         <label>Condición<select value={f.condition} onChange={e => setF({ ...f, condition: e.target.value })} className={`${field} block`}>{CONDS.map(c => <option key={c}>{c}</option>)}</select></label>
         <label>Idioma<select value={f.language} onChange={e => setF({ ...f, language: e.target.value })} className={`${field} block`}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label>Acabado<select value={f.finish} onChange={e => setF({ ...f, finish: e.target.value })} className={`${field} block`}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option><option value="reverse">Reverse Holo</option></select></label>
+        <label>Acabado<select value={f.finish} onChange={e => setF({ ...f, finish: e.target.value })} className={`${field} block`}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option><option value="reverse">Reverse Holo</option><option value="first">1st Edition</option></select></label>
         <label>Cartas en el montón<input value={f.expected} onChange={e => setF({ ...f, expected: e.target.value.replace(/\D/g, '') })} placeholder="opcional" inputMode="numeric" className={`${field} block w-28`} /></label>
         <label className="flex items-center gap-2 pb-2"><input type="checkbox" checked={f.kind === 'initial_load'} onChange={e => setF({ ...f, kind: e.target.checked ? 'initial_load' : 'intake' })} /> Carga inicial</label>
         <button onClick={start} className={btn}>Empezar lote</button>
@@ -285,7 +285,7 @@ function Review({ item: i, b, onPatch, onLabel, labeled, search, setSearch, hits
       <div className="flex flex-wrap gap-2 pt-1">
         <select value={i.condition} onChange={e => onPatch(i, { condition: e.target.value })} className={field}>{CONDS.map(c => <option key={c}>{c}</option>)}</select>
         <select value={i.language} onChange={e => onPatch(i, { language: e.target.value })} className={field}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select value={i.finish} onChange={e => onPatch(i, { finish: e.target.value })} className={field}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option><option value="reverse">Reverse Holo</option></select>
+        <select value={i.finish} onChange={e => onPatch(i, { finish: e.target.value })} className={field}><option value="normal">Normal</option><option value="foil">Foil</option><option value="etched">Etched</option><option value="reverse">Reverse Holo</option><option value="first">1st Edition</option></select>
         <button onClick={() => onPatch(i, { removed: !i.removed })} className="text-xs text-red-500">{i.removed ? 'Volver a contar' : 'Quitar (x)'}</button>
         {i.card_id && <button onClick={() => onLabel(i)} className={`text-xs ${labeled ? 'text-green-600' : 'text-indigo-500'}`}>{labeled ? '✓ en calibración · deshacer' : 'Guardar para calibración (e)'}</button>}
       </div>

@@ -49,3 +49,17 @@ async def test_pokemon_group_from_tcgcsv(db):
     # the code reader finds it from what's printed on the card
     assert await lookup(db, parse("pokemon", ["007/165"])) == [sq.id]
     assert await lookup(db, parse("pokemon", ["7/165"])) == [sq.id]
+
+
+def test_other_games_fields_and_editions():
+    import json as _j
+    from app.catalog.tcgcsv_apply import _card_fields
+    lor = _card_fields({"name": "Pete - Made by the Vine", "extCardType": "Character", "extInkType": "Emerald",
+                        "extClassification": "Floodborn;Vineling", "extCostInk": "3", "url": "https://x"}, "lorcana")
+    assert lor["card_type"] == "Character" and _j.loads(lor["colors"]) == ["Emerald"] and _j.loads(lor["subtypes"]) == ["Floodborn", "Vineling"]
+    assert _j.loads(lor["metadata_"])["ext"]["CostInk"] == "3"
+    op = _card_fields({"name": "Monkey.D.Luffy", "extCardType": "Leader", "extColor": "Red;Black", "extSubtypes": "Straw Hat Crew"}, "onepiece")
+    assert _j.loads(op["colors"]) == ["Red", "Black"]
+    ygo = _card_fields({"name": "Aqua Madoor", "extCardType": "Normal Monster", "extAttribute": "WATER", "extMonsterType": "Spellcaster"}, "yugioh")
+    assert _j.loads(ygo["colors"]) == ["WATER"] and _j.loads(ygo["subtypes"]) == ["Spellcaster"]
+    assert [finish_of(x, True) for x in ("1st Edition", "Unlimited", "Cold Foil", "")] == ["first", "normal", "foil", "normal"]

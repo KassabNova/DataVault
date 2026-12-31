@@ -62,7 +62,7 @@ export function CardPickDialog({ card, onAdd, onClose }: { card: CatalogCard; on
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
           <p className="text-xs text-gray-500 mb-1">Acabado</p>
-          <div className="flex flex-wrap gap-1.5">{finishes.map(f => <button key={f} onClick={() => setFinish(f)} className={chip(finish === f)}>{f === 'foil' ? 'Foil' : f === 'etched' ? 'Etched' : f === 'reverse' ? 'Reverse Holo' : 'Normal'}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{finishes.map(f => <button key={f} onClick={() => setFinish(f)} className={chip(finish === f)}>{f === 'foil' ? 'Foil' : f === 'etched' ? 'Etched' : f === 'reverse' ? 'Reverse Holo' : f === 'first' ? '1st Edition' : 'Normal'}</button>)}</div>
         </div>
         <div>
           <p className="text-xs text-gray-500 mb-1">Idioma</p>
