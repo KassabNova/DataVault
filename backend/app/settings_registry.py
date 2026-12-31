@@ -136,7 +136,7 @@ register(SettingDef(key="loyalty_terms_version", kind="str", default="2026-12", 
 register(SettingDef(key="privacy_notice_text", kind="str", group="loyalty", label="Aviso de privacidad (texto)",
                     default="Sector Seven usa tu nombre, correo, teléfono y compras para administrar tu cuenta, tus pedidos, "
                             "tus puntos y tu crédito de tienda. Solo te mandamos noticias si lo aceptas, y puedes darte de baja en "
-                            "cualquier correo. Puedes pedir en tienda ver, corregir o borrar tus datos. Texto provisional: revísalo con tu abogado."))
+                            "cualquier correo. Puedes pedir en tienda ver, corregir o borrar tus datos."))
 register(SettingDef(key="pickup_policy_text", kind="str", group="store", label="Política de apartados (texto)",
                     default="Apartas en línea sin pagar nada y eliges el día para recoger, a partir de mañana. Te avisamos por correo "
                             "cuando tu pedido está listo. Pagas al recogerlo, en efectivo, tarjeta o transferencia, mencionando tu "

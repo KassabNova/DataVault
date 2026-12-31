@@ -339,7 +339,8 @@ async def auto_plan(db: AsyncSession, apply: bool = False) -> dict:
             done = await apply_plan(db, drawer.id, game)
             out["moved"] += done["moved"]
             out["groups"].append({"game_id": game, "drawer": {"code": drawer.code, "label": drawer.label, "new": new_drawer},
-                                  "stacks": [{k: s[k] for k in ("code", "new", "before", "from", "to")} | {"cards": len(s["items"])}
+                                  "stacks": [{k: s[k] for k in ("code", "new", "before", "from", "to")} | {"cards": len(s["items"]),
+                                              "items": [{"sku_id": i["sku_id"], "name": i["name"], "qty": i["qty"]} for i in s["items"]]}
                                              for s in done["stacks"]],
                                   "binders": [{"code": b["code"], "tier": b["tier"], "qty": b["qty"], "name": b["name"]} for b in done["binders"]],
                                   "units_to_stacks": done["units_to_stacks"], "units_to_binders": done["units_to_binders"],

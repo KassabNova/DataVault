@@ -6,6 +6,7 @@ import { money } from '../../components/shop/data'
 import { SectionHeading } from '../../components/shop/ui'
 import { CategoryIcon } from '../../components/shop/icons'
 import { Mascot } from '../../components/Mascot'
+import { VoyAIr } from '../../components/shop/VoyAIr'
 
 interface LGame {
   id: number; title: string; slug: string; cover_url: string | null; summary: string | null; description_md: string | null
@@ -50,7 +51,7 @@ export default function Ludoteca() {
             <div className="border border-s7-neon p-4"><p className="font-s7-mono text-[10px] uppercase tracking-widest text-s7-cyan">Acceso por persona</p>
               <p className="text-3xl font-bold text-white mt-1">{info ? money(info.fee_cents / 100) : '…'}</p><p className="text-xs text-gray-400">IVA incluido · todo el día</p></div>
             <div className="border border-s7-line p-4"><p className="font-s7-mono text-[10px] uppercase tracking-widest text-s7-lime">Incluye</p>
-              <p className="text-white mt-1">Tu bebida: {info?.drink ?? 'Calpis'}</p><p className="text-xs text-gray-400">y los juegos que quieras, uno a la vez</p></div>
+              <p className="text-white mt-1">Una bebida del día</p><p className="text-xs text-gray-400">y los juegos que quieras, uno a la vez</p></div>
             <div className="border border-s7-line p-4"><p className="font-s7-mono text-[10px] uppercase tracking-widest text-gray-400">Horario</p>
               <p className="text-white mt-1 whitespace-pre-line text-sm">{info?.hours || 'Consulta el horario en Visítanos'}</p></div>
           </div>
@@ -64,6 +65,8 @@ export default function Ludoteca() {
         </div>
         <Mascot pose="pack" className="w-44 hidden md:block" />
       </section>
+
+      <VoyAIr />
 
       <section id="juegos" className="scroll-mt-32">
         <div className="flex flex-wrap items-baseline gap-3 mb-4">

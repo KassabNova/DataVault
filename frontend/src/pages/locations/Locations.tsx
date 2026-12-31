@@ -12,7 +12,7 @@ interface Loc { id: number; kind: string; parent_id: number | null; code: string
 interface Tree { locations: Loc[]; stack_capacity: number; stack_refill_below: number; drawer_capacity: number }
 interface PlanStack { code: string; label: string | null; new: boolean; before: number; from: number; to: number; items: { sku_id: number; name: string; qty: number }[] }
 interface AutoPlan {
-  groups: { game_id: string | null; drawer: { code: string; label: string | null; new: boolean }; stacks: { code: string; new: boolean; before: number; from: number; to: number; cards: number }[]
+  groups: { game_id: string | null; drawer: { code: string; label: string | null; new: boolean }; stacks: { code: string; new: boolean; before: number; from: number; to: number; cards: number; items: { sku_id: number; name: string; qty: number }[] }[]
             binders: { code: string | null; tier: string; qty: number; name: string }[]; units_to_stacks: number; units_to_binders: number; drawer_full: boolean }[]
   new_drawers: { code: string; label: string }[]; new_binders: { code: string; label: string; tier: string }[]; moved: number; left: number
 }
@@ -290,10 +290,16 @@ function AutoSort({ waiting, gname, onDone }: { waiting: number; gname: (id: str
               <p className="font-semibold">{gname(g.game_id) ?? 'Sin juego'} → cajón <span className="font-mono">{g.drawer.code}</span>{g.drawer.label ? ` · ${g.drawer.label}` : ''}{g.drawer.new && <span className="text-xs text-indigo-400 ml-1">(nuevo)</span>}
                 <span className="font-normal text-gray-500"> · {g.units_to_stacks} a pilas{g.units_to_binders ? ` · ${g.units_to_binders} a carpeta` : ''}</span></p>
               {g.stacks.length > 0 && <>
-                <p className="text-xs text-gray-500 mt-1">Ordena esas cartas por nombre y córtalas así:</p>
-                <ol className="mt-1 grid sm:grid-cols-2 gap-1">{g.stacks.map(st => (
-                  <li key={st.code} className="text-xs"><b>Cartas {st.from}–{st.to}</b> → <span className="font-mono">{st.code}</span>{st.new ? <span className="text-indigo-400"> (pila nueva)</span> : st.before ? <span className="text-gray-500"> (ya tiene {st.before})</span> : null}</li>
-                ))}</ol>
+                <p className="text-xs text-gray-500 mt-1">Saca estas cartas de la caja de «Sin ubicar» y ponlas en cada pila en este orden (alfabético). La etiqueta de cada carta trae su código.</p>
+                <div className="mt-2 grid md:grid-cols-2 gap-2">{g.stacks.map(st => (
+                  <div key={st.code} className="border dark:border-gray-700 rounded p-2">
+                    <p className="text-xs"><span className="font-mono font-semibold">{st.code}</span>{st.new ? <span className="text-indigo-400"> · pila nueva</span> : st.before ? <span className="text-gray-500"> · ya tiene {st.before}, pon estas detrás</span> : null}
+                      <span className="text-gray-500"> · {st.to - st.from + 1} cartas</span></p>
+                    <ol className="mt-1 text-xs space-y-0.5 max-h-56 overflow-y-auto">{st.items.map((it, k) => (
+                      <li key={`${it.sku_id}-${k}`} className="flex gap-2"><span className="font-mono text-gray-500 w-8 text-right">{it.qty}×</span><span className="truncate">{it.name}</span></li>
+                    ))}</ol>
+                  </div>
+                ))}</div>
               </>}
               {g.binders.length > 0 && <p className="text-xs mt-1 text-amber-600">Aparta para carpeta: {g.binders.map(b => `${b.qty}× ${b.name} → ${b.code ?? 'carpeta nueva'}`).join(' · ')}</p>}
               {g.drawer_full && <p className="text-xs text-amber-500 mt-1">⚠ Este cajón quedaría muy lleno; después puedes mover pilas a otro cajón.</p>}

@@ -2,6 +2,7 @@
 // private events section, iCal) and /eventos/:id.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { VoyAIr } from '../../components/shop/VoyAIr'
 import axios from 'axios'
 import { useSession } from '../../app/session'
 import { api } from '../../services/api'
@@ -107,7 +108,8 @@ export default function Events() {
         </div>
       )}
 
-      <Link to="/celebra" className="mt-12 block s7-cut-sm border border-s7-neon bg-s7-panel/80 hover:bg-s7-wall/30 p-5">
+      <div className="mt-12"><VoyAIr /></div>
+      <Link to="/celebra" className="mt-6 block s7-cut-sm border border-s7-neon bg-s7-panel/80 hover:bg-s7-wall/30 p-5">
         <span className="font-s7-mono text-xs uppercase tracking-widest text-s7-cyan">// privado</span>
         <span className="block text-white font-semibold text-lg mt-1">¿Cumpleaños o grupo? Reserva una zona para celebrar →</span>
       </Link>

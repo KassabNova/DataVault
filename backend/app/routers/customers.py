@@ -9,6 +9,7 @@ from app.models.account import StaffUser
 from app.models.customer import Customer, LedgerEntry
 from app.models.sale import Sale
 from app.security.deps import Actor, actor, require_staff
+from app.security.deps import get_current_customer
 from app.services.auth import require_customer as require_customer_dep
 from app.services import accounts, ledger
 from app.services import customers as svc
@@ -402,3 +403,36 @@ async def alert_demand(db: AsyncSession = Depends(get_db)):
     """Staff: most wanted cards right now (open «Avísame» alerts)."""
     from app.services import stock_alerts
     return await stock_alerts.demand(db)
+
+
+# --- E12 «Voy a ir» ------------------------------------------------------------------------------------------
+
+class VisitIn(BaseModel):
+    day: str = Field(min_length=10, max_length=10)
+    period: str = Field(max_length=10)
+
+
+@public_router.get("/visits")
+async def visits(db: AsyncSession = Depends(get_db), customer: Customer | None = Depends(get_current_customer)):
+    """How many said they'll come, per day and part of the day (no names). Logged in: also your own marks."""
+    from app.services import visits as v
+    return await v.week(db, customer.id if customer else None)
+
+
+@public_router.post("/me/visits", status_code=201)
+async def mark_visit(body: VisitIn, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    from app.services import visits as v
+    try:
+        await v.mark(db, customer.id, body.day, body.period)
+    except v.VisitError as e:
+        raise HTTPException(400, str(e))
+    await db.commit()
+    return await v.week(db, customer.id)
+
+
+@public_router.delete("/me/visits")
+async def unmark_visit(day: str, period: str, db: AsyncSession = Depends(get_db), customer: Customer = Depends(require_customer_dep)):
+    from app.services import visits as v
+    await v.unmark(db, customer.id, day, period)
+    await db.commit()
+    return await v.week(db, customer.id)

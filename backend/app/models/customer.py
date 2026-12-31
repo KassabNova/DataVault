@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -84,3 +84,16 @@ class StockAlert(Base):
     removed_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     __table_args__ = (Index("ix_stock_alert_open", "notified_at", "removed_at"),)
+
+
+class VisitPlan(Base):
+    """E12 «Voy a ir»: a customer says they'll come to play on a day and part of the day. Shown as counts only."""
+    __tablename__ = "visit_plan"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"), nullable=False)
+    day: Mapped[str] = mapped_column(String, nullable=False)          # YYYY-MM-DD, store time
+    period: Mapped[str] = mapped_column(String, nullable=False)       # manana | tarde | noche
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    __table_args__ = (UniqueConstraint("customer_id", "day", "period"), Index("ix_visit_plan_day", "day"))

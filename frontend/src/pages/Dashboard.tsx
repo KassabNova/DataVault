@@ -12,6 +12,7 @@ const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 
 
 interface DashboardData {
   events_today?: TodayEvents
+  visits_today?: { period: string; count: number }[]
   binders?: Record<string, number>
   prices?: PriceSummary
   inventory: { total_items: number; total_cards: number; estimated_value: number; low_stock_count: number; low_stock?: { id: number; code: string; name: string; quantity: number; threshold: number }[]; breakdown?: Record<'singles' | 'sealed' | 'other', { skus: number; units: number; value_cents: number; cost_cents: number }> }
@@ -63,6 +64,9 @@ export default function Dashboard() {
       )}
 
       {data.events_today && <TodayCard d={data.events_today} />}
+      {(data.visits_today ?? []).some(v => v.count > 0) && (
+        <p className="bg-white dark:bg-gray-800 rounded shadow p-3 mb-6 text-sm"><b>Dijeron que vienen hoy («Voy a ir»):</b> {data.visits_today!.map(v => `${({ manana: 'mañana', tarde: 'tarde', noche: 'noche' } as Record<string, string>)[v.period]} ${v.count}`).join(' · ')}</p>
+      )}
       <WantedCard />
       {data.prices && <PricesCard p={data.prices} />}
       {data.binders && Object.values(data.binders).some(n => n > 0) && (

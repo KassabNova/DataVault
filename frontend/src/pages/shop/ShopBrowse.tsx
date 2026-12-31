@@ -116,7 +116,7 @@ export default function ShopBrowse() {
                     className="w-full bg-s7-night border border-s7-line px-3 py-2 text-sm text-white">
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
-            {sort === 'popular' && <p className="text-[11px] text-gray-500">Según las ventas y las vistas en Sector Seven y el movimiento del precio de mercado.</p>}
+            {sort === 'popular' && <p className="text-[11px] text-gray-500">Lo más buscado y vendido primero.</p>}
           </FilterGroup>
         </aside>
 

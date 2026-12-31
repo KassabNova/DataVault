@@ -79,7 +79,7 @@ export default function ShopCard() {
     )
   }
 
-  const { card, finish, finish_options, market, conditions, other_printings, other_counts } = state.data
+  const { card, finish, finish_options, conditions, other_printings, other_counts } = state.data
   const g = gameStyle(card.game_id)
   const option = finish_options.find(o => o.finish === finish)
   const soldOut = !option || option.sold_out
@@ -145,11 +145,6 @@ export default function ShopCard() {
               </>
             ) : (
               <p className="text-3xl font-bold text-white">{option?.price != null ? `desde ${money(option.price)}` : ''}</p>
-            )}
-            {market[finish] && (
-              <p className="mt-2 text-xs text-gray-500">
-                Referencia de mercado ({finishName(finish)}): {money(Math.round(market[finish].mxn))}, de TCGplayer convertida a pesos.
-              </p>
             )}
           </div>
 
@@ -243,8 +238,7 @@ function PrintingGrid({ items }: { items: Printing[] }) {
                 </span>
                 <span className="block truncate text-xs text-gray-400">{p.base_name} <SetSymbol set={p.set} /> {p.set.name}</span>
                 <span className="mt-1 flex items-baseline gap-2">
-                  {p.price != null && <span className="font-semibold text-s7-neon">{money(p.price)}</span>}
-                  {p.price_kind === 'market' && <span className="text-[10px] uppercase tracking-wider text-gray-500">ref. mercado</span>}
+                  {p.price != null && p.price_kind === 'ours' && <span className="font-semibold text-s7-neon">{money(p.price)}</span>}
                   {out ? <span className="text-xs text-gray-500">Agotado</span> : <StockNote available={p.available} />}
                 </span>
               </span>

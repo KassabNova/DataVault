@@ -16,6 +16,12 @@ async def _events_today(db) -> dict:
     return await daily_summary.today_events(db)
 
 
+async def _visits_today(db) -> list[dict]:
+    """E12: how many customers said they'd come today, per part of the day."""
+    from app.services import visits
+    return (await visits.week(db, None, 1))["days"][0]["slots"]
+
+
 async def _binder_counts(db) -> dict:
     from app.services import locations
     r = await locations.binder_report(db)
@@ -56,6 +62,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
         "prices": await price_check.summary(db),
         "binders": await _binder_counts(db),
         "events_today": await _events_today(db),
+        "visits_today": await _visits_today(db),
         "inventory": {"total_items": inv[0], "total_cards": inv[1], "estimated_value": inv[2] / 100,
                       "estimated_value_cents": inv[2], "low_stock_count": low_stock, "breakdown": breakdown,
                       "low_stock": [{"id": k.id, "code": k.code, "name": k.name, "quantity": k.quantity,
