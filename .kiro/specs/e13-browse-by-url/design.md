@@ -16,6 +16,14 @@ never guesses.
   type: {label}}`. MTG colors are letters; others are stored words. `multicolor` = 2+ colors, `colorless` = none.
 - Color match on the JSON `colors` column: "has all" = one `LIKE '%"U"%'` per color; `exact` adds `json_array_length = n`.
 
+- Search syntax (R2c): `app/catalog/query.py`, a small tokenizer + recursive-descent parser (terms, `-`, `or`,
+  parentheses, quotes) into a tree, compiled to SQLAlchemy conditions over `card` (+ `sku` for store extras). Keyword
+  table per game decides what each key maps to. Needs from the Scryfall bulk (stored in `card.metadata`): `oracle_text`,
+  `keywords`, `color_identity`, `power`, `toughness`, `loyalty`, `legalities` (only `legal`/`restricted` formats),
+  `layout` (already); `cmc` → `card.cost`. Text and name matching use `LIKE` inside the page scope (a set or the
+  in-stock list is small); whole-catalog `o:` uses the existing FTS table where possible.
+- Color nicknames: the 10 guilds, 5 shards, 5 wedges, 5 colleges and 5 four-color names, as in Scryfall.
+
 ## API
 - `GET /public/shop/browse/cards?game=&set=&in_stock=&color=&color_mode=&cost=&type=&finish=&treatment=&rarity=&condition=&price=&q=&sort=&page=` → tiles (reuses
   `_variant_tiles`), `total`, `facets` (finishes, treatments, rarities, conditions, colors, costs, types with counts and the game's labels);

@@ -43,13 +43,40 @@ Builds on the readable card URLs (`card.slug`, `/carta/<game>/<set>/<number>-<na
 |---|---|---|---|
 | Magic | Color (W U B R G; Blanco, Azul, Negro, Rojo, Verde) | Valor de maná (Scryfall `cmc`) | Tipo (Creature, Instant, …) |
 | Riftbound | Dominio (Fury, Calm, Mind, Body, Chaos, Order) | Energía | Tipo (Unit, Champion Unit, Spell, Gear, …) |
-| Pokémon | Tipo de energía (Fire, Water, …) | — (not offered) | Etapa / clase (Basic, Stage 1, Supporter, …) |
+| Pokémon | Tipo de energía (Fire, Water, …) | PS (HP), e.g. `cost=100-` | Etapa / clase (Basic, Stage 1, Supporter, …) |
 | Lorcana | Tinta (Amber, Amethyst, …) | Costo de tinta | Tipo (Character, Action, Item, Location) |
 | One Piece | Color | Costo | Tipo (Character, Event, Leader, Stage, DON!!) |
 | Star Wars: Unlimited | Aspecto (Vigilance, Heroism, …) | Costo | Tipo (Unit, Event, Leader, Upgrade, Base) |
 | Yu-Gi-Oh! | Atributo (DARK, LIGHT, …; Spell / Trap) | Nivel / Rango | Tipo (Effect Monster, Normal Spell, …) |
-2. Values SHALL come from the stored catalog (`card.colors`, `card.card_type`, a new numeric `card.cost`), shown with the counts of the current page scope; a game without cost hides that filter.
+2. Values SHALL come from the stored catalog (`card.colors`, `card.card_type`, a new numeric `card.cost`: the game's main number, HP for Pokémon), shown with the counts of the current page scope.
 3. Adding a game SHALL mean one entry in the attributes table (labels, value names, where cost comes from).
+
+## R2c. Search syntax like Scryfall (owner, 2026-12-31)
+1. `q` SHALL accept a Scryfall-style query (https://scryfall.com/docs/syntax), the subset below, combined with AND,
+   `or`, parentheses, `-` to negate, quotes for phrases, and plain words for the name. Unknown keywords are ignored
+   and listed back («no entendimos: …»), never an error.
+
+| Keyword | Meaning | Games |
+|---|---|---|
+| `c:` `color:` | colors; letters (`c:rg`), names (`c:blue`), guild/shard/wedge/college names (`c:izzet`, `c:esper`), `c:c` colorless, `c:m` multicolor, a number of colors; `:`/`>=` at least, `=` exactly, `<=` at most, `!=` | MTG; other games use their own color words (`c:fury`, `c:amber`) |
+| `id:` `identity:` | color identity (Commander), same forms | MTG |
+| `t:` `type:` | type line, partial words (`t:goblin -t:creature`) | all |
+| `o:` `oracle:` | rules text, `~` = the card's name | all (where TCGCSV/Scryfall gives text) |
+| `kw:` `keyword:` | keyword ability (`kw:flying`) | MTG |
+| `mv` `cmc` `cost` | number with `= > < >= <= !=`; `mv:even`, `mv:odd` | MTG mana value; other games their cost; Pokémon `hp` |
+| `m:` `mana:` | symbols in the mana cost (`m:2WW`, `m:{R/P}`) | MTG |
+| `pow` `tou` `loy` | numbers with comparisons (`pow>=8`, `pow>tou`) | MTG (`pow`/`hp`/`might` mapped per game where stored) |
+| `r:` `rarity:` | `r:mythic`, `r>=rare` | all |
+| `s:` `e:` `set:` `cn:` | set code, collector number | all |
+| `f:` `format:` | format legality (`f:modern`, `f:commander`) | MTG |
+| `is:` | `is:dfc` `is:mdfc` `is:transform` `is:split`, `is:foil` `is:nonfoil` (our copies), treatments `is:showcase` `is:borderless` `is:extendedart` `is:fullart` `is:serialized` | MTG; finishes and treatments for all |
+| `year` | set release year with comparisons | all |
+| store extras | `stock` / `-stock` (we have it), `cond:nm`, `price<500` (our price in pesos), `lang:es` | all |
+
+2. Not supported: market prices (`usd`, `eur`; customers never see market prices), artist, flavor, watermark, frame,
+   art/oracle tags, cubes, display keywords (`order:`, `unique:` — the URL's `sort` does that).
+3. A «¿Cómo buscar?» help page SHALL list the supported keywords with clickable Spanish examples, per game.
+4. The sidebar filters (R2, R2b) and `q` combine; clicking a filter never rewrites `q`.
 
 ## R3. Sealed tree
 1. `/sellado`, `/sellado/<game>`, `/sellado/<game>/<set>` SHALL work like R1 for sealed products in stock, with `q`, `type` (booster box, bundle, …), `price`, `sort`, `page`.
