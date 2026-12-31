@@ -155,7 +155,7 @@ for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Direcci
 # Public store info, shown in the online shop's "Visítanos" section and footer.
 for _key, _label, _default in (
     ("store_display_name", "Nombre en la tienda online", "Sector Seven"),
-    ("store_tagline", "Frase de portada", "Singles, sellado y torneos. Tu sector para jugar."),
+    ("store_tagline", "Frase de portada", "Singles, sellado, juegos de mesa, torneos, ludoteca y taller 3D en Zapopan. Tu sector para jugar."),
     ("store_address", "Dirección", ""),
     ("store_hours", "Horario (una línea por día o rango)", ""),
     ("store_phone", "Teléfono", ""),

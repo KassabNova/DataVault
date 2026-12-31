@@ -7,6 +7,22 @@ import { useToast } from '../../components/Toast'
 import { useCart } from './ShopCart'
 import { DateTile } from './Events'
 
+const HERO_CHIPS: [string, string][] = [
+  ['/catalogo?folder=tcg', 'Singles con precio del día'], ['/eventos', 'Torneos cada semana'], ['/ludoteca', 'Ludoteca'],
+  ['/taller', 'Taller 3D'], ['/eventos#celebra', 'Celebra aquí'], ['/visitanos', 'Compramos tus cartas'],
+]
+
+/** Everything built for customers, so the home page says it (owner: the old tagline "felt very plain"). */
+const FEATURES: { icon: string; title: string; text: string; to: string }[] = [
+  { icon: 'reserve', title: 'Aparta en línea', text: 'Elige tus cartas o tu producto, apártalo y paga al recogerlo en tienda.', to: '/catalogo' },
+  { icon: 'buylist', title: 'Compramos tus cartas', text: 'Tráelas a la tienda: te pagamos en efectivo o más en crédito de tienda.', to: '/visitanos' },
+  { icon: 'points', title: 'Puntos y crédito que no vencen', text: 'Cada compra con tu cuenta suma puntos para canjear en caja.', to: '/cuenta' },
+  { icon: 'alert', title: 'Avísame cuando llegue', text: '¿Está agotada? Pide un aviso y te mandamos un correo cuando llegue.', to: '/catalogo?folder=tcg' },
+  { icon: 'events', title: 'Torneos y eventos', text: 'Torneos cada semana con inscripción en línea y resultados en vivo.', to: '/eventos' },
+  { icon: 'board_game', title: 'Ludoteca', text: 'Juegos de mesa para jugar aquí con tus amigos. Pregunta por las reglas.', to: '/ludoteca' },
+  { icon: 'printed_3d', title: 'Taller 3D', text: 'Piezas impresas a pedido para tu mesa de juego. Mándanos tu idea con fotos.', to: '/taller' },
+  { icon: 'party', title: 'Celebra en el sector', text: 'Cumpleaños y grupos: aparta una zona para jugar y festejar.', to: '/eventos#celebra' },
+]
 
 export default function ShopHome() {
   const { data, loaded } = useShopData()
@@ -27,6 +43,11 @@ export default function ShopHome() {
                              className="w-full max-w-lg h-auto s7-text-glow" label={store.display_name || 'Sector Seven'} />
             </h1>
             <p className="mt-6 text-lg text-gray-300 max-w-md">{store.tagline}</p>
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Lo que hay en Sector Seven">
+              {HERO_CHIPS.map(([to, label]) => (
+                <li key={to}><Link to={to} className="inline-block font-s7-mono text-[11px] uppercase tracking-wider border border-s7-line bg-s7-ink/60 text-gray-200 hover:border-s7-neon hover:text-white px-2.5 py-1">{label}</Link></li>
+              ))}
+            </ul>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/catalogo" className="s7-cut-sm s7-glow bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white font-semibold px-6 py-3 transition-colors">
                 Ver catálogo
@@ -136,18 +157,20 @@ export default function ShopHome() {
         </div>
       </section>
 
-      {/* Perks */}
-      <section className="grid sm:grid-cols-3 gap-3">
-        {[
-          ['Aparta en línea', 'Paga y recoge en tienda, sin envíos ni sorpresas.'],
-          ['Compramos tus cartas', 'Te damos más en crédito de tienda que en efectivo.'],
-          ['Precios al día', 'Singles con precio de mercado actualizado cada día.'],
-        ].map(([t, d]) => (
-          <div key={t} className="border-l-2 border-s7-violet pl-4 py-2">
-            <p className="text-white font-semibold">{t}</p>
-            <p className="text-sm text-gray-400">{d}</p>
-          </div>
-        ))}
+      {/* Everything the store does */}
+      <section>
+        <SectionHeading kicker="más que una tienda" title="LO QUE HAY EN EL SECTOR" />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {FEATURES.map(f => (
+            <Link key={f.title} to={f.to} className="group s7-cut-sm bg-s7-panel/70 border border-s7-line hover:border-s7-violet hover:bg-s7-wall/30 p-5 flex gap-4 transition-colors">
+              <CategoryIcon id={f.icon} className="w-8 h-8 shrink-0 text-s7-neon group-hover:text-s7-cyan transition-colors" />
+              <span>
+                <span className="block text-white font-semibold">{f.title}</span>
+                <span className="block text-sm text-gray-400 mt-1">{f.text}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Visit */}
