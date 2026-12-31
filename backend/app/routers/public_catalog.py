@@ -5,13 +5,14 @@ from fastapi.responses import FileResponse
 
 from app.catalog.set_icons import NAME_RE, icon_dir
 
-from app.routers.cards import search_cards
+from app.routers.cards import card_printings, search_cards
 from app.routers.prices import get_card_prices
 from app.routers.system import list_games
 
 router = APIRouter(prefix="/api/v1/public/catalog", tags=["public catalog"])
 router.add_api_route("/games", list_games, methods=["GET"])
 router.add_api_route("/search", search_cards, methods=["GET"])
+router.add_api_route("/printings", card_printings, methods=["GET"])
 router.add_api_route("/prices/lookup", get_card_prices, methods=["GET"])
 
 

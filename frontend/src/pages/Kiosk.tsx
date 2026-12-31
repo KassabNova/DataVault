@@ -5,6 +5,10 @@ import { useGames } from '../services/games'
 import { gameStyle } from '../components/shop/data'
 
 interface InStore { sku_id: number; condition: string; finish: string; language: string; shelf_price_cents: number; sellable: number }
+interface KioskCard {
+  id: string; name: string; set_id: string; collector_number: string; image_url: string | null; rarity: string | null
+  treatment?: string | null; print_group?: string | null; in_store?: unknown[]
+}
 interface Lookup { in_store: InStore[]; store: { buy_price: number | null } }
 
 /** "mtg:ecc" → "ECC": the set code a player reads on the card. */
@@ -17,6 +21,7 @@ export default function Kiosk() {
   const [results, setResults] = useState<any[]>([])
   const [selected, setSelected] = useState<any>(null)
   const [price, setPrice] = useState<Lookup | null>(null)
+  const [printings, setPrintings] = useState<{ group: string; items: KioskCard[]; total: number } | null>(null)
 
   useEffect(() => {
     if (query.length < 2) { setResults([]); return }
@@ -29,10 +34,17 @@ export default function Kiosk() {
 
   const selectCard = async (card: any) => {
     setSelected(card); setPrice(null)
+    // E11: other printings are the same card in other sets (print group), not the other search results
+    if (!printings || !card.print_group || printings.group !== card.print_group) {
+      setPrintings(null)
+      api.get('/public/catalog/printings', { params: { card_id: card.id } })
+        .then(r => setPrintings({ group: card.print_group ?? card.id, items: r.data.items, total: r.data.total }))
+        .catch(() => setPrintings({ group: card.print_group ?? card.id, items: [card], total: 1 }))
+    }
     try { const { data } = await api.get<Lookup>('/public/catalog/prices/lookup', { params: { card_id: card.id } }); setPrice(data) } catch { setPrice({ in_store: [], store: { buy_price: null } }) }
   }
 
-  const reset = () => { setSelected(null); setPrice(null); setQuery(''); setResults([]); setGame('') }
+  const reset = () => { setSelected(null); setPrice(null); setPrintings(null); setQuery(''); setResults([]); setGame('') }
   const back = () => { setSelected(null); setPrice(null) }   // keep the search and its results
 
   // Unattended kiosk: after 90 s without a touch, go back to the start for the next customer.
@@ -52,14 +64,14 @@ export default function Kiosk() {
     return (
       <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-8">
         <div className="w-full max-w-3xl flex gap-3 mb-8">
-          {results.length > 1 && <button onClick={back} className="bg-gray-800 hover:bg-gray-700 rounded-lg px-5 py-3 text-lg">← Ver las {results.length} versiones</button>}
+          {results.length > 1 && <button onClick={back} className="bg-gray-800 hover:bg-gray-700 rounded-lg px-5 py-3 text-lg">← Volver a los resultados</button>}
           <button onClick={reset} className="ml-auto border border-gray-700 hover:border-indigo-500 rounded-lg px-5 py-3 text-lg">Nueva búsqueda</button>
         </div>
         <div className="flex gap-8 items-center max-w-3xl">
           {selected.image_url && <img src={selected.image_url} className="w-64 rounded-lg shadow-2xl" />}
           <div>
             <h1 className="text-3xl font-bold mb-2">{selected.name}</h1>
-            <p className="text-gray-400 mb-4">{setCode(selected.set_id)} · #{selected.collector_number} · {selected.rarity}</p>
+            <p className="text-gray-400 mb-4">{[setCode(selected.set_id), `#${selected.collector_number}`, selected.treatment, selected.rarity].filter(Boolean).join(' · ')}</p>
             {price === null ? <p className="text-gray-500 text-lg">Buscando precio…</p> : price.in_store?.length ? (
               <div className="space-y-2">
                 <div className="text-5xl font-bold text-green-400">{formatMXN(price.in_store[0].shelf_price_cents)}</div>
@@ -79,15 +91,16 @@ export default function Kiosk() {
             {price?.store?.buy_price && <div className="text-xl text-blue-400 mt-4">${price.store.buy_price} MXN <span className="text-sm text-gray-500">te la compramos (aprox.)</span></div>}
           </div>
         </div>
-        {results.length > 1 && (
+        {printings && printings.items.length > 1 && (
           <div className="w-full max-w-3xl mt-10">
-            <p className="text-gray-500 text-sm mb-2">¿No es esta? Otras versiones:</p>
+            <p className="text-gray-500 text-sm mb-2">Otras impresiones de esta carta ({printings.total}):</p>
             <div className="flex gap-2 overflow-x-auto pb-2">
-              {results.map(card => (
+              {printings.items.map(card => (
                 <button key={card.id} onClick={() => selectCard(card)} aria-current={card.id === selected.id}
                   className={`shrink-0 w-24 rounded-lg overflow-hidden border-2 transition ${card.id === selected.id ? 'border-indigo-500' : 'border-gray-800 hover:border-gray-600'}`}>
                   {card.image_url ? <img src={card.image_url} className="w-full" loading="lazy" /> : <div className="aspect-[2.5/3.5] bg-gray-800 text-[10px] text-gray-400 p-1">{card.name}</div>}
                   <div className="text-[10px] text-gray-400 py-1 truncate px-1">{setCode(card.set_id)} #{card.collector_number}</div>
+                  {(card.in_store?.length ?? 0) > 0 && <div className="text-[10px] text-green-400 pb-1">en tienda</div>}
                 </button>
               ))}
             </div>

@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, File, Query, UploadFile
-from sqlalchemy import select, text
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.card import Card
+from app.models.game import CardSet
 from app.catalog.games import enabled_game_ids
 from app.routers.catalog import with_prices
 from app.services.search import ensure_fts_table, rebuild_fts_index, search_fts
@@ -70,6 +71,28 @@ async def search_cards(
         query = query.where(Card.game_id == game)
     results = (await db.execute(query.order_by(Card.name_en).offset(offset).limit(per_page))).scalars().all()
     return await with_prices(db, results)
+
+
+PRINTINGS_MAX = 120
+
+
+@router.get("/printings")
+async def card_printings(card_id: str, db: AsyncSession = Depends(get_db)):
+    """Every printing of the same card (E11 print group), including this one: in store first, then newest set
+    first. Used by the kiosk's «Otras impresiones» (not the search results, which can be unrelated cards)."""
+    card = await db.get(Card, card_id)
+    if card is None or card.game_id not in await enabled_game_ids(db):
+        raise HTTPException(404, "card not found")
+    if not card.print_group:
+        return {"total": 1, "items": await with_prices(db, [card])}
+    rows = (await db.execute(
+        select(Card).join(CardSet, CardSet.id == Card.set_id)
+        .where(Card.game_id == card.game_id, Card.print_group == card.print_group, Card.delisted_at.is_(None))
+        .order_by(func.coalesce(CardSet.released_at, CardSet.published_on).desc().nullslast(), Card.collector_number)
+    )).scalars().all()
+    items = await with_prices(db, list(rows))
+    items.sort(key=lambda i: (i["id"] != card_id, not i["in_store"]))     # stable: keeps newest-first inside
+    return {"total": len(items), "items": items[:PRINTINGS_MAX]}
 
 
 @router.post("/search/rebuild-index")

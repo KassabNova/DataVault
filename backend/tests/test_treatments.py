@@ -119,3 +119,21 @@ async def test_set_icons_sync_and_endpoint(db, anon, tmp_path, monkeypatch):
     assert "default-src 'none'" in r.headers["content-security-policy"]
     for bad in ("bad", "..%2Fstore", "DMU", "x" * 50):
         assert (await anon.get(f"/api/v1/public/catalog/set-icons/{bad}.svg")).status_code == 404
+
+
+async def test_printings_endpoint(db, anon):
+    if await db.get(Game, "riftbound") is None:
+        db.add(Game(id="riftbound", name="Riftbound", catalog_source="tcgcsv", price_source="tcgcsv"))
+    db.add_all([CardSet(id="riftbound:pr1", game_id="riftbound", code="pr1", name="Old", released_at="2025-01-01"),
+                CardSet(id="riftbound:pr2", game_id="riftbound", code="pr2", name="New", released_at="2026-01-01")])
+    db.add_all([Card(id="riftbound:pr1:1", game_id="riftbound", set_id="riftbound:pr1", collector_number="1", name_en="Teemo", print_group="riftbound:teemo"),
+                Card(id="riftbound:pr2:1", game_id="riftbound", set_id="riftbound:pr2", collector_number="1", name_en="Teemo (Alternate Art)", print_group="riftbound:teemo", treatment="Alternate Art"),
+                Card(id="riftbound:pr2:2", game_id="riftbound", set_id="riftbound:pr2", collector_number="2", name_en="Teemo Jr", print_group="riftbound:teemo jr")])
+    await db.commit()
+    g = await db.get(Game, "riftbound")
+    g.enabled = True
+    await db.commit()
+    r = (await anon.get("/api/v1/public/catalog/printings", params={"card_id": "riftbound:pr1:1"})).json()
+    assert r["total"] == 2 and [i["id"] for i in r["items"]] == ["riftbound:pr1:1", "riftbound:pr2:1"]   # selected first, Teemo Jr not
+    assert r["items"][1]["treatment"] == "Alternate Art"
+    assert (await anon.get("/api/v1/public/catalog/printings", params={"card_id": "nope"})).status_code == 404

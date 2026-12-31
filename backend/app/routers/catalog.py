@@ -24,6 +24,7 @@ def card_summary(c: Card) -> dict:
     return {
         "id": c.id, "name": c.name_en, "game_id": c.game_id, "set_id": c.set_id, "rarity": c.rarity,
         "collector_number": c.collector_number, "image_url": c.image_url_small, "card_type": c.card_type,
+        "treatment": c.treatment, "print_group": c.print_group,
     }
 
 
