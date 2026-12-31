@@ -54,6 +54,8 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - Tests: detector threshold; confirmed placeholder rejects future downloads.
   - _R4.2_
 
+- Live sample 2026-12-31 (dev machine, allowed by the spec): plan 321,451 assets in 8 s (Scryfall 108,885; TCGplayer 212,566 = other games' singles + sealed + MTG copies), re-plan 0 changes in 3 s. 200 TCGplayer in 108 s (1.85/s at the 2/s limit, avg 65 KB); 200 Scryfall in 57 s (3.5/s, avg 916 KB, ~3.2 MB/s). 0 failures, 0 throttling. Estimate at default limits: Scryfall ~100 GB / 6 h, TCGplayer ~14 GB / 29.5 h (the long pole). MTG back faces appear after the next Scryfall sync stores the layouts.
+
 - [ ] 9. Full mirror run (store server only)
   - On the store server: enable Riftbound first and let it finish, then MTG and the rest; run the full mirror, and record time, bytes and failures per source in the task notes.
 
