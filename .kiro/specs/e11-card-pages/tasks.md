@@ -10,7 +10,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
   - _R2, R3, R4.4_
   - Done 2026-12-31 (21fb504 + fix). Live after `refresh_print_groups` and a Scryfall run: MTG 108,885 cards, 23,754 with a treatment, 36,121 groups (572 cards Scryfall doesn't list keep no group); Pokémon 3,417 treated / 3,508 groups with reprints; Yu-Gi-Oh 6,951 / 10,004; SWU 5,338 / 2,566; One Piece 1,568 / 1,499; Lorcana 403 / 702; Riftbound 382 / 366; FaB 765 / 2,538. 963 MTG sets linked to 341 symbol files. Sheoldred, the Apocalypse groups all 9 printings (DMU, PDMU, SDS).
 
-- [ ] 2. Card page: variants and other printings
+- [x] 2. Card page: variants and other printings
   - `/public/shop/card` payload (finish, finishes, treatment, set, other_printings, counts); `ShopCard.tsx` title with symbol, badge, finish switcher, sold-out state, «Otras impresiones» with collapsed sold-out list.
   - _R1.1, R1.2, R1.4, R3, R4_
 
