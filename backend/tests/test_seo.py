@@ -49,4 +49,4 @@ async def test_card_product_default_heads_and_sitemap(client, anon, db):
 
     sm = await anon.get("/api/v1/public/seo/sitemap.xml")
     assert sm.headers["content-type"].startswith("application/xml")
-    assert "carta?id=riftbound%3Aseo%3A7&amp;finish=foil" in sm.text and f"/producto/{p['id']}<" in sm.text
+    assert "/carta?id=riftbound%3Aseo%3A7&amp;finish=foil" in sm.text and "/producto/hobby/pinceles<" in sm.text   # no slug yet: old form

@@ -24,10 +24,10 @@ function useFolders(): Folder[] {
     {
       id: 'tcg', label: 'TCG', icon: 'single', blurb: 'Singles revisados uno por uno y producto sellado de cada juego.',
       entries: data.games.map(g => ({
-        to: `/catalogo?game=${g.id}`, label: g.name, dot: gameStyle(g.id).accent,
-        chips: [{ to: `/catalogo?game=${g.id}&type=single`, label: 'Cartas' }, { to: `/catalogo?game=${g.id}&type=sealed`, label: 'Sellado' }],
+        to: `/carta/${g.id}`, label: g.name, dot: gameStyle(g.id).accent,
+        chips: [{ to: `/carta/${g.id}`, label: 'Sets' }, { to: `/catalogo?game=${g.id}&type=single`, label: 'Cartas' }, { to: `/sellado/${g.id}`, label: 'Sellado' }],
       })),
-      footer: { to: '/catalogo?type=sealed', label: 'Todo el sellado →' },
+      footer: { to: '/sellado', label: 'Todo el sellado por juego y set →' },
     },
     {
       id: 'mesa', label: 'Juegos de mesa', icon: 'board_game', blurb: 'Para la mesa del viernes, en casa o en la tienda.',

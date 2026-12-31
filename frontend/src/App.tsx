@@ -21,6 +21,7 @@ import Taller from './pages/shop/Taller'
 import CelebraPage from './pages/shop/Celebra'
 import SearchHelp from './pages/shop/SearchHelp'
 import CartaRoute from './pages/shop/CartaRoute'
+import BrowseSealed from './pages/shop/BrowseSealed'
 import BoardGames from './pages/shop/BoardGames'
 import Ludoteca, { LudotecaGame } from './pages/shop/Ludoteca'
 import Login, { SetPassword } from './pages/auth/Login'
@@ -84,6 +85,8 @@ export default function App() {
           <Route path="catalogo" element={<ShopBrowse />} />
           <Route path="carta" element={<CartaRoute />} />
           <Route path="carta/*" element={<CartaRoute />} />
+          <Route path="sellado" element={<BrowseSealed />} />
+          <Route path="sellado/*" element={<BrowseSealed />} />
           <Route path="producto/*" element={<ProductPage />} />
           <Route path="carrito" element={<ShopCheckout />} />
           <Route path="mis-pedidos" element={<MyOrders />} />

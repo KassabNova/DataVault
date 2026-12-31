@@ -213,3 +213,75 @@ async def _facets(db, enabled, set_id: str, in_stock: bool) -> dict:
     top = lambda d, n=40: [{"value": k, "count": v} for k, v in sorted(d.items(), key=lambda kv: -kv[1])[:n]]  # noqa: E731
     return {"color": top(colors), "type": top(types, 25), "cost": [{"value": k, "count": v} for k, v in sorted(costs.items())],
             "rarity": top(rarities), "treatment": top(treatments, 15), "finish": top(fin), "condition": top(cond)}
+
+
+# --- E13 task 4 (R3): sealed tree ------------------------------------------------------------------------------
+
+def _sealed_base(enabled):
+    from app.models.catalog import CatalogProduct
+    return (select(Sku, CatalogProduct).join(CatalogProduct, CatalogProduct.id == Sku.catalog_product_id)
+            .where(Sku.category_id == "sealed", *_online(enabled)))
+
+
+@router.get("/sealed/games")
+async def sealed_games(db: AsyncSession = Depends(get_db)):
+    enabled = await enabled_game_ids(db)
+    rows = (await db.execute(select(Sku.game_id, func.count()).where(Sku.category_id == "sealed", *_online(enabled))
+                             .group_by(Sku.game_id))).all()
+    names = dict((await db.execute(select(Game.id, Game.name).where(Game.id.in_(enabled)))).all())
+    return [{"game_id": g, "name": names[g], "products": n} for g, n in sorted(rows, key=lambda r: -r[1]) if g in names]
+
+
+@router.get("/sealed/sets")
+async def sealed_sets(game: str, db: AsyncSession = Depends(get_db)):
+    from app.models.catalog import CatalogProduct
+    enabled = await enabled_game_ids(db)
+    g = await _game_or_404(db, game, enabled)
+    rows = (await db.execute(
+        select(CardSet, func.count(Sku.id)).join(CatalogProduct, CatalogProduct.set_id == CardSet.id)
+        .join(Sku, Sku.catalog_product_id == CatalogProduct.id)
+        .where(CardSet.game_id == game, Sku.category_id == "sealed", *_online(enabled)).group_by(CardSet.id)
+        .order_by(func.coalesce(CardSet.released_at, CardSet.published_on).desc().nullslast(), CardSet.name))).all()
+    return {"game": {"id": g.id, "name": g.name},
+            "sets": [{"slug": s.slug, "code": s.code, "name": s.name, "released_at": s.released_at or s.published_on,
+                      "icon_url": _icon_url(s), "products": n} for s, n in rows]}
+
+
+@router.get("/sealed/products")
+async def sealed_products(game: str, set: str | None = None, q: str | None = None, type: str | None = None,
+                          price: str | None = None, sort: str = "name", page: int = Query(1, ge=1, le=1000),
+                          db: AsyncSession = Depends(get_db)):
+    from app.models.catalog import CatalogProduct
+    from app.routers.shop import _images, _product_item
+    enabled = await enabled_game_ids(db)
+    g = await _game_or_404(db, game, enabled)
+    cs = None
+    query = _sealed_base(enabled).where(Sku.game_id == game)
+    if set:
+        cs = (await db.execute(select(CardSet).where(CardSet.slug == f"{game}/{set}".lower()))).scalar_one_or_none()
+        if cs is None:
+            raise HTTPException(404, {"not_found": "set", "suggestions": []})
+        query = query.where(CatalogProduct.set_id == cs.id)
+    ptype = func.coalesce(CatalogProduct.product_type_override, CatalogProduct.product_type)
+    for w in (q or "").split():
+        query = query.where(Sku.name.ilike(f"%{w}%"))
+    if type:
+        query = query.where(ptype.in_([t for t in type.split(",") if t]))
+    if (r := _range(price)) is not None:
+        if r[0] is not None:
+            query = query.where(Sku.shelf_price_cents >= round(r[0] * 100))
+        if r[1] is not None:
+            query = query.where(Sku.shelf_price_cents <= round(r[1] * 100))
+    sub = query.subquery()
+    total = (await db.execute(select(func.count()).select_from(sub))).scalar()
+    order = {"price_asc": Sku.shelf_price_cents, "price_desc": Sku.shelf_price_cents.desc(), "new": Sku.created_at.desc()}.get(sort, Sku.name)
+    rows = (await db.execute(query.order_by(order, Sku.id).offset((page - 1) * PER_PAGE).limit(PER_PAGE))).all()
+    skus = [s for s, _ in rows]
+    images = await _images(db, skus)
+    types = (await db.execute(select(ptype, func.count()).select_from(CatalogProduct).join(Sku, Sku.catalog_product_id == CatalogProduct.id)
+                              .where(Sku.category_id == "sealed", *_online(enabled), Sku.game_id == game,
+                                     *([CatalogProduct.set_id == cs.id] if cs else [])).group_by(ptype))).all()
+    return {"game": {"id": g.id, "name": g.name},
+            "set": {"slug": cs.slug, "code": cs.code, "name": cs.name, "icon_url": _icon_url(cs)} if cs else None,
+            "total": total, "page": page, "per_page": PER_PAGE, "items": [_product_item(s, images) for s in skus],
+            "facets": {"type": [{"value": t, "count": n} for t, n in sorted(types, key=lambda x: -x[1])]}}

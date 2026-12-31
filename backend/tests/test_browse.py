@@ -54,3 +54,29 @@ async def test_games_sets_and_set_pages(db, client, anon):
     assert (await anon.get(url, params={"game": "nope", "set": "x"})).status_code == 404
     card = (await anon.get("/api/v1/public/shop/card", params={"slug": "riftbound/br1/002-010-brand"})).json()
     assert card["card"]["set"]["slug"] == "riftbound/br1"
+
+
+async def test_sealed_tree(db, client, anon):
+    from app.models.catalog import CatalogProduct
+    await _setup(db, client)
+    db.add_all([CatalogProduct(id="tcg:77001", tcgplayer_id=77001, game_id="riftbound", set_id="riftbound:br1", name="BR1 Booster Box", product_type="booster_box"),
+                CatalogProduct(id="tcg:77002", tcgplayer_id=77002, game_id="riftbound", set_id="riftbound:br1", name="BR1 Bundle", product_type="bundle")])
+    await db.commit()
+    for pid, cents in (("tcg:77001", 200000), ("tcg:77002", 90000)):
+        r = await client.post("/api/v1/skus", json={"source": "catalog_product", "catalog_product_id": pid, "shelf_price_cents": cents, "quantity": 1})
+        await client.patch(f"/api/v1/skus/{r.json()['id']}", json={"available_online": True, "online_quantity": 1})
+    assert any(g["game_id"] == "riftbound" for g in (await anon.get("/api/v1/public/shop/browse/sealed/games")).json())
+    s = (await anon.get("/api/v1/public/shop/browse/sealed/sets", params={"game": "riftbound"})).json()
+    assert s["sets"][0]["slug"] == "riftbound/br1" and s["sets"][0]["products"] == 2
+    url = "/api/v1/public/shop/browse/sealed/products"
+    d = (await anon.get(url, params={"game": "riftbound", "set": "br1", "sort": "price_asc"})).json()
+    assert [i["name"] for i in d["items"]] == ["BR1 Bundle", "BR1 Booster Box"] and d["items"][0]["slug"].startswith("riftbound/br1/")
+    assert [i["name"] for i in (await anon.get(url, params={"game": "riftbound", "type": "booster_box"})).json()["items"]] == ["BR1 Booster Box"]
+    assert {f["value"] for f in d["facets"]["type"]} == {"booster_box", "bundle"}
+    seo = (await anon.get("/api/v1/public/seo/head/sellado/riftbound/br1")).text
+    assert "Browse One" in seo and "Sellado" in seo
+    seo = (await anon.get("/api/v1/public/seo/head/carta/riftbound/br1")).text
+    assert "<title>Browse One · Riftbound" in seo and "/carta/riftbound/br1" in seo
+    assert "<title>Riftbound · Singles" in (await anon.get("/api/v1/public/seo/head/carta/riftbound")).text
+    sm = (await anon.get("/api/v1/public/seo/sitemap.xml")).text
+    assert "/carta/riftbound/br1?in_stock=1" in sm.replace("&amp;", "&") and "/sellado/riftbound/br1" in sm

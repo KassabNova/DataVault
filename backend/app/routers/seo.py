@@ -14,7 +14,7 @@ from html import escape
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.games import enabled_game_ids
@@ -184,6 +184,38 @@ async def _default_head(db, path: str) -> str:
     return _head(title, tagline, url, f"{_base()}/brand/favicon.png", extra=extra)
 
 
+async def _browse_head(db, enabled, path: str) -> str | None:
+    """E13 R5.3: /carta, /carta/<game>, /carta/<game>/<set> and the same under /sellado."""
+    from app.models.game import Game
+    root, *rest = path.split("/")
+    what = "Singles" if root == "carta" else "Sellado"
+    if not rest:
+        return _head(f"{what} por juego · Sector Seven", f"{what} de TCG en Sector Seven, GDL: explora por juego y por set.", f"{_base()}/{root}")
+    game = await db.get(Game, rest[0])
+    if game is None or game.id not in enabled:
+        return None
+    if len(rest) == 1:
+        return _head(f"{game.name} · {what} · Sector Seven", f"{what} de {game.name} en Sector Seven, GDL, por set. Aparta en línea y recoge en tienda.",
+                     f"{_base()}/{root}/{game.id}")
+    cs = (await db.execute(select(CardSet).where(CardSet.slug == f"{rest[0]}/{rest[1]}".lower()))).scalar_one_or_none()
+    if cs is None:
+        return None
+    if root == "carta":
+        n = (await db.execute(select(func.count(func.distinct(Sku.card_id))).join(Card, Card.id == Sku.card_id).where(
+            Card.set_id == cs.id, Sku.category_id == "single", *_online(enabled), Sku.online_quantity > 0))).scalar()
+        desc = f"{n} cartas de {cs.name} ({game.name}) en existencia en Sector Seven, GDL."
+        url = f"{_base()}/carta/{cs.slug}?in_stock=1"
+    else:
+        desc = f"Producto sellado de {cs.name} ({game.name}) en Sector Seven, GDL."
+        url = f"{_base()}/sellado/{cs.slug}"
+    image = f"{_base()}{_icon(cs)}" if cs.icon_path else None
+    return _head(f"{cs.name} · {game.name}{'' if root == 'carta' else ' · Sellado'} · Sector Seven", desc, url, image)
+
+
+def _icon(cs) -> str:
+    return f"/api/v1/public/catalog/set-icons/{cs.icon_path}.svg"
+
+
 @router.get("/head/{path:path}", response_class=HTMLResponse, include_in_schema=False)
 async def head(path: str, request: Request, db: AsyncSession = Depends(get_db)):
     """The page's head tags for nginx's server-side include. Never fails: unknown pages get the site defaults."""
@@ -194,10 +226,12 @@ async def head(path: str, request: Request, db: AsyncSession = Depends(get_db)):
     try:
         if path == "carta" and q.get("id"):
             html = await _card_head(db, enabled, q["id"][:200], q.get("finish"))
-        elif path.startswith("carta/"):
+        elif path.startswith("carta/") and path.count("/") >= 3:
             slug, fin = split_path(path[6:])
             cid = (await db.execute(select(Card.id).where(Card.slug == slug[:220]))).scalar()
             html = await _card_head(db, enabled, cid, fin) if cid else None
+        elif path in ("carta", "sellado") or path.startswith(("carta/", "sellado/")):
+            html = await _browse_head(db, enabled, path)
         elif path.startswith("producto/") and path.split("/", 1)[1].isdigit():
             html = await _product_head(db, enabled, int(path.split("/", 1)[1]))
     except Exception:  # noqa: BLE001 - a broken record must not break the page
@@ -219,9 +253,21 @@ async def sitemap(db: AsyncSession = Depends(get_db)):
         Sku.category_id == "single", Sku.card_id.is_not(None), *_online(enabled), Sku.online_quantity > 0,
         Sku.quantity > Sku.reserved_quantity).distinct().limit(SITEMAP_MAX))).all()
     urls += [escape(f"{base}{card_path(slug, cid, fin)}") for cid, fin, slug in rows]
+    # E13: game and set pages with stock
+    set_rows = (await db.execute(select(CardSet.slug).join(Card, Card.set_id == CardSet.id).join(Sku, Sku.card_id == Card.id).where(
+        Sku.category_id == "single", *_online(enabled), Sku.online_quantity > 0, CardSet.slug.is_not(None)).distinct())).scalars().all()
+    games = sorted({s.split("/")[0] for s in set_rows})
+    urls += [f"{base}/carta"] + [f"{base}/carta/{g}" for g in games] + [escape(f"{base}/carta/{s}?in_stock=1") for s in set_rows]
+    from app.models.catalog import CatalogProduct
+    sealed = (await db.execute(select(CardSet.slug).join(CatalogProduct, CatalogProduct.set_id == CardSet.id)
+                               .join(Sku, Sku.catalog_product_id == CatalogProduct.id).where(
+        Sku.category_id == "sealed", *_online(enabled), CardSet.slug.is_not(None)).distinct())).scalars().all()
+    urls += [f"{base}/sellado"] + [f"{base}/sellado/{g}" for g in sorted({s.split('/')[0] for s in sealed})] + [f"{base}/sellado/{s}" for s in sealed]
+    urls += [f"{base}/producto/{s}" for s in (await db.execute(select(Sku.slug).where(
+        Sku.category_id.in_(SHOP_CATEGORIES), *_online(enabled), Sku.slug.is_not(None)))).scalars()]
     pids = (await db.execute(select(Sku.id).where(Sku.category_id.in_(SHOP_CATEGORIES), *_online(enabled))
                              .limit(SITEMAP_MAX))).scalars().all()
-    urls += [f"{base}/producto/{i}" for i in pids]
+    urls += [f"{base}/producto/{i}" for i in pids if False]   # E13: products are listed by slug above
     body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
         "\n".join(f"<url><loc>{u}</loc></url>" for u in urls[:50_000]) + "\n</urlset>\n"
     return Response(body, media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
