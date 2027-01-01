@@ -208,7 +208,7 @@ export default function Vende() {
             )}
             {list.length > 0 && (
               <>
-                <p className="text-sm text-gray-300">{totals.units} cartas</p>
+                <p className="text-sm text-gray-300">{totals.units} {totals.units === 1 ? 'carta' : 'cartas'}</p>
                 <p className="text-2xl font-bold text-white">{formatMXN(totals.cash)} <span className="text-sm font-normal text-gray-400">efectivo</span></p>
                 <p className="text-lg text-s7-cyan mb-3">{formatMXN(totals.credit)} <span className="text-sm text-gray-400">en crédito de tienda</span></p>
                 {account?.type === 'customer' ? (

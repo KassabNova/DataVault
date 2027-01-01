@@ -258,7 +258,7 @@ function MySales() {
       <ul className="divide-y divide-s7-line">{rows.map(r => (
         <li key={r.id} className="py-2 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-white">Cotización #{r.id}</span>
-          <span className="text-gray-400">{r.units} cartas · {formatMXN(r.cash_total_cents)} efectivo o {formatMXN(r.credit_total_cents)} crédito</span>
+          <span className="text-gray-400">{r.units} {r.units === 1 ? 'carta' : 'cartas'} · {formatMXN(r.cash_total_cents)} efectivo o {formatMXN(r.credit_total_cents)} crédito</span>
           <span className={r.status === 'accepted' ? 'text-green-400' : r.status === 'sent' ? 'text-s7-cyan' : 'text-gray-500'}>{QST[r.status] ?? r.status}</span>
           {r.status === 'sent' && <span className="text-gray-500 text-xs">vence {when.format(new Date(r.valid_until + 'Z'))}</span>}
           {r.status === 'sent' && <button onClick={() => cancel(r.id)} className="text-xs text-s7-pink ml-auto">Cancelar</button>}
