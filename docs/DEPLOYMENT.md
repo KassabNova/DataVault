@@ -291,47 +291,67 @@ The fi-8170 setup (Samba share of `scans/`, PaperStream profile) is in [SCANNER.
 
 ## 10. Moving to a new server
 
-Moves everything in the data volume: database, product photos, uploaded files
-and the price archive. Do it outside store hours; sales made on the old machine
-after step 2 are not copied.
+Two ways. **A bundle** (recommended) keeps everything: sales, customers, stock, settings, the price history and the
+price archive. **From scratch** gives an empty store that downloads the catalogs again; use it only for a new test
+machine.
+
+### A. Move with a bundle
+
+The bundle holds what can't be downloaded again: `store.db` and `history.db` (checked copies, made while the app
+runs), the TCGCSV day archive (the only raw price history, since TCGCSV removed its own), the daily Scryfall price
+files, product and Taller photos, set icons and the scanner calibration samples. It leaves out `data/backups`, scans
+in progress, the Scryfall bulk file and the image variants (all rebuilt or re-downloaded). Measured 2027-01-01:
+~1.3 GB without images.
 
 On the **old** machine, in the repo folder:
 
 ```bash
-docker compose stop backend                       # nothing writes while copying
-docker compose run --rm --no-deps -v "$PWD":/out backend \
-  tar czf /out/tcg-data.tgz -C /app/data --exclude=./scans .
-docker compose start backend                      # only if it keeps working until the switch
+docker compose exec backend python -m scripts.export_data          # add --with-images to carry the E7 images too
+docker compose cp backend:/app/data/exports/. ./exports/           # tcg-data-<time>.tar now in ./exports
 ```
 
-Copy `tcg-data.tgz`, `backend/.env` and `.env` (tunnel token, backup folder) to
-the new machine, for example with a USB stick or `scp`. They contain secrets:
-delete the copies from the stick afterwards.
+For the last move before switching, run it outside store hours and stop selling on the old machine afterwards:
+anything sold after the export is not in the bundle. Without `--with-images` the new machine downloads the images
+again (section 11, ~1½ days); with it the bundle is ~30 GB larger.
+
+Copy the `.tar`, `backend/.env` and `.env` (tunnel token, backup folder) to the new machine (USB disk or `scp`).
+The `.env` files hold secrets: delete the copies afterwards.
 
 On the **new** machine:
 
-1. Sections 1–2: Docker, `git clone`, then put the copied `backend/.env` and
-   `.env` in place (`chmod 600` both). Change `TCG_PUBLIC_BASE_URL` if the
-   address changes (demo → `https://sectorseven.mx`). Keeping the same
-   `TCG_SECRET_KEY` keeps everyone logged in; a new one logs them out.
-2. Restore the data before the first start:
+1. Sections 1–2: Docker, `git clone`, then put the copied `backend/.env` and `.env` in place (`chmod 600` both).
+   Change `TCG_PUBLIC_BASE_URL` if the address changes. Keeping the same `TCG_SECRET_KEY` keeps everyone logged in.
+   Set `TCG_IMAGES_HOST_DIR` now if the images go on another disk.
+2. Put the data in before the first start:
    ```bash
    docker compose build
-   docker compose run --rm --no-deps -v "$PWD":/in backend tar xzf /in/tcg-data.tgz -C /app/data
+   docker compose run --rm --no-deps -v "$PWD/exports":/in backend python -m scripts.import_data /in/tcg-data-<time>.tar
    docker compose up -d                            # migrations run on start, after a backup
    ```
-3. Stop the old machine (`docker compose down`) **before** starting the tunnel
-   on the new one; with the same token both would answer.
-4. Tunnel: the same token works on the new machine (`docker compose --profile tunnel up -d`).
-   Moving from the demo tunnel to the store: edit the public hostnames in
-   Cloudflare (section 5) instead.
-5. Section 7 (start at boot) and section 8 (backup disk) on the new machine,
-   then the checklist below. On the store devices, bookmark the new server's
-   local IP.
+   `import_data` refuses to overwrite an existing `store.db` (`--force` replaces it and keeps the old one as
+   `store.db.before-import`) and checks both databases against the bundle's checksums.
+3. Stop the old machine (`docker compose down`) **before** starting the tunnel on the new one.
+4. Tunnel: the same token works (`docker compose --profile tunnel up -d`).
+5. Section 7 (start at boot) and section 8 (backup disk), then in **Configuración → Tareas programadas** run
+   `scryfall_sync` and `tcgcsv_sync` once to bring prices up to today, and `image_variants` if you carried images.
+   Then the checklist below.
 
-`restore_db` only puts back the database; the nightly backup keeps photos and
-the price archive as plain folders on the backup disk. To move a whole
-installation, use this section.
+An export is also a good extra copy to keep somewhere else (it's one file). The nightly backup stays the way to
+recover on the same machine (`restore_db`).
+
+### B. Start from scratch (empty store)
+
+Sections 1–3, then in **Configuración → Juegos** turn on the games, and in **Tareas programadas** run, in order:
+
+| Job | What it does | Time |
+|---|---|---|
+| `scryfall_sync` | Magic catalog, set symbols and prices (~110k cards) | ~5 min |
+| `tcgcsv_sync` (with `force`) | every other game's catalog, sealed and prices; MTG sealed and secondary prices | ~15 min |
+| `menu_newest_sets` | the TCG menu's newest sets | seconds |
+| `image_mirror_plan` | plans the image download (only on the store server, section 11) | ~1 min |
+
+Price history starts on that day: the TCGCSV day archive and the Scryfall files only exist on the old machine.
+If you have them, copy `data/tcgcsv/archive` over and run `price_history_backfill` (it replays the TCGCSV days; the Scryfall files are kept for a future replay but aren't read yet).
 
 ## 11. Card images (local copy)
 

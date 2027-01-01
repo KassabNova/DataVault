@@ -26,5 +26,6 @@ E1–E4, E6, E8–E14, E16 and E17 are complete; E15 only waits on the owner's t
 - Sistema panel with the price history sizes.
 
 ## Housekeeping
+- Keep a recent `scripts.export_data` bundle off the server (DEPLOYMENT.md §10).
 - Push the local commits (`git rev-list --count origin/main..HEAD`).
 - `TCG_PUBLIC_BASE_URL` still points to localhost on the development machine.
