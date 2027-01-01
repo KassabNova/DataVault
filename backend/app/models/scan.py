@@ -38,6 +38,7 @@ class TradeIn(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    quote_id: Mapped[int | None] = mapped_column(Integer)          # E14: opened from an online quote
 
 
 class TradeInItem(Base):
@@ -67,4 +68,49 @@ class BuylistExclusion(Base):
     game_id: Mapped[str | None] = mapped_column(ForeignKey("game.id"))
     card_id: Mapped[str | None] = mapped_column(ForeignKey("card.id"))
     reason: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class BuylistQuote(Base):
+    """E14: a list a customer sent from /vende. Valid for `buylist_quote_days`; staff open it at the counter as a
+    trade-in draft. Offers are per unit, cash, at send time."""
+    __tablename__ = "buylist_quote"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="sent")  # sent | opened | accepted | cancelled | expired
+    valid_until: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    cash_total_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    credit_total_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    trade_in_id: Mapped[int | None] = mapped_column(ForeignKey("trade_in.id"))
+    note: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class BuylistQuoteItem(Base):
+    __tablename__ = "buylist_quote_item"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    quote_id: Mapped[int] = mapped_column(ForeignKey("buylist_quote.id"), nullable=False, index=True)
+    card_id: Mapped[str] = mapped_column(ForeignKey("card.id"), nullable=False)
+    finish: Mapped[str] = mapped_column(String, nullable=False)
+    condition: Mapped[str] = mapped_column(String, nullable=False)
+    language: Mapped[str] = mapped_column(String, nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    offer_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class BuylistWanted(Base):
+    """E14 R4 «Buscamos»: a card or a whole set the store wants, with a bonus on the offer (online and at the counter)
+    and an optional wanted quantity (caps how many one quote may bring)."""
+    __tablename__ = "buylist_wanted"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    card_id: Mapped[str | None] = mapped_column(ForeignKey("card.id"))
+    set_id: Mapped[str | None] = mapped_column(ForeignKey("card_set.id"))
+    bonus_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    wanted_qty: Mapped[int | None] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

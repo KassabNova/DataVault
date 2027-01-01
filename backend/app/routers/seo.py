@@ -37,7 +37,7 @@ FINISH_LABEL = {"normal": "", "foil": "Foil", "etched": "Etched", "reverse": "Re
                 "first_cold": "1st Ed. Cold Foil", "first_rainbow": "1st Ed. Rainbow Foil"}
 SECTIONS = {"": "Inicio", "catalogo": "Catálogo", "juegos-de-mesa": "Juegos de mesa", "eventos": "Eventos y torneos",
             "ludoteca": "Ludoteca", "visitanos": "Visítanos", "taller": "Taller 3D",
-            "celebra": "Celebra en Sector Seven"}
+            "celebra": "Celebra en Sector Seven", "vende": "Vende tus cartas"}
 PICKUP = "http://purl.org/goodrelations/v1#DeliveryModePickUp"
 SITEMAP_MAX = 45_000          # one file holds up to 50,000 URLs
 

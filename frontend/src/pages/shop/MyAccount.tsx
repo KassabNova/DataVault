@@ -74,6 +74,7 @@ export default function MyAccount() {
         </div>
       </div>
 
+      <MySales />
       <MyAlerts />
       <MyEvents />
       <MyTournaments />
@@ -237,6 +238,31 @@ function MyAlerts() {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+interface SaleQuote { id: number; status: string; valid_until: string; valid: boolean; cash_total_cents: number; credit_total_cents: number; units: number; created_at: string | null }
+const QST: Record<string, string> = { sent: 'Enviada: tráela a la tienda', opened: 'En revisión en tienda', accepted: 'Pagada', cancelled: 'Cancelada', expired: 'Vencida' }
+
+function MySales() {
+  const [rows, setRows] = useState<SaleQuote[] | null>(null)
+  const load = useCallback(() => api.get<SaleQuote[]>('/public/buylist/quotes').then(r => setRows(r.data)).catch(() => setRows([])), [])
+  useEffect(() => { load() }, [load])
+  if (!rows || rows.length === 0) return null
+  const cancel = async (id: number) => { try { await api.post(`/public/buylist/quotes/${id}/cancel`); load() } catch { /* shown by the status */ } }
+  const when = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
+  return (
+    <section id="ventas" className={`${panel} mb-6`}>
+      <div className="flex items-baseline justify-between mb-3"><h2 className="text-xs uppercase tracking-widest text-gray-400">Mis ventas</h2><Link to="/vende" className="text-xs text-s7-neon">Nueva lista</Link></div>
+      <ul className="divide-y divide-s7-line">{rows.map(r => (
+        <li key={r.id} className="py-2 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-white">Cotización #{r.id}</span>
+          <span className="text-gray-400">{r.units} cartas · {formatMXN(r.cash_total_cents)} efectivo o {formatMXN(r.credit_total_cents)} crédito</span>
+          <span className={r.status === 'accepted' ? 'text-green-400' : r.status === 'sent' ? 'text-s7-cyan' : 'text-gray-500'}>{QST[r.status] ?? r.status}</span>
+          {r.status === 'sent' && <span className="text-gray-500 text-xs">vence {when.format(new Date(r.valid_until + 'Z'))}</span>}
+          {r.status === 'sent' && <button onClick={() => cancel(r.id)} className="text-xs text-s7-pink ml-auto">Cancelar</button>}
+        </li>))}</ul>
     </section>
   )
 }

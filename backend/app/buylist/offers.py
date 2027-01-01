@@ -56,6 +56,8 @@ class Quote:
     flagged: bool
     excluded_reason: str | None
     basis: str | None
+    wanted_bonus_pct: int = 0        # E14 R4 «Buscamos»
+    wanted_qty: int | None = None
 
 
 async def exclusion_for(db: AsyncSession, card: Card) -> str | None:
@@ -89,6 +91,20 @@ async def quote(db: AsyncSession, card_id: str, condition: str = "NM", language:
             language_pct=100 if language.lower() == "en" else int(await get_setting(db, "buylist_non_english_pct")),
             round_cents=int(await get_setting(db, "buylist_round_cents")))
         suggested = unit_offer(market, params)
+    w = None if excluded else await wanted_for(db, card)
+    if w and w.bonus_pct and suggested:
+        step = int(await get_setting(db, "buylist_round_cents"))
+        suggested = suggested * (100 + w.bonus_pct) // 100
+        suggested -= suggested % step
     return Quote(card.id, card.name_en, market, suggested,
                  flagged=suggested >= int(await get_setting(db, "buylist_flag_cents")) > 0,
-                 excluded_reason=excluded, basis=eff.basis if eff else None)
+                 excluded_reason=excluded, basis=eff.basis if eff else None,
+                 wanted_bonus_pct=w.bonus_pct if w else 0, wanted_qty=w.wanted_qty if w else None)
+
+
+async def wanted_for(db: AsyncSession, card: Card):
+    """The «Buscamos» entry for a card: its own, else its set's."""
+    from app.models.scan import BuylistWanted
+    rows = (await db.execute(select(BuylistWanted).where(
+        (BuylistWanted.card_id == card.id) | (BuylistWanted.set_id == card.set_id)))).scalars().all()
+    return next((r for r in rows if r.card_id), None) or (rows[0] if rows else None)

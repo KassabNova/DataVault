@@ -157,6 +157,7 @@ export default function ShopCard() {
             ) : (
               <p className="text-3xl font-bold text-white">{option?.price != null ? `desde ${money(option.price)}` : ''}</p>
             )}
+            <BuyOffer cardId={card.id} finish={finish} name={card.base_name} setCode={card.set?.code ?? null} number={card.collector_number} />
           </div>
 
           {rows.length > 0 && (
@@ -258,5 +259,23 @@ function PrintingGrid({ items }: { items: Printing[] }) {
         )
       })}
     </ul>
+  )
+}
+
+
+/** E14: «Te la compramos en $X» (NM, our cash offer) with a link that adds it to the /vende list. */
+function BuyOffer({ cardId, finish, name, setCode, number }: { cardId: string; finish: string; name: string; setCode: string | null; number: string }) {
+  const [offer, setOffer] = useState<{ id: string; cents: number } | null>(null)
+  useEffect(() => {
+    if (!['normal', 'foil', 'etched'].includes(finish)) return
+    api.get(`/public/buylist/offer/${cardId}`, { params: { finish } })
+      .then(r => setOffer(r.data.offer_cents > 0 && !r.data.excluded_reason ? { id: `${cardId}|${finish}`, cents: r.data.offer_cents } : null))
+      .catch(() => setOffer(null))
+  }, [cardId, finish])
+  if (!offer || offer.id !== `${cardId}|${finish}`) return null
+  const qs = new URLSearchParams({ card: cardId, finish, name, number, ...(setCode ? { set: setCode } : {}) })
+  return (
+    <p className="mt-3 text-sm text-gray-300">¿Tienes una? Te la compramos en <b className="text-white">{money(offer.cents / 100)}</b> (NM, efectivo).{' '}
+      <Link to={`/vende?${qs}`} className="text-s7-neon hover:text-white">Véndela →</Link></p>
   )
 }

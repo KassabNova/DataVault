@@ -264,6 +264,42 @@ TEMPLATES[("stock_alert", "es")] = _stock_alert_es
 TEMPLATES[("stock_alert", "en")] = _stock_alert_en
 
 
+def _quote_lines(lines):
+    out = []
+    for ln in lines:
+        fin = _FIN.get(ln["finish"], ln["finish"])
+        out.append(f'{ln["quantity"]} × {escape(ln["name"])} ({escape(str(ln.get("set_code") or "").upper())} '
+                   f'{escape(str(ln.get("number") or ""))}{" / " + fin if fin else ""}, {escape(ln["condition"])}) · '
+                   f'<b>${ln["offer_cents"] * ln["quantity"] / 100:,.2f}</b>')
+    return "<br>\n".join(out)
+
+
+def _buylist_quote_es(name, quote, valid_until, url):
+    return (f"Tu cotización #{quote['id']} · {_BRAND}",
+            ["Hola " + escape(name) + ",",
+             f"Recibimos tu lista. Te la compramos por <b>${quote['cash_total_cents'] / 100:,.2f}</b> en efectivo o "
+             f"<b>${quote['credit_total_cents'] / 100:,.2f}</b> en crédito de tienda, si las cartas están en la condición que indicaste.",
+             _quote_lines(quote["lines"]),
+             f"La cotización vale hasta el <b>{escape(valid_until)}</b>. Trae las cartas a la tienda y di tu número de "
+             f"cotización (#{quote['id']}). Las revisamos en el mostrador; si alguna está en otra condición, su precio cambia."],
+            ("Ver mi cotización", url), "Recibes este correo porque enviaste una lista en sectorseven.mx/vende.")
+
+
+def _buylist_quote_en(name, quote, valid_until, url):
+    return (f"Your quote #{quote['id']} · {_BRAND}",
+            ["Hi " + escape(name) + ",",
+             f"We got your list. We'll buy it for <b>${quote['cash_total_cents'] / 100:,.2f}</b> cash or "
+             f"<b>${quote['credit_total_cents'] / 100:,.2f}</b> in store credit, if the cards are in the condition you chose.",
+             _quote_lines(quote["lines"]),
+             f"The quote is valid until <b>{escape(valid_until)}</b>. Bring the cards to the store and give us your quote "
+             f"number (#{quote['id']}). We check them at the counter; a card in another condition gets another price."],
+            ("See my quote", url), "You get this email because you sent a list at sectorseven.mx/vende.")
+
+
+TEMPLATES[("buylist_quote", "es")] = _buylist_quote_es
+TEMPLATES[("buylist_quote", "en")] = _buylist_quote_en
+
+
 def render(template: str, locale: str, **ctx) -> tuple[str, str, str]:
     fn = TEMPLATES.get((template, locale)) or TEMPLATES[(template, "es")]
     subject, paragraphs, button, footer = fn(**ctx)

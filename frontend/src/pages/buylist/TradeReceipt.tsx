@@ -12,6 +12,7 @@ export interface Trade {
   customer: { id: number; name: string; code: string | null; credit_cents: number; points_cents: number; points: number; email: string; phone: string | null } | null; notes: string | null; payout_method: string; payout_reference: string | null
   cash_offer_cents: number; credit_offer_cents: number; total_payout_cents: number; staff_name: string | null
   created_at: string | null; accepted_at: string | null; flagged_count: number; units: number; lines: TradeLine[]
+  quote_id?: number | null
 }
 export interface TradeReceiptData { store: { store_name: string; address: string; rfc: string }; trade: Trade }
 

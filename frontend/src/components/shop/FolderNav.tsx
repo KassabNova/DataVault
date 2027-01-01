@@ -114,6 +114,7 @@ export function FolderNav() {
           )
         })}
         <Link to="/ludoteca" className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:text-white"><CategoryIcon id="board_game" className="w-4 h-4" />Ludoteca</Link>
+        <Link to="/vende" className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:text-white">Vende</Link>
         <Link to="/visitanos" className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:text-white"><CategoryIcon id="visit" className="w-4 h-4" />Visítanos</Link>
       </div>
       {current && (
@@ -147,6 +148,7 @@ export function FolderAccordion({ onNavigate }: { onNavigate: () => void }) {
         </div>
       ))}
       <Link to="/ludoteca" className="flex items-center gap-3 py-3 text-white"><CategoryIcon id="board_game" className="w-5 h-5 text-s7-neon" />Ludoteca</Link>
+      <Link to="/vende" className="flex items-center gap-3 py-3 text-white">Vende tus cartas</Link>
       <Link to="/visitanos" className="flex items-center gap-3 py-3 text-white"><CategoryIcon id="visit" className="w-5 h-5 text-s7-neon" />Visítanos</Link>
     </div>
   )

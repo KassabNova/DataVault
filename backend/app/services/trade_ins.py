@@ -179,6 +179,8 @@ async def accept(db: AsyncSession, trade: TradeIn, payout_method: str, staff_id:
     trade.payout_reference = (reference or "").strip() or None
     trade.accepted_at, trade.accepted_by = datetime.utcnow(), staff_id
     await db.flush()
+    from app.buylist import online
+    await online.trade_closed(db, trade, accepted=True)      # E14: closes the online quote it came from
     return trade
 
 
@@ -186,6 +188,8 @@ async def cancel(db: AsyncSession, trade: TradeIn) -> TradeIn:
     _editable(trade)
     trade.status, trade.updated_at = "cancelled", datetime.utcnow()
     await db.flush()
+    from app.buylist import online
+    await online.trade_closed(db, trade, accepted=False)     # E14: the quote goes back to «enviada» while valid
     return trade
 
 
@@ -211,6 +215,7 @@ async def to_dict(db: AsyncSession, trade: TradeIn) -> dict:
         "cash_offer_cents": trade.cash_offer_cents, "credit_offer_cents": trade.credit_offer_cents,
         "total_payout_cents": trade.total_payout_cents, "shift_id": trade.shift_id, "staff_name": staff.name if staff else None,
         "created_at": iso(trade.created_at), "updated_at": iso(trade.updated_at), "accepted_at": iso(trade.accepted_at),
+        "quote_id": trade.quote_id,
         "flagged_count": sum(1 for l in lines if l.flagged), "units": sum(l.quantity for l in lines),
         "lines": [{
             "seq": l.seq, "card_id": l.card_id, "name": cards[l.card_id].name_en if l.card_id in cards else l.card_id,

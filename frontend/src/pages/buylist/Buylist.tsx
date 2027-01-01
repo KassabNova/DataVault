@@ -11,6 +11,8 @@ import { useConfirm } from '../../components/ConfirmDialog'
 import { Modal, type ShiftReport } from '../pos/ShiftBar'
 import { errorText, methodLabel, printReceipt, utc, type PaperSize } from '../pos/util'
 import ExclusionsPanel from '../../components/ExclusionsPanel'
+import OnlineQuotes from '../../components/buylist/OnlineQuotes'
+import WantedPanel from '../../components/buylist/WantedPanel'
 import { CustomerPicker } from '../../components/CustomerPicker'
 import { TradeReceipt, type Trade, type TradeReceiptData } from './TradeReceipt'
 import { Mascot, MascotEmpty } from '../../components/Mascot'
@@ -42,6 +44,8 @@ export default function Buylist() {
   const [receipt, setReceipt] = useState<TradeReceiptData | null>(null)
   const [history, setHistory] = useState(false)
   const [notBuying, setNotBuying] = useState(false)
+  const [quotes, setQuotes] = useState(false)
+  const [wanted, setWanted] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const saving = useRef(Promise.resolve())
   const tradeId = useRef<number | null>(null)  // the chained saves need the id the previous save created
@@ -104,7 +108,9 @@ export default function Buylist() {
   return (
     <div className="p-4 lg:p-6">
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h1 className="text-2xl font-bold mr-auto">Compras{trade && <span className="text-gray-500 font-normal text-lg"> · #{trade.id}</span>}</h1>
+        <h1 className="text-2xl font-bold mr-auto">Compras{trade && <span className="text-gray-500 font-normal text-lg"> · #{trade.id}{trade.quote_id ? ` · cotización en línea #${trade.quote_id}` : ''}</span>}</h1>
+        <button onClick={() => setQuotes(true)} className="text-sm text-indigo-400 hover:underline">Cotizaciones en línea</button>
+        <button onClick={() => setWanted(true)} className="text-sm text-indigo-400 hover:underline">Buscamos</button>
         <button onClick={() => setNotBuying(true)} className="text-sm text-indigo-400 hover:underline">No compramos</button>
         <button onClick={() => setHistory(true)} className="text-sm text-indigo-400 hover:underline">Compras anteriores</button>
         {trade && <button onClick={discard} className="text-sm text-red-400 hover:underline">Cancelar compra</button>}
@@ -192,6 +198,11 @@ export default function Buylist() {
         onDone={async t => { reset(); api.get('/shifts/current').then(r => setShift(r.data.shift)).catch(() => {}); await openReceipt(t.id) }} />}
       {receipt && <ReceiptDialog data={receipt} onClose={() => setReceipt(null)} />}
       {notBuying && <Modal title="No compramos" onClose={() => { setNotBuying(false); if (trade) save({ lines })}} wide><ExclusionsPanel /></Modal>}
+      {quotes && <Modal title="Cotizaciones en línea" onClose={() => setQuotes(false)} wide><OnlineQuotes onOpen={async id => {
+        setQuotes(false)
+        try { const { data } = await api.get<Trade>(`/trade-ins/${id}`); localStorage.setItem(DRAFT_KEY, String(id)); setTrade(data) } catch (e) { toast(errorText(e), 'error') }
+      }} /></Modal>}
+      {wanted && <Modal title="Buscamos" onClose={() => setWanted(false)} wide><WantedPanel /></Modal>}
       {history && <HistoryDialog onClose={() => setHistory(false)} onOpen={id => { setHistory(false); openReceipt(id) }} />}
     </div>
   )

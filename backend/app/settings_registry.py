@@ -97,6 +97,16 @@ register(SettingDef(key="buylist_non_english_pct", kind="int", default=100, min=
                     label="Oferta para cartas en otro idioma (%)", description="Sobre la oferta en inglés.", group="buylist"))
 register(SettingDef(key="buylist_round_cents", kind="int", default=100, min=1, max=10000,
                     label="Redondeo de ofertas hacia abajo (centavos)", group="buylist"))
+register(SettingDef(key="buylist_online_enabled", kind="bool", default=True, group="buylist",
+                    label="Compras en línea (/vende)", description="Apagado: /vende explica que está en pausa y no muestra ofertas."))
+register(SettingDef(key="buylist_quote_days", kind="int", default=3, min=1, max=60, group="buylist",
+                    label="Vigencia de las cotizaciones en línea (días)"))
+register(SettingDef(key="buylist_max_per_card", kind="int", default=10, min=1, max=999, group="buylist",
+                    label="Máximo de copias de una carta por cotización en línea"))
+register(SettingDef(key="buylist_online_pct", kind="int", default=100, min=0, max=150, group="buylist",
+                    label="Oferta en línea (% de la oferta en mostrador)", description="100 = igual que en mostrador."))
+register(SettingDef(key="buylist_quotes_per_day", kind="int", default=5, min=1, max=100, group="buylist",
+                    label="Cotizaciones en línea por cliente al día"))
 register(SettingDef(key="buylist_flag_cents", kind="int", default=20000, min=0, max=10000000,
                     label="Revisar en persona ofertas desde (centavos)",
                     description="Las cartas con oferta igual o mayor se marcan para revisar autenticidad y condición.", group="buylist"))
