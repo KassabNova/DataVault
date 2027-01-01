@@ -155,8 +155,8 @@ converted by the `image_variants` task. This amends E7 R4.4 ("never overwrite or
 the WebP is the original from now on. The exact PNG can always be downloaded again.
 
 **Decision (owner):** an «Emparejar» page (`/tienda/emparejar`, owner) lists MTG TCGCSV singles that no catalog card
-holds the TCGplayer id of, so their TCGCSV price goes nowhere. Art cards, tokens/emblems and products without a
-number (~9,800 of ~13,400 on 2027-01-01) are sorted out by `kind` and hidden by default: "mostly art cards and
+holds the TCGplayer id of, so their TCGCSV price goes nowhere. Art cards, tokens/emblems, Jumpstart theme and minigame cards
+and products without a number (~10,200 of ~13,400 on 2027-01-01) are sorted out by `kind` and hidden by default: "mostly art cards and
 tokens, so we can ignore those". The games panel counts only the rest. A match gives the card the id (or the
 etched id), the Scryfall sync keeps a manual id when Scryfall has none, and "Deshacer" removes it. Expected to be
 used rarely; it exists to review whether any of them is worth fixing.

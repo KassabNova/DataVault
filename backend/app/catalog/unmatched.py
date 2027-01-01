@@ -19,7 +19,7 @@ from app.models.card import Card
 from app.models.catalog import TcgcsvUnmatched
 from app.models.game import CardSet
 
-KINDS = ("other", "art", "token", "no_number")
+KINDS = ("other", "art", "token", "helper", "no_number")
 
 
 class Conflict(ValueError):
@@ -32,6 +32,8 @@ def kind_of(name: str, number: str | None) -> str:
         return "art"
     if "token" in n or "emblem" in n:
         return "token"
+    if "theme card" in n or "minigame" in n or "helper card" in n:   # Jumpstart theme cards, AFR minigames, helpers
+        return "helper"
     if not (number or "").strip():
         return "no_number"
     return "other"

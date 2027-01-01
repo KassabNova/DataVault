@@ -106,7 +106,7 @@ export default function GamesPanel() {
                       </div>
                     ))}
                     {g.unclassified_sealed > 0 && <div>{g.unclassified_sealed} productos sellados sin tipo (se podrán clasificar a mano).</div>}
-                    {!!g.unmatched?.open.other && <div>{n(g.unmatched.open.other)} cartas de TCGCSV sin carta en el catálogo, sin contar {n((g.unmatched.open.art ?? 0) + (g.unmatched.open.token ?? 0) + (g.unmatched.open.no_number ?? 0))} de arte, fichas o sin número. <a href="/tienda/emparejar" className="text-indigo-600">Revisar en Emparejar →</a></div>}
+                    {!!g.unmatched?.open.other && <div>{n(g.unmatched.open.other)} cartas de TCGCSV sin carta en el catálogo, sin contar {n((g.unmatched.open.art ?? 0) + (g.unmatched.open.token ?? 0) + (g.unmatched.open.helper ?? 0) + (g.unmatched.open.no_number ?? 0))} de arte, fichas, temáticas o sin número. <a href="/tienda/emparejar" className="text-indigo-600">Revisar en Emparejar →</a></div>}
                   </td>
                 </tr>
               ),

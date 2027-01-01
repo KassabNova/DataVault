@@ -94,7 +94,7 @@ class TcgcsvUnmatched(Base):
     number: Mapped[str | None] = mapped_column(String)
     rarity: Mapped[str | None] = mapped_column(String)
     image_url: Mapped[str | None] = mapped_column(String)
-    kind: Mapped[str] = mapped_column(String, nullable=False)     # other | art | token | no_number
+    kind: Mapped[str] = mapped_column(String, nullable=False)     # other | art | token | helper | no_number
     status: Mapped[str] = mapped_column(String, nullable=False, default="open")   # open | ignored | matched
     card_id: Mapped[str | None] = mapped_column(String)           # when matched
     etched: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

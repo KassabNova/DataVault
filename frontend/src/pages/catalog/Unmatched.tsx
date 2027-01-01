@@ -19,7 +19,7 @@ interface Counts { open: Record<string, number>; ignored: number; matched: numbe
 interface Data { items: Item[]; total: number; page: number; page_size: number; counts: Counts }
 interface Hit { id: string; name: string; set_id: string; collector_number: string; image_url: string | null }
 
-const KINDS: [string, string][] = [['other', 'Por revisar'], ['art', 'Cartas de arte'], ['token', 'Fichas y emblemas'], ['no_number', 'Sin número'], ['all', 'Todas']]
+const KINDS: [string, string][] = [['other', 'Por revisar'], ['art', 'Cartas de arte'], ['token', 'Fichas y emblemas'], ['helper', 'Temáticas y minijuegos'], ['no_number', 'Sin número'], ['all', 'Todas']]
 const STATUSES: [string, string][] = [['open', 'Pendientes'], ['matched', 'Emparejadas'], ['ignored', 'Ignoradas'], ['all', 'Todas']]
 const field = 'bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-2 py-1 text-sm'
 const n = (v: number) => v.toLocaleString('es-MX')
@@ -97,7 +97,7 @@ export default function Unmatched() {
           <h1 className="text-2xl font-bold">Emparejar cartas de TCGCSV</h1>
           <p className="text-sm text-gray-500 max-w-3xl">
             Productos sueltos de Magic en TCGCSV que no tienen carta en el catálogo (el catálogo de Magic viene de Scryfall), así que su precio de TCGCSV no se usa.
-            Las cartas de arte, fichas y productos sin número casi nunca se venden sueltos; por eso «Por revisar» muestra solo el resto.
+            Las cartas de arte, fichas, cartas temáticas o de minijuegos y productos sin número casi nunca se venden sueltos; por eso «Por revisar» muestra solo el resto.
             Al emparejar, la carta toma ese id de TCGplayer y su precio se aplica en la próxima sincronización.
           </p>
         </div>

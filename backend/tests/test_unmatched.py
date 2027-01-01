@@ -28,7 +28,9 @@ ROWS = [row(1001, "Carta 1", "1"), row(5001, "Carta 3 (Borderless)", "3"), row(5
 
 def test_kind_and_base_name():
     assert [kind_of(r["name"], r["extNumber"]) for r in ROWS[1:]] == ["other", "token", "art", "no_number"]
-    assert kind_of("Ajani Emblem", "E1") == "token" and base_name("Sol Ring (Borderless) [Foil]") == "sol ring"
+    assert kind_of("Ajani Emblem", "E1") == "token" and kind_of("Liliana Theme Card", "3") == "helper"
+    assert kind_of("Magic Minigame: Mimic Match", "4") == "helper"
+    assert base_name("Sol Ring (Borderless) [Foil]") == "sol ring"
 
 
 async def _apply(db, rows=ROWS):
@@ -46,7 +48,7 @@ async def test_list_match_ignore_and_survives_scryfall(db, client):
     await db.commit()
     assert (await _apply(db))["singles_unmatched"] == 4
     r = (await client.get("/api/v1/admin/unmatched")).json()
-    assert r["counts"]["open"] == {"other": 1, "art": 1, "token": 1, "no_number": 1} and r["total"] == 1
+    assert r["counts"]["open"] == {"other": 1, "art": 1, "token": 1, "helper": 0, "no_number": 1} and r["total"] == 1
     it = r["items"][0]
     assert it["tcgplayer_id"] == 5001 and it["set_id"] == "mtg:eoe" and it["candidates"][0]["id"] == "mtg:eoe:3"
     assert (await client.get("/api/v1/admin/unmatched?kind=all")).json()["total"] == 4
