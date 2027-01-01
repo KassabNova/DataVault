@@ -371,10 +371,37 @@ it can be deleted at any time and rebuilt with the `image_variants` task.
 
 ## Checklist before opening to the public
 
-- [ ] `TCG_ENV=production` and a generated `TCG_SECRET_KEY` in `backend/.env`
-- [ ] New Brevo API key (not the development one); sender verified
-- [ ] `TCG_PUBLIC_BASE_URL=https://sectorseven.mx`
-- [ ] Owner account created; test employee and test customer removed or deactivated
-- [ ] Store info filled in **Configuración → Tienda online · Visítanos**
-- [ ] Phone on mobile data: shop loads, `/tienda` asks for login, login works, logout works
-- [ ] Backup disk mounted with its marker; a manual run of the nightly backup says ok
+State checked on the development server on 2027-01-01. Open items after opening are in [NEXT.md](NEXT.md).
+
+### Server and `backend/.env`
+- [ ] `TCG_ENV=production` (was `development`)
+- [ ] A generated `TCG_SECRET_KEY` (the app refuses to start in production without it)
+- [ ] `TCG_PUBLIC_BASE_URL=https://sectorseven.mx` (was `http://localhost:8080`; email links, sitemap and SEO use it)
+- [ ] New Brevo API key (not the development one); sender verified on the domain
+- [ ] DNS pointed and the Cloudflare Tunnel running (sections 5–6)
+- [ ] Start at boot: `deploy/install-service.sh` (section 7)
+- [ ] Backup disk mounted at the backup folder with its `.tcg-backup-disk` marker; a manual run of the nightly backup says ok (section 8). On Sundays it also copies `history.db` (keeps 8)
+- [ ] Images: `TCG_IMAGES_HOST_DIR` on a disk with ≥ 60 GB free, then **Descargar imágenes al servidor** on (section 11, ~1½ days); run `image_mirror_verify` when it finishes
+
+### Store settings and content (Configuración)
+- [x] Store address and phone (Tienda online · Visítanos)
+- [ ] Confirm the exchange rate (19.80 on 2027-01-01): every suggested price depends on it
+- [ ] Review the Magic pricing markup (×1.01; Card Kingdom-like prices are about ×1.10)
+- [ ] Review the privacy notice, terms and layaway (apartados) texts: they are defaults
+- [ ] Private-event prices (empty)
+- [ ] Ludoteca included drink product (not set)
+- [ ] BoardGameGeek token (not set)
+- [ ] Wizards store id: only once the store is in WPN (never another store's id)
+- [ ] Condition guide (E15): review the texts, add photos when possible
+
+### Remove test data
+- [ ] The test «Buscamos» posting (Sheoldred DMU #107 at precio completo), live on /vende
+- [ ] Test stock: Sheoldred SKUs `CA-MTG-000001…5`, `CA-RB-000001` and the sealed SKUs that aren't real
+- [ ] Stock alerts of the test customer (ckassabandre@hotmail.com), the cancelled online quote #1, and that customer if it isn't a real account
+
+### Before opening the doors
+- [ ] Phone on mobile data: shop loads, `/tienda` asks for login, login and logout work
+- [ ] One online reservation end to end: reserve, pick up and pay in Caja
+- [ ] One counter purchase in Compras, paid in cash and once in store credit
+- [ ] Print a shelf label and scan its code (`CA-…`, `SE-…`) in Caja
+- [ ] Optional: `VACUUM` the main database with the store closed if it grew a lot (it took 22 s for 823 → 602 MB)

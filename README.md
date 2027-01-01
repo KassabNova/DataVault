@@ -46,7 +46,7 @@ npm install
 
 ## Deploying to the store server
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): production `backend/.env`, one-worker rule, first owner, moving DNS from Squarespace to Cloudflare, the Cloudflare Tunnel (`docker compose --profile tunnel up -d`), Brevo domain, updates, backups and a go-live checklist.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (go-live checklist at the end) and [docs/NEXT.md](docs/NEXT.md) (what is left to do): production `backend/.env`, one-worker rule, first owner, moving DNS from Squarespace to Cloudflare, the Cloudflare Tunnel (`docker compose --profile tunnel up -d`), Brevo domain, updates, backups and a go-live checklist.
 
 ## Running
 
