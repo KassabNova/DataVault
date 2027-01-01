@@ -14,7 +14,7 @@ DIGITS = 6
 
 def prefix(category_id: str | None, game_id: str | None) -> str:
     cat = CATEGORY.get(category_id or "", "OT")
-    if cat == "CA":
+    if cat == "CA" or (cat == "SE" and game_id):          # cards and sealed carry the game (owner 2027-01-01)
         g = GAME.get(game_id or "") or (game_id or "X")[:3].upper()
         return f"{cat}-{g}"
     return cat

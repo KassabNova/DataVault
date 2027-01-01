@@ -112,6 +112,9 @@ register(SettingDef(key="menu_set_overrides", kind="str", default="{}", group="m
                     label="Menú TCG: sets fijados y ocultos (JSON)", description="Se edita en Configuración → Menú TCG."))
 register(SettingDef(key="menu_newest_sets", kind="str", default="", group="menu_internal",
                     label="Menú TCG: sets calculados (caché)", description="Lo escribe la tarea menu_newest_sets."))
+register(SettingDef(key="price_history_weeks", kind="int", default=52, min=0, max=1040, group="pricing",
+                    label="Historial de precios semanal (semanas)",
+                    description="Cuánto se guarda un punto por semana de cada carta (≥ US$1, en existencia o en «Buscamos»). 0 = siempre."))
 register(SettingDef(key="buylist_online_enabled", kind="bool", default=True, group="buylist",
                     label="Compras en línea (/vende)", description="Apagado: /vende explica que está en pausa y no muestra ofertas."))
 register(SettingDef(key="buylist_quote_days", kind="int", default=3, min=1, max=60, group="buylist",

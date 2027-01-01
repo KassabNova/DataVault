@@ -254,6 +254,10 @@ class TcgcsvSyncHandler(JobHandler):
                     state.last_status = "partial" if g["failed"] else "ok"
                 await db.commit()
                 store.set_data_date(game_id, g["data_date"])
+            from app.pricing import history                  # E17: change points and trends for today's prices
+            for day in sorted({g["data_date"] for g in by_game.values() if g.get("data_date")}):
+                _merge(ctx.summary["stats"], {f"history_{k}": v for k, v in (await history.update(db, "tcgcsv", day)).items()})
+                await db.commit()
             from app.catalog.slugs import fill_all as fill   # readable URLs and costs for new cards
             ctx.summary["slugs_added"] = await fill(db)
             await db.commit()

@@ -26,6 +26,12 @@ class ScryfallSync(JobHandler):
         new = await adapter._import_cards(path, None)            # INSERT OR IGNORE: only new printings are added
         async with ctx.session_factory() as db:
             stats = await apply_bulk(db, iter_bulk_cards(path))
+            from app.pricing import history                  # E17
+            from app.store_time import today
+            from sqlalchemy import text
+            day = (await db.execute(text(
+                "SELECT MAX(data_date) FROM current_price WHERE source = 'scryfall'"))).scalar() or today().isoformat()
+            stats["history"] = await history.update(db, "scryfall", day)
             from app.catalog.slugs import fill_all as fill
             stats["slugs_added"] = await fill(db)
             await db.commit()

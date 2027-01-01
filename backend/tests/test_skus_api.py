@@ -310,7 +310,7 @@ async def test_repricing_page_accept_dismiss_and_min_amount(client, db):
 async def test_readable_codes_per_prefix(client, db):
     from app.catalog.sku_codes import next_code, prefix
     from app.services.skus import lookup
-    assert prefix("single", "mtg") == "CA-MTG" and prefix("sealed", "mtg") == "SE" and prefix("drink", None) == "BE"
+    assert prefix("single", "mtg") == "CA-MTG" and prefix("sealed", "mtg") == "SE-MTG" and prefix("sealed", None) == "SE" and prefix("drink", None) == "BE"
     assert prefix("single", "nuevo") == "CA-NUE" and prefix("rara", None) == "OT"
     a = (await post(client, category_id="drink", name="Agua", shelf_price_cents=2000)).json()
     b = (await post(client, category_id="drink", name="Refresco", shelf_price_cents=3000)).json()
