@@ -155,10 +155,12 @@ export default function Vende() {
                           {o.wanted_bonus_pct > 0 && <span className="text-[10px] bg-s7-neon text-s7-ink font-bold px-1">BUSCAMOS +{o.wanted_bonus_pct} %</span>}
                         </div>
                         {o.excluded_reason || !o.offer_cents ? <p className="text-gray-500">{o.excluded_reason ?? 'No la compramos ahora'}</p> : (
-                          <div className="flex items-center gap-2">
-                            <span className="text-white font-semibold">{formatMXN(o.offer_cents)}</span>
-                            <span className="text-s7-cyan">{formatMXN(o.credit_offer_cents)} crédito</span>
-                            <button onClick={() => add(t, o)} className="ml-auto text-s7-neon hover:text-white" aria-label={`Agregar ${t.name} ${finishName(o.finish)}`}>+ Agregar</button>
+                          <div className="flex items-end gap-2">
+                            <div className="leading-tight">
+                              <span className="block text-white font-semibold">{formatMXN(o.offer_cents)}</span>
+                              <span className="block text-s7-cyan text-[11px]">{formatMXN(o.credit_offer_cents)} crédito</span>
+                            </div>
+                            <button onClick={() => add(t, o)} className="ml-auto whitespace-nowrap border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink px-2 py-0.5" aria-label={`Agregar ${t.name} ${finishName(o.finish)}`}>+ Agregar</button>
                           </div>
                         )}
                         {o.flagged && <p className="text-[10px] text-amber-400">Precio final al revisar la carta</p>}
