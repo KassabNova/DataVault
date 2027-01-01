@@ -1,0 +1,2 @@
+ENV_ONLY=0
+LOCAL_URL="${SETUP_LOCAL_URL:-http://localhost}"   

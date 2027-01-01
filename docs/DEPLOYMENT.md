@@ -75,9 +75,22 @@ server, with these differences:
 ```bash
 git clone https://github.com/KassabNova/DataVault.git tcg-store
 cd tcg-store
-cp backend/.env.example backend/.env
-chmod 600 backend/.env
+deploy/setup.sh            # asks for everything below, writes both .env files, starts the store (sections 2, 3 and 10)
 ```
+
+`deploy/setup.sh` is the easy path: it checks Docker, asks for the mode, public address, email, disks and tunnel
+token, writes `backend/.env` and `./.env` (`chmod 600`, old ones kept as `.env.bak-<time>`), builds and starts the
+containers, and then either restores a data bundle (section 10) or creates the owner, turns on the games and
+downloads the catalogs. `deploy/setup.sh --env-only` only writes the files. To do it by hand instead:
+
+```bash
+cp backend/.env.example backend/.env && cp .env.example .env
+chmod 600 backend/.env .env
+```
+
+`backend/.env.example` and `.env.example` show every variable with an example value. Only secrets and
+machine-specific paths live there; everything else (prices, markups, store info, texts) is in the database,
+under Configuración, and travels in the data bundle.
 
 Edit `backend/.env`:
 

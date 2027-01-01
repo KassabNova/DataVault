@@ -59,6 +59,32 @@ async def reset_staff_password(email: str, password: str | None) -> None:
             print(f"Enlace para crear la contraseña (48 h): {accounts.link_url(token)}")
 
 
+async def run_job(name: str, params: dict) -> int:
+    """Run a scheduled job now and wait for it (used by deploy/setup.sh)."""
+    import app.jobs.handlers  # noqa: F401  registers every job
+    from app.jobs.runner import create_run, execute_run, sync_jobs
+    async with async_session() as db:
+        await sync_jobs(db)
+        await db.commit()
+        run = await create_run(db, name, "cli", params)
+    done = await execute_run(async_session, run.id)
+    print(f"{name}: {done.status}" + (f" — {done.error}" if done.error else ""))
+    return 0 if done.status == "succeeded" else 1
+
+
+async def enable_games(ids: list[str]) -> None:
+    from datetime import datetime
+    from app.models.game import Game
+    async with async_session() as db:
+        for g in (await db.execute(select(Game))).scalars():
+            want = g.id in ids
+            if want and not g.enabled:
+                g.enabled_at = datetime.utcnow()
+            g.enabled = want
+        await db.commit()
+        print("enabled:", ", ".join(g.id for g in (await db.execute(select(Game).where(Game.enabled.is_(True)))).scalars()))
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m app.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -69,7 +95,18 @@ def main(argv=None) -> None:
     r = sub.add_parser("reset-staff-password")
     r.add_argument("--email", required=True)
     r.add_argument("--password", nargs="?", const="__ask__")
+    j = sub.add_parser("run-job")
+    j.add_argument("name")
+    j.add_argument("--params", default="{}", help="JSON")
+    g = sub.add_parser("enable-games")
+    g.add_argument("ids", help="comma list, e.g. riftbound,mtg,pokemon")
     args = ap.parse_args(argv)
+    if args.cmd == "run-job":
+        import json
+        sys.exit(asyncio.run(run_job(args.name, json.loads(args.params))))
+    if args.cmd == "enable-games":
+        asyncio.run(enable_games([x.strip() for x in args.ids.split(",") if x.strip()]))
+        return
     password = _ask_password() if args.password == "__ask__" else args.password
     if args.cmd == "create-owner":
         asyncio.run(create_owner(args.name, args.email, password))
