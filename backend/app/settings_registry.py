@@ -97,6 +97,21 @@ register(SettingDef(key="buylist_non_english_pct", kind="int", default=100, min=
                     label="Oferta para cartas en otro idioma (%)", description="Sobre la oferta en inglés.", group="buylist"))
 register(SettingDef(key="buylist_round_cents", kind="int", default=100, min=1, max=10000,
                     label="Redondeo de ofertas hacia abajo (centavos)", group="buylist"))
+from app.catalog.conditions import CONDITIONS as _CONDS, SPECIAL as _SPECIAL  # noqa: E402
+for _code, _c in _CONDS.items():
+    register(SettingDef(key=f"condition_{_code.lower()}_text", kind="str", default=_c["text"], group="conditions",
+                        label=f"{_code} · {_c['name']} (texto)", description="Se muestra en /condiciones."))
+    register(SettingDef(key=f"condition_{_code.lower()}_photo", kind="str", default="", group="conditions",
+                        label=f"{_code} · foto", description="Se sube desde la guía (Configuración → Condiciones). Vacío: dibujo."))
+register(SettingDef(key="condition_special_text", kind="str", default=_SPECIAL, group="conditions",
+                    label="Casos especiales (texto)", description="Un caso por línea."))
+register(SettingDef(key="menu_upcoming_days", kind="int", default=30, min=0, max=180, group="store",
+                    label="Menú TCG: días antes del lanzamiento para «Preventa»",
+                    description="Un set sale en el menú antes de su fecha solo si hay un sellado de él en existencia."))
+register(SettingDef(key="menu_set_overrides", kind="str", default="{}", group="menu_internal",
+                    label="Menú TCG: sets fijados y ocultos (JSON)", description="Se edita en Configuración → Menú TCG."))
+register(SettingDef(key="menu_newest_sets", kind="str", default="", group="menu_internal",
+                    label="Menú TCG: sets calculados (caché)", description="Lo escribe la tarea menu_newest_sets."))
 register(SettingDef(key="buylist_online_enabled", kind="bool", default=True, group="buylist",
                     label="Compras en línea (/vende)", description="Apagado: /vende explica que está en pausa y no muestra ofertas."))
 register(SettingDef(key="buylist_quote_days", kind="int", default=3, min=1, max=60, group="buylist",

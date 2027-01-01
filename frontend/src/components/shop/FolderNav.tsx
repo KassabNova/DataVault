@@ -12,7 +12,9 @@ const BG_OCCASIONS: [string, string, string][] = [
   ['para-fiestas', 'Para fiestas', 'Muchos jugadores, muchas risas'], ['familiares', 'Familiares', 'Para jugar con los niños'],
   ['estrategicos', 'Estratégicos', 'Para pensar en serio'], ['en-espanol', 'En español', 'Caja y reglas en español'],
 ]
-interface Entry { to: string; label: string; hint?: string; dot?: string; icon?: string; chips?: { to: string; label: string }[] }
+interface Entry { to: string; label: string; hint?: string; dot?: string; icon?: string; chips?: { to: string; label: string }[]
+  sets?: { to: string; sealed: string; label: string; icon: string | null; badge: string | null }[] }
+const BADGE: Record<string, string> = { preventa: 'Preventa', nuevo: 'Nuevo' }
 interface Folder { id: FolderId; label: string; icon: string; blurb: string; entries: Entry[]; footer?: Entry }
 
 function useFolders(): Folder[] {
@@ -26,6 +28,7 @@ function useFolders(): Folder[] {
       entries: data.games.map(g => ({
         to: `/carta/${g.id}`, label: g.name, dot: gameStyle(g.id).accent,
         chips: [{ to: `/carta/${g.id}`, label: 'Sets' }, { to: `/catalogo?game=${g.id}&type=single`, label: 'Cartas' }, { to: `/sellado/${g.id}`, label: 'Sellado' }],
+        sets: (data.newest_sets?.[g.id] ?? []).filter(s => s.slug).map(s => ({ to: `/carta/${s.slug}?in_stock=1`, sealed: `/sellado/${s.slug}`, label: s.name, icon: s.icon, badge: s.badge })),
       })),
       footer: { to: '/sellado', label: 'Todo el sellado por juego y set →' },
     },
@@ -64,6 +67,13 @@ function Panel({ f }: { f: Folder }) {
               <Link to={e.to} className="block text-white group-hover/entry:text-s7-neon">{e.label}</Link>
               {e.hint && <span className="block text-xs text-gray-400">{e.hint}</span>}
               {e.chips && <span className="flex gap-2 mt-0.5">{e.chips.map(c => <Link key={c.to} to={c.to} className="text-[11px] font-s7-mono uppercase text-gray-400 hover:text-white">{c.label}</Link>)}</span>}
+              {e.sets && e.sets.length > 0 && <span className="block mt-1 space-y-0.5">{e.sets.map(s => (
+                <span key={s.to} className="flex items-center gap-1.5 text-xs">
+                  {s.icon ? <img src={s.icon} alt="" className="w-3.5 h-3.5 invert opacity-70" /> : <span className="w-3.5" />}
+                  <Link to={s.to} className="text-gray-300 hover:text-s7-neon truncate">{s.label}</Link>
+                  {s.badge && <span className={`text-[9px] font-bold uppercase px-1 ${s.badge === 'preventa' ? 'bg-s7-pink text-white' : 'bg-s7-neon text-s7-ink'}`}>{BADGE[s.badge]}</span>}
+                  <Link to={s.sealed} className="text-[10px] font-s7-mono uppercase text-gray-500 hover:text-white ml-auto">Sellado</Link>
+                </span>))}</span>}
             </span>
           </li>
         ))}

@@ -47,6 +47,7 @@ class SkuCreate(BaseModel):
     condition: str | None = None
     language: str | None = None
     finish: str | None = None
+    marks: list[str] = []
     catalog_product_id: str | None = None
     tax_category_id: str | None = None
     shelf_price_cents: int | None = Field(None, ge=0)

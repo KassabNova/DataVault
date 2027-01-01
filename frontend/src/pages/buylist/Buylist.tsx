@@ -11,6 +11,7 @@ import { useConfirm } from '../../components/ConfirmDialog'
 import { Modal, type ShiftReport } from '../pos/ShiftBar'
 import { errorText, methodLabel, printReceipt, utc, type PaperSize } from '../pos/util'
 import ExclusionsPanel from '../../components/ExclusionsPanel'
+import { CONDITION_SHORT } from '../../services/conditions'
 import OnlineQuotes from '../../components/buylist/OnlineQuotes'
 import WantedPanel from '../../components/buylist/WantedPanel'
 import { CustomerPicker } from '../../components/CustomerPicker'
@@ -111,6 +112,7 @@ export default function Buylist() {
         <h1 className="text-2xl font-bold mr-auto">Compras{trade && <span className="text-gray-500 font-normal text-lg"> · #{trade.id}{trade.quote_id ? ` · cotización en línea #${trade.quote_id}` : ''}</span>}</h1>
         <button onClick={() => setQuotes(true)} className="text-sm text-indigo-400 hover:underline">Cotizaciones en línea</button>
         <button onClick={() => setWanted(true)} className="text-sm text-indigo-400 hover:underline">Buscamos</button>
+        <a href="/condiciones" target="_blank" rel="noreferrer" className="text-sm text-indigo-400 hover:underline">Guía de condiciones</a>
         <button onClick={() => setNotBuying(true)} className="text-sm text-indigo-400 hover:underline">No compramos</button>
         <button onClick={() => setHistory(true)} className="text-sm text-indigo-400 hover:underline">Compras anteriores</button>
         {trade && <button onClick={discard} className="text-sm text-red-400 hover:underline">Cancelar compra</button>}
@@ -157,7 +159,7 @@ export default function Buylist() {
                         </div>
                       </div>
                     </td>
-                    <td className="p-2"><select value={l.condition} onChange={e => patch(i, { condition: e.target.value })} className={field}>{CONDITIONS.map(c => <option key={c}>{c}</option>)}</select></td>
+                    <td className="p-2"><select value={l.condition} onChange={e => patch(i, { condition: e.target.value })} className={field} title={CONDITION_SHORT[l.condition]}>{CONDITIONS.map(c => <option key={c} title={CONDITION_SHORT[c]}>{c}</option>)}</select></td>
                     <td className="p-2"><select value={l.finish} onChange={e => patch(i, { finish: e.target.value })} className={field}>
                       {FINISHES.map(f => <option key={f} value={f}>{finishName(f)}</option>)}</select></td>
                     <td className="p-2"><select value={l.language} onChange={e => patch(i, { language: e.target.value })} className={field}>{LANGS.map(x => <option key={x} value={x}>{x.toUpperCase()}</option>)}</select></td>

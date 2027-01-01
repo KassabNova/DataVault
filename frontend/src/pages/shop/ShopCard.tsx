@@ -24,18 +24,18 @@ interface CardDetail {
   finishes: string[]
   finish_options: FinishOption[]
   market: Record<string, { mxn: number; basis: string; source: string; stale: boolean }>
-  conditions: { condition: string; label: string; offers: Record<string, Offer> }[]
+  conditions: { condition: string; label: string; offers: Record<string, Offer>; marked?: Record<string, (Offer & { marks: string[] })[]> }[]
   in_stock: number
   other_printings: Printing[]
   other_counts: { available: number; total: number }
 }
 
-const CONDITION_HELP: Record<string, string> = {
-  NM: 'Como recién salida del sobre.',
-  LP: 'Desgaste mínimo en orillas o esquinas.',
-  MP: 'Desgaste visible, sin dobleces.',
-  HP: 'Muy jugada; puede tener marcas.',
-  DMG: 'Dañada (doblez, rasgadura o agua).',
+const CONDITION_HELP: Record<string, string> = {      // same short texts as app/catalog/conditions.py (/condiciones)
+  NM: 'Como salida del sobre. A lo mucho un desgaste mínimo en una orilla.',
+  LP: 'Poco uso: desgaste ligero en orillas y esquinas, algún rayón leve.',
+  MP: 'Uso claro: orillas gastadas, rayones, quizá un doblez menor.',
+  HP: 'Mucho uso: desgaste fuerte, dobleces o curvas, aún se juega en funda.',
+  DMG: 'Rasgaduras, daño de agua, escritura o dobleces grandes.',
 }
 const number = (n: string) => n.replace(/#\d+$/, '')
 const variantLabel = (treatment: string | null, finish: string) =>
@@ -93,7 +93,10 @@ export default function ShopCard() {
   const g = gameStyle(card.game_id)
   const option = finish_options.find(o => o.finish === finish)
   const soldOut = !option || option.sold_out
-  const rows = conditions.filter(c => c.offers[finish])
+  const rows = conditions.flatMap(c => [
+    ...(c.offers[finish] ? [{ key: c.condition, condition: c.condition, label: c.label, o: c.offers[finish], marks: [] as string[] }] : []),
+    ...(c.marked?.[finish] ?? []).map(m => ({ key: `${c.condition}-${m.id}`, condition: c.condition, label: c.label, o: m as Offer, marks: m.marks })),
+  ])
   const badge = variantLabel(card.treatment, finish)
   const add = (o: Offer) => { addItem(toCartItem(o)); toast(`${card.base_name} (${o.condition}${finish !== 'normal' ? ` ${finishName(finish)}` : ''}) → carrito`) }
   const ask = store.whatsapp
@@ -162,15 +165,16 @@ export default function ShopCard() {
 
           {rows.length > 0 && (
             <>
-              <h2 className="mt-8 mb-3 font-s7-mono text-xs uppercase tracking-[0.3em] text-s7-cyan">// precio por condición · {option?.available} disponibles</h2>
+              <h2 className="mt-8 mb-3 font-s7-mono text-xs uppercase tracking-[0.3em] text-s7-cyan">// precio por condición · {option?.available} disponibles · <Link to="/condiciones" className="normal-case tracking-normal text-s7-neon hover:text-white">¿cómo calificamos?</Link></h2>
               <div className="s7-cut-sm border border-s7-line divide-y divide-s7-line">
                 {rows.map(c => {
-                  const o = c.offers[finish]
+                  const o = c.o
                   return (
-                    <div key={c.condition} className="flex flex-wrap items-center gap-4 px-4 py-3 bg-s7-panel/60">
+                    <div key={c.key} className="flex flex-wrap items-center gap-4 px-4 py-3 bg-s7-panel/60">
                       <div className="flex-1 min-w-[10rem]">
-                        <span className="font-s7-mono text-white font-bold">{c.condition}</span>
+                        <Link to={`/condiciones#${c.condition.toLowerCase()}`} className="font-s7-mono text-white font-bold hover:text-s7-neon" title="¿Qué significa esta condición?">{c.condition}</Link>
                         <span className="ml-2 text-xs text-gray-400">{c.label}</span>
+                        {c.marks.map(m => <span key={m} className="ml-2 text-[10px] font-bold uppercase bg-s7-cyan text-s7-ink px-1">{m}</span>)}
                         <span className="block text-[11px] text-gray-500">{CONDITION_HELP[c.condition]}</span>
                       </div>
                       <div className="text-right">

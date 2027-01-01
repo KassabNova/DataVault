@@ -1,6 +1,7 @@
 // E5 task 11 (R6, R7): scanner intake. Start a batch for one sorted pile (game, condition, language),
 // feed the fi-8170 with the «Cartas» profile (docs/SCANNER.md), review only the cards the system isn't
 // sure about with the keyboard, then close (checks) and commit to stock. Filing into stacks is «Acomodar».
+import { CONDITION_SHORT } from '../services/conditions'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FINISHES, finishName } from '../services/finish'
 import { Link } from 'react-router-dom'
@@ -146,7 +147,7 @@ function StartForm({ onStarted }: { onStarted: () => void }) {
       <p className="text-xs text-gray-500 mb-3">Un montón ya separado por juego, condición e idioma. Después mete las cartas boca abajo al fi-8170 con el perfil «Cartas».</p>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label>Juego<select value={f.game_id} onChange={e => setF({ ...f, game_id: e.target.value })} className={`${field} block`}>{games.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-        <label>Condición<select value={f.condition} onChange={e => setF({ ...f, condition: e.target.value })} className={`${field} block`}>{CONDS.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label title={CONDITION_SHORT[f.condition]}>Condición<select value={f.condition} onChange={e => setF({ ...f, condition: e.target.value })} className={`${field} block`}>{CONDS.map(c => <option key={c} title={CONDITION_SHORT[c]}>{c}</option>)}</select></label>
         <label>Idioma<select value={f.language} onChange={e => setF({ ...f, language: e.target.value })} className={`${field} block`}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label>Acabado<select value={f.finish} onChange={e => setF({ ...f, finish: e.target.value })} className={`${field} block`}>{FINISHES.map(f => <option key={f} value={f}>{finishName(f)}</option>)}</select></label>
         <label>Cartas en el montón<input value={f.expected} onChange={e => setF({ ...f, expected: e.target.value.replace(/\D/g, '') })} placeholder="opcional" inputMode="numeric" className={`${field} block w-28`} /></label>
@@ -284,7 +285,7 @@ function Review({ item: i, b, onPatch, onLabel, labeled, search, setSearch, hits
         : <div><input ref={searchRef} autoFocus value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Escape' && setSearch(null)} placeholder={`Nombre (${b.game_id})…`} className={`${field} w-full`} />
           <ul className="mt-1 max-h-48 overflow-y-auto">{hits.map(h => <li key={h.id}><button onClick={() => { onPatch(i, { card_id: h.id }); setSearch(null) }} className="w-full text-left px-2 py-1 hover:bg-indigo-500/10">{h.name} <span className="text-xs text-gray-500">{h.set_id.split(':')[1]} {h.collector_number}</span></button></li>)}</ul></div>)}
       <div className="flex flex-wrap gap-2 pt-1">
-        <select value={i.condition} onChange={e => onPatch(i, { condition: e.target.value })} className={field}>{CONDS.map(c => <option key={c}>{c}</option>)}</select>
+        <select value={i.condition} onChange={e => onPatch(i, { condition: e.target.value })} className={field}>{CONDS.map(c => <option key={c} title={CONDITION_SHORT[c]}>{c}</option>)}</select>
         <select value={i.language} onChange={e => onPatch(i, { language: e.target.value })} className={field}>{LANGS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select value={i.finish} onChange={e => onPatch(i, { finish: e.target.value })} className={field}>{FINISHES.map(f => <option key={f} value={f}>{finishName(f)}</option>)}</select>
         <button onClick={() => onPatch(i, { removed: !i.removed })} className="text-xs text-red-500">{i.removed ? 'Volver a contar' : 'Quitar (x)'}</button>

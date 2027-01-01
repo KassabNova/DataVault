@@ -8,6 +8,8 @@ import TaxPanel from '../components/TaxPanel'
 import ExclusionsPanel from '../components/ExclusionsPanel'
 import MarkupPanel from '../components/MarkupPanel'
 import ExchangeRatePanel from '../components/ExchangeRatePanel'
+import ConditionPhotos from '../components/ConditionPhotos'
+import MenuSetsPanel from '../components/MenuSetsPanel'
 
 interface SettingRow {
   key: string; kind: string; group: string; label: string; description: string
@@ -15,7 +17,7 @@ interface SettingRow {
   choices: string[]; updated_at: string | null; updated_by: string | null
 }
 
-const GROUP_TITLES: Record<string, string> = { images: 'Imágenes (espejo local)', loyalty: 'Lealtad: puntos y crédito', backup: 'Respaldos', pricing: 'Precios', buylist: 'Compras / trade-in', receipt: 'Ticket', ludoteca: 'Ludoteca', locations: 'Ubicaciones: cajones, pilas y carpetas', store: 'Tienda online · Visítanos', general: 'General' }
+const GROUP_TITLES: Record<string, string> = { images: 'Imágenes (espejo local)', loyalty: 'Lealtad: puntos y crédito', backup: 'Respaldos', pricing: 'Precios', buylist: 'Compras / trade-in', receipt: 'Ticket', ludoteca: 'Ludoteca', locations: 'Ubicaciones: cajones, pilas y carpetas', store: 'Tienda online · Visítanos', conditions: 'Condiciones de las cartas', general: 'General' }
 
 function formatWhen(iso: string | null) {
   if (!iso) return 'nunca'
@@ -58,6 +60,9 @@ function SettingEditor({ s, onSaved }: { s: SettingRow; onSaved: (r: SettingRow)
               className="border dark:border-gray-700 dark:bg-gray-900 rounded px-2 py-1.5 text-sm">
               {s.choices.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
+          ) : s.kind === 'str' && String(s.default ?? '').length > 60 ? (
+            <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={5}
+              className="border dark:border-gray-700 dark:bg-gray-900 rounded px-2 py-1.5 text-sm w-[min(36rem,80vw)]" />
           ) : (
             <input value={draft} onChange={e => setDraft(e.target.value)} inputMode="decimal"
               onKeyDown={e => { if (e.key === 'Enter' && dirty) save() }}
@@ -75,9 +80,9 @@ function SettingEditor({ s, onSaved }: { s: SettingRow; onSaved: (r: SettingRow)
 }
 
 const SPECIAL: { id: string; title: string }[] = [
-  { id: 'taxes', title: 'Impuestos' }, { id: 'games', title: 'Juegos' }, { id: 'jobs', title: 'Tareas programadas' },
+  { id: 'taxes', title: 'Impuestos' }, { id: 'games', title: 'Juegos' }, { id: 'menu', title: 'Menú TCG: sets nuevos' }, { id: 'jobs', title: 'Tareas programadas' },
 ]
-const ORDER = ['store', 'pricing', 'taxes', 'buylist', 'loyalty', 'receipt', 'ludoteca', 'locations', 'games', 'jobs', 'backup', 'general']
+const ORDER = ['store', 'pricing', 'taxes', 'buylist', 'conditions', 'loyalty', 'receipt', 'ludoteca', 'locations', 'games', 'menu', 'jobs', 'backup', 'general']
 
 /** Configuración: a side menu of sections (one shown at a time) and a search across every setting. */
 export default function Settings() {
@@ -88,12 +93,12 @@ export default function Settings() {
 
   if (rows === null) return <div className="p-6 text-gray-400">Cargando...</div>
   const replace = (r: SettingRow) => setRows(rs => rs!.map(x => (x.key === r.key ? r : x)))
-  const groups = [...new Set(rows.map(r => r.group))]
+  const groups = [...new Set(rows.map(r => r.group))].filter(g => g !== 'menu_internal')
   const sections = [...groups.map(g => ({ id: g, title: GROUP_TITLES[g] ?? g })), ...SPECIAL]
     .sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99))
   const current = sections.some(x => x.id === params.get('s')) ? params.get('s')! : sections[0]?.id
   const needle = q.trim().toLowerCase()
-  const hits = needle ? rows.filter(r => `${r.label} ${r.description} ${r.key} ${GROUP_TITLES[r.group] ?? ''}`.toLowerCase().includes(needle)) : []
+  const hits = needle ? rows.filter(r => r.group !== 'menu_internal' && `${r.label} ${r.description} ${r.key} ${GROUP_TITLES[r.group] ?? ''}`.toLowerCase().includes(needle)) : []
   const count = (id: string) => rows.filter(r => r.group === id).length
   const editor = (st: SettingRow) => st.key === 'usd_to_mxn'
     ? <ExchangeRatePanel key={st.key} value={st.value} updatedAt={st.updated_at} updatedBy={st.updated_by} onSaved={replace} />
@@ -127,9 +132,10 @@ export default function Settings() {
               <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">{sections.find(x => x.id === current)?.title}</h2>
               {current === 'taxes' ? <TaxPanel /> : current === 'games' ? (
                 <><p className="text-xs text-gray-500 mb-2">Los juegos activos aparecen en catálogo, tienda, POS y escáner, y se sincronizan con TCGCSV cada día a las 21:00 UTC. Desactivar un juego no borra sus datos.</p><GamesPanel /></>
-              ) : current === 'jobs' ? <JobsPanel /> : (
+              ) : current === 'jobs' ? <JobsPanel /> : current === 'menu' ? <MenuSetsPanel /> : (
                 <div className="space-y-2">
-                  {rows.filter(r => r.group === current).map(editor)}
+                  {current === 'conditions' && <ConditionPhotos />}
+                  {rows.filter(r => r.group === current && !r.key.endsWith('_photo')).map(editor)}
                   {current === 'buylist' && <ExclusionsPanel />}
                   {current === 'pricing' && <><h3 className="text-xs font-semibold text-gray-500 uppercase pt-2">Márgenes por juego y categoría</h3><MarkupPanel /></>}
                 </div>

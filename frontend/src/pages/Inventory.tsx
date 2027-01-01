@@ -16,7 +16,9 @@ interface Single {
   id: number; code: string; name: string; card_id: string; game_id: string | null; condition: string; language: string
   finish: string; quantity: number; reserved_quantity: number; shelf_price_cents: number | null; cost_cents: number | null
   image_url: string | null; set_id?: string; collector_number?: string; rarity?: string | null; market_mxn_cents?: number | null
+  marks?: string[]
 }
+const MARK_LABEL: Record<string, string> = { signed: 'Firmada', altered: 'Alterada' }
 const PER_PAGE = 50
 const CONDITIONS = ['NM', 'LP', 'MP', 'HP', 'DMG']
 const FINISH: Record<string, string> = { ...FINISH_LABEL, normal: '' }
@@ -32,7 +34,7 @@ export default function Inventory() {
   const [total, setTotal] = useState(0)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [editing, setEditing] = useState<number | null>(null)
-  const [draft, setDraft] = useState({ quantity: '', price: '' })
+  const [draft, setDraft] = useState({ quantity: '', price: '', marks: [] as string[] })
   const [showAdd, setShowAdd] = useState(false)
 
   const load = useCallback(() => {
@@ -53,6 +55,7 @@ export default function Inventory() {
       if (!Number.isInteger(qty) || qty < s.reserved_quantity) { toast(`Cantidad inválida${s.reserved_quantity ? ` (hay ${s.reserved_quantity} apartadas)` : ''}`, 'error'); return }
       const price = draft.price.trim() ? parseMXN(draft.price) : null
       if (price !== s.shelf_price_cents) await api.patch(`/skus/${s.id}`, { shelf_price_cents: price })
+      if ([...draft.marks].sort().join() !== [...(s.marks ?? [])].sort().join()) await api.patch(`/skus/${s.id}`, { marks: draft.marks })
       await setCount(s, qty)
       setEditing(null); load()
     } catch (e) { toast(errorText(e), 'error') }
@@ -131,7 +134,13 @@ export default function Inventory() {
                       </div>
                     </div>
                   </td>
-                  <td className="p-3">{s.condition}</td>
+                  <td className="p-3">{s.condition}
+                    {editing === s.id ? (
+                      <div className="flex flex-col text-[11px] mt-1">{Object.entries(MARK_LABEL).map(([k, l]) => (
+                        <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={draft.marks.includes(k)}
+                          onChange={e => setDraft(d => ({ ...d, marks: e.target.checked ? [...d.marks, k] : d.marks.filter(x => x !== k) }))} />{l}</label>))}</div>
+                    ) : s.marks?.map(m => <span key={m} className="block text-[10px] font-bold uppercase text-cyan-500">{MARK_LABEL[m] ?? m}</span>)}
+                  </td>
                   {editing === s.id ? (
                     <>
                       <td className="p-3 text-right"><input autoFocus value={draft.quantity} onChange={e => setDraft(d => ({ ...d, quantity: e.target.value }))} inputMode="numeric" className={`${field} w-16 text-right`} /></td>
@@ -150,7 +159,7 @@ export default function Inventory() {
                       <><button onClick={() => save(s)} className="text-green-400 hover:underline text-xs mr-2">Guardar</button>
                         <button onClick={() => setEditing(null)} className="text-gray-400 hover:underline text-xs">Cancelar</button></>
                     ) : (
-                      <><button onClick={() => { setEditing(s.id); setDraft({ quantity: String(s.quantity), price: s.shelf_price_cents !== null ? String(s.shelf_price_cents / 100) : '' }) }}
+                      <><button onClick={() => { setEditing(s.id); setDraft({ quantity: String(s.quantity), price: s.shelf_price_cents !== null ? String(s.shelf_price_cents / 100) : '', marks: s.marks ?? [] }) }}
                                 className="text-indigo-400 hover:underline text-xs mr-2">Editar</button>
                         {s.quantity > 0 && <button onClick={() => remove([s.id])} className="text-red-400 hover:underline text-xs">Quitar</button>}</>
                     )}

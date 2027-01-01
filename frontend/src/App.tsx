@@ -25,6 +25,7 @@ import BrowseSealed from './pages/shop/BrowseSealed'
 import BoardGames from './pages/shop/BoardGames'
 import Ludoteca, { LudotecaGame } from './pages/shop/Ludoteca'
 import Vende from './pages/shop/Vende'
+import ConditionGuide from './pages/shop/ConditionGuide'
 import Login, { SetPassword } from './pages/auth/Login'
 import { useSession } from './app/session'
 import { SessionProvider } from './app/SessionProvider'
@@ -99,6 +100,7 @@ export default function App() {
           <Route path="ayuda/busqueda" element={<SearchHelp />} />
           <Route path="juegos-de-mesa" element={<BoardGames />} />
           <Route path="vende" element={<Vende />} />
+          <Route path="condiciones" element={<ConditionGuide />} />
           <Route path="ludoteca" element={<Ludoteca />} />
           <Route path="ludoteca/:slug" element={<LudotecaGame />} />
           <Route path="aviso-de-privacidad" element={<LegalPage doc="privacy" />} />

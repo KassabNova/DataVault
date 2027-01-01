@@ -321,7 +321,9 @@ async def home(db: AsyncSession = Depends(get_db)):
         .order_by(Event.starts_at).limit(6))).scalars().all()
     store = {k: await get_setting(db, f"store_{k}") for k in
              ("display_name", "tagline", "address", "hours", "phone", "whatsapp", "instagram", "maps_url")}
+    from app.catalog import newest_sets
     return {
+        "newest_sets": await newest_sets.cached(db),                 # E16: the TCG menu's newest sets per game
         "games": game_list,
         "categories": categories,
         "new_arrivals": arrivals,
@@ -393,15 +395,20 @@ async def card_detail(request: Request, id: str | None = None, slug: str | None 
     finishes = sorted({s.finish for s in skus} | set(market) | ({"normal"} if not market and not skus else set()),
                       key=lambda f: (f != "normal", f))
     conditions = []
+    from app.catalog.conditions import MARKS
     for cond in CONDITIONS:
-        offers = {}
+        offers, marked = {}, {}
         for f in finishes:
-            copies = [s for s in skus if s.condition == cond and s.finish == f]
+            copies = [s for s in skus if s.condition == cond and s.finish == f and not s.marks]
             if copies:
                 best = min(copies, key=lambda s: s.shelf_price_cents)
                 offers[f] = {**_card_item(best, card), "languages": sorted({s.language for s in copies}),
                              "available": sum(_available(s) for s in copies)}
-        conditions.append({"condition": cond, "label": CONDITION_LABEL[cond], "offers": offers})
+            # E15: signed / altered copies are separate rows, graded by physical condition
+            for s_ in (s for s in skus if s.condition == cond and s.finish == f and s.marks):
+                marked.setdefault(f, []).append({**_card_item(s_, card), "languages": [s_.language],
+                                                 "marks": [MARKS[m] for m in s_.marks.split(",") if m in MARKS]})
+        conditions.append({"condition": cond, "label": CONDITION_LABEL[cond], "offers": offers, "marked": marked})
 
     options = []
     for f in finishes:

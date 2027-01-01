@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import browse, images, online_buylist, seo, unmatched
+from app.routers import browse, conditions, images, online_buylist, seo, unmatched
 from app.routers import auth, buylist, cards, catalog, games, jobs, customers, dashboard, events, imports, library, locations, status, orders, stock_counts, prices, reports, sales, scan, scan_batches, scan_intake, settings as settings_router, shop, public_catalog, shifts, skus, staff_users, system, taller, tournaments
 from app.config import secret_key, settings
 from app.security.deps import require_owner, require_staff
@@ -41,11 +41,11 @@ app.add_middleware(
 
 # Every route has an audience (E0 R4, D8). tests/test_route_classification.py
 # fails if a route is added without one.
-PUBLIC = [auth.router, online_buylist.public_router, shop.router, browse.router, seo.router, orders.public_router, public_catalog.router, customers.public_router, events.public_router, taller.public_router, library.public_router, tournaments.public_router]
+PUBLIC = [auth.router, conditions.public_router, online_buylist.public_router, shop.router, browse.router, seo.router, orders.public_router, public_catalog.router, customers.public_router, events.public_router, taller.public_router, library.public_router, tournaments.public_router]
 STAFF = [dashboard.router, online_buylist.router, cards.router, catalog.router, jobs.router,
          skus.router, prices.router, sales.router, orders.router, buylist.router, scan.router, scan_batches.router, scan_intake.router,
          system.router, images.router, tournaments.router, staff_users.router, shifts.router, stock_counts.router, imports.router, status.router, customers.router, customers.loyalty_router, events.router, taller.router, library.router, locations.router]
-OWNER = [games.router, unmatched.router, settings_router.router, reports.router, status.admin_router]
+OWNER = [games.router, conditions.router, conditions.menu_router, unmatched.router, settings_router.router, reports.router, status.admin_router]
 
 for r in PUBLIC:
     app.include_router(r)

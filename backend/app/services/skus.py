@@ -87,13 +87,15 @@ async def create_sku(db: AsyncSession, data: dict) -> Sku:
         finish = (data.get("finish") or "normal").lower()
         if condition not in CONDITIONS or finish not in FINISHES:
             raise SkuError("invalid condition or finish")
+        marks = norm_marks(data.get("marks"))
         existing = (await db.execute(select(Sku.id).where(
-            Sku.card_id == card.id, Sku.condition == condition, Sku.language == language, Sku.finish == finish))).scalar()
+            Sku.card_id == card.id, Sku.condition == condition, Sku.language == language, Sku.finish == finish,
+            Sku.marks == marks))).scalar()
         if existing:
             raise DuplicateSingle(existing)
-        fields.update(category_id="single", name=single_name(card.name_en, condition, language, finish),
+        fields.update(category_id="single", name=single_name(card.name_en, condition, language, finish) + marks_suffix(marks),
                       game_id=card.game_id, card_id=card.id, condition=condition, language=language, finish=finish,
-                      tracked=True)
+                      marks=marks, tracked=True)
     elif source == "catalog_product":
         product = await db.get(CatalogProduct, data.get("catalog_product_id"))
         if product is None:
@@ -171,7 +173,38 @@ def _check_pricing(data: dict) -> None:
         raise SkuError("markup_bp must be a whole number from -9000 to 100000")
 
 
+MARKS = ("altered", "signed")      # E15: a signed or altered copy is its own SKU, graded by physical condition
+
+
+def norm_marks(value) -> str:
+    """List or comma string → sorted comma string of known marks ("" = none)."""
+    items = value.split(",") if isinstance(value, str) else (value or [])
+    out = sorted({m.strip().lower() for m in items if m and m.strip()})
+    bad = [m for m in out if m not in MARKS]
+    if bad:
+        raise SkuError(f"marca desconocida: {', '.join(bad)}")
+    return ",".join(out)
+
+
+def marks_suffix(marks: str) -> str:
+    from app.catalog.conditions import MARKS as LABELS
+    return "".join(f" · {LABELS[m]}" for m in marks.split(",") if m)
+
+
 async def update_sku(db: AsyncSession, sku: Sku, data: dict) -> Sku:
+    if "marks" in data:
+        if not sku.card_id:
+            raise SkuError("solo las cartas sueltas llevan marca")
+        marks = norm_marks(data.pop("marks"))
+        if marks != sku.marks:
+            dup = (await db.execute(select(Sku.id).where(
+                Sku.card_id == sku.card_id, Sku.condition == sku.condition, Sku.language == sku.language,
+                Sku.finish == sku.finish, Sku.marks == marks, Sku.id != sku.id))).scalar()
+            if dup:
+                raise SkuError(f"ya existe esa carta con esa marca (SKU {dup})")
+            old = marks_suffix(sku.marks)
+            base = sku.name[: -len(old)] if old and sku.name.endswith(old) else sku.name
+            sku.marks, sku.name = marks, base + marks_suffix(marks)
     unknown = set(data) - EDITABLE - {"net_price_cents", "barcodes"}
     if unknown:
         raise SkuError(f"not editable: {', '.join(sorted(unknown))}")
@@ -224,6 +257,7 @@ async def describe(db: AsyncSession, skus: list[Sku]) -> list[dict]:
         out.append({
             "id": s.id, "code": s.code, "category_id": s.category_id, "name": s.name, "game_id": s.game_id,
             "card_id": s.card_id, "condition": s.condition, "language": s.language, "finish": s.finish,
+            "marks": [m for m in (s.marks or "").split(",") if m],
             "catalog_product_id": s.catalog_product_id,
             "tax": {"id": tax.id, "name": tax.name, "rate_bp": tax.rate_bp, "price_mode": tax.price_mode,
                     "overridden": s.tax_category_id is not None},
@@ -377,14 +411,16 @@ def sku_image(s, product_local: dict) -> str | None:
 async def add_single_stock(db: AsyncSession, card_id: str, quantity: int, *, condition: str = "NM",
                            language: str = "en", finish: str = "normal", unit_cost_cents: int | None = None,
                            shelf_price_cents: int | None = None, reason: str = "receive",
-                           ref_type: str | None = None, ref_id=None) -> Sku:
+                           ref_type: str | None = None, ref_id=None, marks=None) -> Sku:
     """Find or create the single SKU for (card, condition, language, finish) and
     add `quantity` to it. Used by the inventory page, scanner intake and trade-ins."""
     condition, language, finish = condition.upper(), language.lower(), finish.lower()
+    marks = norm_marks(marks)
     sku = (await db.execute(select(Sku).where(Sku.card_id == card_id, Sku.condition == condition,
-                                              Sku.language == language, Sku.finish == finish))).scalar_one_or_none()
+                                              Sku.language == language, Sku.finish == finish,
+                                              Sku.marks == marks))).scalar_one_or_none()
     if sku is None:
-        sku = await create_sku(db, {"source": "card", "card_id": card_id, "condition": condition,
+        sku = await create_sku(db, {"source": "card", "card_id": card_id, "condition": condition, "marks": marks,
                                     "language": language, "finish": finish, "shelf_price_cents": shelf_price_cents})
     elif shelf_price_cents is not None and sku.shelf_price_cents is None:
         sku.shelf_price_cents = shelf_price_cents

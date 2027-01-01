@@ -81,6 +81,7 @@ export default function ShopCheckout() {
         <h1 className="text-3xl font-bold text-white">Tu carrito</h1>
         <Steps current={token ? 2 : 1} />
       </div>
+      <p className="text-xs text-gray-400 -mt-2 mb-4">Las cartas sueltas llevan su condición (NM, LP…): <Link to="/condiciones" className="text-s7-neon">¿qué significa cada una?</Link></p>
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
         <section className="space-y-2 min-w-0">

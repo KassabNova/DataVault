@@ -17,7 +17,8 @@ export interface ShopItem {
   conditions?: string[]; several_prices?: boolean
   by_condition?: { sku_id: number; condition: string; language: string; price: number; price_cents: number; available: number }[]
 }
-export interface ShopHome { games: ShopGame[]; categories: ShopCategory[]; new_arrivals: ShopItem[]; events: ShopEvent[]; store: StoreInfo }
+export interface MenuSet { set_id: string; slug: string | null; name: string; code: string; released_at: string; icon: string | null; badge: 'preventa' | 'nuevo' | null }
+export interface ShopHome { newest_sets?: Record<string, MenuSet[]>; games: ShopGame[]; categories: ShopCategory[]; new_arrivals: ShopItem[]; events: ShopEvent[]; store: StoreInfo }
 
 export const EMPTY: ShopHome = {
   games: [], categories: [], new_arrivals: [], events: [],
