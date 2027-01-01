@@ -18,7 +18,7 @@ async def test_create_single_from_card(synced, client):
                    quantity=3, cost_cents=500, shelf_price_cents=2500)
     assert r.status_code == 201
     s = r.json()
-    assert s["code"].startswith("S") and s["category_id"] == "single"
+    assert s["code"].startswith("CA-RB-") and s["category_id"] == "single"
     assert s["name"] == "Blazing Scorcher · OGN 001/298 · LP · EN · Foil"
     assert (s["quantity"], s["sellable"], s["cost_cents"], s["shelf_price_cents"]) == (3, 3, 500, 2500)
     assert (s["net_price_cents"], s["tax_cents"]) == (2155, 345)
@@ -305,3 +305,16 @@ async def test_repricing_page_accept_dismiss_and_min_amount(client, db):
     assert (await client.post("/api/v1/skus/repricing/dismiss", json={"sku_ids": [b["id"]]})).json() == {"dismissed": 1}
     assert b["id"] not in {x["id"] for x in (await client.get("/api/v1/skus/repricing")).json()["rows"]}
     assert (await client.get(f"/api/v1/skus/{b['id']}")).json()["shelf_price_cents"] == 300000      # dismiss changes nothing
+
+
+async def test_readable_codes_per_prefix(client, db):
+    from app.catalog.sku_codes import next_code, prefix
+    from app.services.skus import lookup
+    assert prefix("single", "mtg") == "CA-MTG" and prefix("sealed", "mtg") == "SE" and prefix("drink", None) == "BE"
+    assert prefix("single", "nuevo") == "CA-NUE" and prefix("rara", None) == "OT"
+    a = (await post(client, category_id="drink", name="Agua", shelf_price_cents=2000)).json()
+    b = (await post(client, category_id="drink", name="Refresco", shelf_price_cents=3000)).json()
+    c = (await post(client, category_id="board_game", name="Catan", shelf_price_cents=90000)).json()
+    assert a["code"] == "BE-000001" and b["code"] == "BE-000002" and c["code"] == "JM-000001"
+    assert await next_code(db, "drink", None) == "BE-000003"
+    assert (await lookup(db, "be-000001")).id == a["id"]

@@ -247,3 +247,9 @@ class BoardGameInfo(Base):
     occasions: Mapped[str] = mapped_column(String, nullable=False, default="[]")
     publisher: Mapped[str | None] = mapped_column(String)
     compare_at_cents: Mapped[int | None] = mapped_column(Integer)
+
+
+class SkuCodeCounter(Base):
+    __tablename__ = "sku_code_counter"
+    prefix: Mapped[str] = mapped_column(String, primary_key=True)
+    last: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -9,13 +9,13 @@ import { DateTile } from './Events'
 
 const HERO_CHIPS: [string, string][] = [
   ['/catalogo?folder=tcg', 'Singles'], ['/eventos', 'Torneos cada semana'], ['/ludoteca', 'Ludoteca'],
-  ['/taller', 'Taller 3D'], ['/celebra', 'Celebra aquí'], ['/visitanos', 'Compramos tus cartas'],
+  ['/taller', 'Taller 3D'], ['/celebra', 'Celebra aquí'], ['/vende', 'Compramos tus cartas'],
 ]
 
 /** Everything built for customers, so the home page says it (owner: the old tagline "felt very plain"). */
 const FEATURES: { icon: string; title: string; text: string; to: string }[] = [
   { icon: 'reserve', title: 'Aparta en línea', text: 'Elige tus cartas o tu producto, apártalo y paga al recogerlo en tienda.', to: '/catalogo' },
-  { icon: 'buylist', title: 'Compramos tus cartas', text: 'Tráelas a la tienda: te pagamos en efectivo o más en crédito de tienda.', to: '/visitanos' },
+  { icon: 'buylist', title: 'Compramos tus cartas', text: 'Cotiza en línea y tráelas a la tienda: efectivo o más en crédito.', to: '/vende' },
   { icon: 'points', title: 'Puntos y crédito que no vencen', text: 'Cada compra con tu cuenta suma puntos para canjear en caja.', to: '/cuenta' },
   { icon: 'alert', title: 'Avísame cuando llegue', text: '¿Está agotada? Pide un aviso y te mandamos un correo cuando llegue.', to: '/catalogo?folder=tcg' },
   { icon: 'events', title: 'Torneos y eventos', text: 'Torneos cada semana con inscripción en línea y resultados en vivo.', to: '/eventos' },
@@ -95,6 +95,36 @@ export default function ShopHome() {
           </Link>
         </div>
       </section>
+
+      {/* E16: each game's newest set (same list as the TCG menu) */}
+      {data.games.some(g => data.newest_sets?.[g.id]?.length) && (
+        <section>
+          <SectionHeading kicker="sets nuevos" title="LO MÁS NUEVO" action={{ to: '/carta', label: 'Todos los sets' }} />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {data.games.map(g => ({ g, set: data.newest_sets?.[g.id]?.find(x => x.slug) })).filter(x => x.set).map(({ g, set }) => {
+              const st = gameStyle(g.id)
+              return (
+                <div key={set!.set_id} className="relative s7-cut bg-s7-panel border border-s7-line hover:border-s7-neon p-4 flex flex-col gap-2"
+                     style={{ boxShadow: `inset 0 -60px 60px -50px ${st.accent}33` }}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-s7-mono text-[10px] tracking-widest" style={{ color: st.accent }}>{g.name}</span>
+                    {set!.badge && <span className={`text-[9px] font-bold uppercase px-1 ${set!.badge === 'preventa' ? 'bg-s7-pink text-white' : 'bg-s7-neon text-s7-ink'}`}>{set!.badge === 'preventa' ? 'Preventa' : 'Nuevo'}</span>}
+                  </div>
+                  <Link to={`/carta/${set!.slug}?in_stock=1`} className="flex items-center gap-2 text-white font-bold leading-tight hover:text-s7-neon">
+                    {set!.icon && <img src={set!.icon} alt="" className="w-6 h-6 invert opacity-80 shrink-0" />}
+                    <span>{set!.name}</span>
+                  </Link>
+                  <p className="text-xs text-gray-400">{new Date(set!.released_at + 'T12:00:00').toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}</p>
+                  <div className="flex gap-3 text-[11px] font-s7-mono uppercase mt-auto">
+                    <Link to={`/carta/${set!.slug}?in_stock=1`} className="text-gray-300 hover:text-white">Cartas</Link>
+                    <Link to={`/sellado/${set!.slug}`} className="text-gray-300 hover:text-white">Sellado</Link>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Categories */}
       <section>

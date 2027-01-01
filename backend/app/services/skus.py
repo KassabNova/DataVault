@@ -153,7 +153,8 @@ async def create_sku(db: AsyncSession, data: dict) -> Sku:
     from app.catalog.slugs import fill_products   # E13 readable /producto/<slug>
     await fill_products(db)
     await db.flush()
-    sku.code = f"S{sku.id:06d}"
+    from app.catalog.sku_codes import next_code
+    sku.code = await next_code(db, sku.category_id, sku.game_id)
     for b in barcodes:
         await add_barcode(db, sku.id, b)
     qty = int(data.get("quantity") or 0)
