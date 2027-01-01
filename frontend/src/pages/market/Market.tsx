@@ -24,7 +24,7 @@ const WINDOWS: [number, string][] = [[7, '1 semana'], [28, '4 semanas'], [84, '1
 function Chart({ card, onClose }: { card: { card_id: string; name: string; finish: string }; onClose: () => void }) {
   const [h, setH] = useState<Hist | null>(null)
   useEffect(() => { api.get<Hist>(`/market/history/${card.card_id}`, { params: { finish: card.finish } }).then(r => setH(r.data)).catch(() => setH({ today: '', series: [] })) }, [card])
-  const s = h?.series.find(x => x.source === (card.card_id.startsWith('mtg:') ? 'scryfall' : 'tcgcsv')) ?? h?.series[0]
+  const s = h?.series.find(x => x.source === 'tcgcsv') ?? h?.series[0]
   return (
     <Modal title={`${card.name} · ${finishName(card.finish)}`} onClose={onClose} wide>
       {!h ? <p className="text-sm text-gray-500">Cargando…</p> : !s ? <p className="text-sm text-gray-500">Sin historial.</p> : (
@@ -69,7 +69,7 @@ export default function Market() {
     <div className="p-4 lg:p-6 space-y-4">
       <div>
         <h1 className="text-2xl font-bold">Mercado</h1>
-        <p className="text-sm text-gray-500">Cambios del precio de mercado (Magic: Scryfall; los demás: TCGplayer vía TCGCSV). Solo para el personal.
+        <p className="text-sm text-gray-500">Cambios del precio de mercado de TCGplayer (vía TCGCSV), todos los juegos. Solo para el personal.
           {rows?.since && ` Historial desde ${new Date(rows.since + 'T12:00:00').toLocaleDateString('es-MX', { dateStyle: 'medium' })}.`}</p>
       </div>
       <div className="flex flex-wrap gap-2 items-center text-sm">

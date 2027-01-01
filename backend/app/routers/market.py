@@ -46,8 +46,8 @@ async def movers(game: str | None = None, window: int = 7, dir: str = "up", min_
         where.append("EXISTS (SELECT 1 FROM sku k WHERE k.card_id = c.id AND k.finish = s.finish AND k.quantity > 0)")
     if wanted:
         where.append("EXISTS (SELECT 1 FROM buylist_wanted w WHERE w.card_id = c.id OR w.set_id = c.set_id)")
-    # one source per card: MTG uses Scryfall, everything else TCGCSV (D13)
-    where.append("s.source = CASE WHEN c.game_id = 'mtg' THEN 'scryfall' ELSE 'tcgcsv' END")
+    # analytics read TCGCSV for every game, MTG too: it's TCGplayer market like Scryfall's price and has the history
+    where.append("s.source = 'tcgcsv'")
     base = (f"FROM hist.trend t JOIN hist.series s ON s.id = t.series JOIN card c ON c.id = s.subject_id "
             f"JOIN card_set cs ON cs.id = c.set_id WHERE {' AND '.join(where)}")
     total = (await db.execute(text(f"SELECT COUNT(*) {base}"), p)).scalar()
@@ -75,7 +75,7 @@ async def stock_watch(window: int = 28, drop_pct: float | None = None, db: Async
     rows = (await db.execute(text(
         f"SELECT k.id, k.code, k.name, k.quantity, k.shelf_price_cents, c.id, s.finish, t.cents, t.{ref}, t.{chg} "
         f"FROM sku k JOIN card c ON c.id = k.card_id JOIN hist.series s ON s.subject_type = 'card' AND s.subject_id = c.id "
-        f"AND s.finish = k.finish AND s.source = CASE WHEN c.game_id = 'mtg' THEN 'scryfall' ELSE 'tcgcsv' END "
+        f"AND s.finish = k.finish AND s.source = 'tcgcsv' "
         f"JOIN hist.trend t ON t.series = s.id WHERE k.quantity > 0 AND t.{chg} <= :d ORDER BY t.{chg} ASC"), {"d": -abs(drop)})).all()
     rate = await get_setting(db, "usd_to_mxn")
     return {"window": window, "drop_pct": drop, "items": [
@@ -116,6 +116,6 @@ async def trends(card_ids: str, db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(text(
         f"SELECT s.subject_id, s.finish, t.chg7_pct, t.chg28_pct FROM hist.series s JOIN hist.trend t ON t.series = s.id "
         f"JOIN card c ON c.id = s.subject_id WHERE s.subject_id IN ({marks}) "
-        f"AND s.source = CASE WHEN c.game_id = 'mtg' THEN 'scryfall' ELSE 'tcgcsv' END"),
+        f"AND s.source = 'tcgcsv'"),
         {f"c{i}": c for i, c in enumerate(ids)})).all()
     return {f"{c}|{f}": {"chg7_pct": a, "chg28_pct": b} for c, f, a, b in rows}
