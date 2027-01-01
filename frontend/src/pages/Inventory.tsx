@@ -1,5 +1,7 @@
 // Singles inventory (E1 task 11): single-card SKUs on the SKU API. Each row is
 // one (card, condition, language, finish). Prices are tax-included shelf prices.
+import { TrendBadge } from '../components/TrendBadge'
+import { useTrends } from '../services/trends'
 import { useCallback, useEffect, useState } from 'react'
 import { FINISH_LABEL } from '../services/finish'
 import { api } from '../services/api'
@@ -36,6 +38,7 @@ export default function Inventory() {
   const [editing, setEditing] = useState<number | null>(null)
   const [draft, setDraft] = useState({ quantity: '', price: '', marks: [] as string[] })
   const [showAdd, setShowAdd] = useState(false)
+  const trends = useTrends(rows.map(r => r.card_id))
 
   const load = useCallback(() => {
     const params = { category: 'single', market: true, page, per_page: PER_PAGE, sort: filters.sort, in_stock: !filters.all,
@@ -152,7 +155,7 @@ export default function Inventory() {
                       <td className={`p-3 text-right font-semibold ${below ? 'text-amber-400' : ''}`} title={below ? 'Debajo del mercado' : undefined}>{formatMXN(s.shelf_price_cents)}</td>
                     </>
                   )}
-                  <td className="p-3 text-right text-gray-500">{formatMXN(s.market_mxn_cents)}</td>
+                  <td className="p-3 text-right text-gray-500">{formatMXN(s.market_mxn_cents)}<TrendBadge trends={trends} cardId={s.card_id} finish={s.finish} /></td>
                   <td className="p-3 text-right text-gray-500">{formatMXN(s.cost_cents)}</td>
                   <td className="p-3 text-right whitespace-nowrap">
                     {editing === s.id ? (

@@ -47,6 +47,13 @@ export default function Market() {
   const [maxPct, setMaxPct] = useState('300')
   const [q, setQ] = useState('')
   const [inStock, setInStock] = useState(false)
+  const [setFilter, setSetFilter] = useState('')
+  const [rarity, setRarity] = useState('')
+  const [rarities, setRarities] = useState<string[]>([])
+  useEffect(() => {
+    if (!game) return
+    api.get<string[]>('/market/rarities', { params: { game } }).then(r => setRarities(r.data)).catch(() => setRarities([]))
+  }, [game])
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState<{ items: Mover[]; total: number; since: string | null } | null>(null)
   const [watch, setWatch] = useState<{ items: Watch[]; drop_pct: number } | null>(null)
@@ -57,10 +64,10 @@ export default function Market() {
       api.get('/market/stock-watch', { params: { window: window_ } }).then(r => setWatch(r.data)).catch(() => setWatch({ items: [], drop_pct: 0 }))
       return
     }
-    api.get('/market/movers', { params: { dir: tab, window: window_, game: game || undefined, q: q || undefined, in_stock: inStock || undefined,
+    api.get('/market/movers', { params: { dir: tab, window: window_, game: game || undefined, q: q || undefined, in_stock: inStock || undefined, set: setFilter || undefined, rarity: rarity || undefined,
       min_cents: Math.round(Number(minUsd || 0) * 100), max_pct: Number(maxPct || 0), page } })
       .then(r => setRows(r.data)).catch(() => setRows({ items: [], total: 0, since: null }))
-  }, [tab, window_, game, q, inStock, minUsd, maxPct, page])
+  }, [tab, window_, game, q, inStock, setFilter, rarity, minUsd, maxPct, page])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
   const reset = <T,>(f: (v: T) => void) => (v: T) => { f(v); setPage(1) }
   const pages = rows ? Math.max(1, Math.ceil(rows.total / 50)) : 1
@@ -77,8 +84,12 @@ export default function Market() {
           <button key={k} onClick={() => { setTab(k); setPage(1) }} className={`px-3 py-1.5 rounded border dark:border-gray-600 ${tab === k ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{l}</button>))}
         <select value={window_} onChange={e => reset(setWindow)(Number(e.target.value))} className={field}>{WINDOWS.map(([w, l]) => <option key={w} value={w}>{l}</option>)}</select>
         {tab !== 'stock' && <>
-          <select value={game} onChange={e => reset(setGame)(e.target.value)} className={field}><option value="">Todos los juegos</option>{games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>
+          <select value={game} onChange={e => { reset(setGame)(e.target.value); setRarity(''); if (!e.target.value) setRarities([]) }} className={field}><option value="">Todos los juegos</option>{games.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>
           <input value={q} onChange={e => reset(setQ)(e.target.value)} placeholder="Nombre" className={`${field} w-40`} />
+          <input value={setFilter} onChange={e => reset(setSetFilter)(e.target.value)} placeholder="Set (código o nombre)" className={`${field} w-44`} title="Ej. dmu, ogn o «Radiance»" />
+          <select value={rarity} onChange={e => reset(setRarity)(e.target.value)} className={field} disabled={!game} title={game ? '' : 'Elige un juego para filtrar por rareza'}>
+            <option value="">Toda rareza</option>{rarities.map(r => <option key={r} value={r}>{r}</option>)}
+          </select>
           <label title="El precio de hoy y el de referencia deben ser al menos esto (evita datos malos de cartas baratas)">Mín. US$<input value={minUsd} onChange={e => reset(setMinUsd)(e.target.value)} className={`${field} w-16 ml-1`} inputMode="decimal" /></label>
           <label title="Cambios más grandes se esconden: suelen ser errores de la fuente. 0 = sin límite">Máx. %<input value={maxPct} onChange={e => reset(setMaxPct)(e.target.value)} className={`${field} w-16 ml-1`} inputMode="numeric" /></label>
           <label className="flex items-center gap-1"><input type="checkbox" checked={inStock} onChange={e => reset(setInStock)(e.target.checked)} />En existencia</label>

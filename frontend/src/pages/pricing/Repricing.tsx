@@ -5,6 +5,8 @@ import { api } from '../../services/api'
 import { formatMXN } from '../../services/money'
 import { finishName } from '../../services/finish'
 import { useToast } from '../../components/Toast'
+import { TrendBadge } from '../../components/TrendBadge'
+import { useTrends } from '../../services/trends'
 
 interface Row {
   id: number; code: string; name: string; game_id: string | null; category_id: string; condition: string | null
@@ -33,11 +35,7 @@ export default function Repricing() {
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
 
   const rows = useMemo(() => data?.rows ?? [], [data])
-  const [trends, setTrends] = useState<Record<string, { chg28_pct: number | null }>>({})
-  useEffect(() => {
-    const ids = [...new Set(rows.filter(r => r.card_id).map(r => r.card_id))]
-    if (ids.length) api.get('/market/trends', { params: { card_ids: ids.join(',') } }).then(r => setTrends(r.data)).catch(() => {})
-  }, [rows])
+  const trends = useTrends(rows.map(r => r.card_id))
   const act = async (path: 'accept' | 'dismiss', ids: number[]) => {
     if (!ids.length) return
     if (path === 'accept' && ids.length > 1 && !window.confirm(`¿Cambiar ${ids.length} precios al sugerido?`)) return
@@ -109,7 +107,7 @@ export default function Repricing() {
                   <td className="p-2 text-right">{r.current_cents ? formatMXN(r.current_cents) : '—'}</td>
                   <td className="p-2 text-right font-semibold">{formatMXN(r.suggested_cents)}</td>
                   <td className="p-2 text-right text-xs text-gray-500">{r.market_usd_cents != null ? <>US${(r.market_usd_cents / 100).toFixed(2)}<span className="block">{formatMXN(r.market_mxn_cents ?? null)}</span></> : '—'}
-                    {(() => { const t = trends[`${r.card_id}|${r.finish ?? 'normal'}`]?.chg28_pct; return t == null ? null : <span className={`block ${t > 0 ? 'text-green-500' : t < 0 ? 'text-red-500' : ''}`} title="Cambio de mercado en 4 semanas">{t > 0 ? '▲' : t < 0 ? '▼' : '·'} {Math.abs(t)} % 4 sem</span> })()}</td>
+                    <TrendBadge trends={trends} cardId={r.card_id} finish={r.finish} /></td>
                   <td className={`p-2 text-right ${r.flag === 'up' ? 'text-red-500' : 'text-amber-500'}`}>{r.flag === 'up' ? '▲' : '▼'} {formatMXN(Math.abs(r.diff_cents))} <span className="text-xs">({pct(r.diff_pct)})</span></td>
                   <td className="p-2 text-right text-xs">{pct(r.market_change_pct)}</td>
                   <td className="p-2 text-right whitespace-nowrap">

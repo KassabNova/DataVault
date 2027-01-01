@@ -99,6 +99,9 @@ async def test_market_apis_filters_and_staff_only(db, client, anon):
     await db.commit()
     up = (await client.get("/api/v1/market/movers", params={"game": "riftbound", "window": 7})).json()
     assert [i["card_id"] for i in up["items"]] == ["riftbound:mk:1", "riftbound:mk:2"] and up["items"][0]["change_pct"] == 50.0
+    assert (await client.get("/api/v1/market/movers", params={"window": 7, "set": "MK"})).json()["total"] == 2
+    assert (await client.get("/api/v1/market/movers", params={"window": 7, "set": "otro"})).json()["total"] == 0
+    assert (await client.get("/api/v1/market/movers", params={"window": 7, "rarity": "Rare"})).json()["total"] == 0
     down = (await client.get("/api/v1/market/movers", params={"window": 7, "dir": "down"})).json()
     assert [i["card_id"] for i in down["items"]] == ["riftbound:mk:4"]
     h = (await client.get("/api/v1/market/history/riftbound:mk:1")).json()

@@ -23,7 +23,7 @@ def _iso(n):
 
 @router.get("/movers")
 async def movers(game: str | None = None, window: int = 7, dir: str = "up", min_cents: int = Query(200, ge=0),
-                 max_pct: float = Query(300, ge=0), set_id: str | None = None, rarity: str | None = None,
+                 max_pct: float = Query(300, ge=0), set_id: str | None = None, set: str | None = None, rarity: str | None = None,
                  in_stock: bool = False, wanted: bool = False, q: str | None = None, page: int = Query(1, ge=1),
                  db: AsyncSession = Depends(get_db)):
     if window not in WINDOWS or dir not in ("up", "down"):
@@ -39,6 +39,9 @@ async def movers(game: str | None = None, window: int = 7, dir: str = "up", min_
         if v:
             where.append(f"{col} = :{k}")
             p[k] = v
+    if set:                                   # set code as printed (dmu, ogn…) or part of the set name
+        where.append("(LOWER(cs.code) = :setc OR cs.name LIKE :setn)")
+        p["setc"], p["setn"] = set.strip().lower(), f"%{set.strip()}%"
     if q:
         where.append("c.name_en LIKE :q")
         p["q"] = f"%{q.strip()}%"
@@ -119,3 +122,10 @@ async def trends(card_ids: str, db: AsyncSession = Depends(get_db)):
         f"AND s.source = 'tcgcsv'"),
         {f"c{i}": c for i, c in enumerate(ids)})).all()
     return {f"{c}|{f}": {"chg7_pct": a, "chg28_pct": b} for c, f, a, b in rows}
+
+
+@router.get("/rarities")
+async def rarities(game: str, db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(text("SELECT rarity, COUNT(*) n FROM card WHERE game_id = :g AND rarity IS NOT NULL "
+                                  "GROUP BY rarity ORDER BY n DESC"), {"g": game})).all()
+    return [r for r, _ in rows]

@@ -13,6 +13,8 @@ import { errorText, methodLabel, printReceipt, utc, type PaperSize } from '../po
 import ExclusionsPanel from '../../components/ExclusionsPanel'
 import { CONDITION_SHORT } from '../../services/conditions'
 import OnlineQuotes from '../../components/buylist/OnlineQuotes'
+import { TrendBadge } from '../../components/TrendBadge'
+import { useTrends } from '../../services/trends'
 import WantedPanel from '../../components/buylist/WantedPanel'
 import { CustomerPicker } from '../../components/CustomerPicker'
 import { TradeReceipt, type Trade, type TradeReceiptData } from './TradeReceipt'
@@ -84,6 +86,7 @@ export default function Buylist() {
   }, [toast])
 
   const lines = trade ? toDrafts(trade) : []
+  const trends = useTrends(trade?.lines.map(l => l.card_id) ?? [])
   const setLines = (next: Draft[]) => save({ lines: next })
   const patch = (i: number, p: Partial<Draft>) => {
     const requote = 'condition' in p || 'finish' in p || 'language' in p
@@ -164,7 +167,7 @@ export default function Buylist() {
                       {FINISHES.map(f => <option key={f} value={f}>{finishName(f)}</option>)}</select></td>
                     <td className="p-2"><select value={l.language} onChange={e => patch(i, { language: e.target.value })} className={field}>{LANGS.map(x => <option key={x} value={x}>{x.toUpperCase()}</option>)}</select></td>
                     <td className="p-2 text-right"><QtyInput key={`q${i}-${l.quantity}`} value={l.quantity} onChange={n => patch(i, { quantity: n })} /></td>
-                    <td className="p-2 text-right text-gray-500">{l.market_cents ? formatMXN(l.market_cents) : <span title="Sin precio de mercado para este acabado">—</span>}</td>
+                    <td className="p-2 text-right text-gray-500">{l.market_cents ? formatMXN(l.market_cents) : <span title="Sin precio de mercado para este acabado">—</span>}<TrendBadge trends={trends} cardId={l.card_id} finish={l.finish} /></td>
                     <td className="p-2 text-right">
                       <MoneyInput key={`o${i}-${l.offer_cents}`} value={l.offer_cents} onChange={c => patch(i, { offer_cents: c })} />
                       {l.edited && <button onClick={() => patch(i, { offer_cents: null })} className="block ml-auto text-[10px] text-gray-500 hover:underline" title={`Sugerida ${formatMXN(l.suggested_cents)}`}>sugerida {formatMXN(l.suggested_cents)}</button>}
