@@ -32,6 +32,8 @@ class ScryfallSync(JobHandler):
             day = (await db.execute(text(
                 "SELECT MAX(data_date) FROM current_price WHERE source = 'scryfall'"))).scalar() or today().isoformat()
             stats["history"] = await history.update(db, "scryfall", day)
+            from app.config import settings
+            stats["price_file"] = await history.save_scryfall_day(db, settings.data_dir, day)   # Scryfall keeps no history
             from app.catalog.slugs import fill_all as fill
             stats["slugs_added"] = await fill(db)
             await db.commit()

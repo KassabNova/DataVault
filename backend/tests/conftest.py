@@ -56,6 +56,8 @@ async def _fresh_db(_template_db):
     # aren't replayed onto the fresh copy.
     for suffix in ("-wal", "-shm"):
         Path(f"{_DB_PATH}{suffix}").unlink(missing_ok=True)
+        Path(f"{_TMP_DIR / 'history.db'}{suffix}").unlink(missing_ok=True)
+    (_TMP_DIR / "history.db").unlink(missing_ok=True)      # E17: the price history file starts empty too
     shutil.copyfile(_TEMPLATE_PATH, _DB_PATH)
     yield
     await engine.dispose()

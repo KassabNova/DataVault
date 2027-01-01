@@ -37,9 +37,12 @@ class NightlyBackup(JobHandler):
         ctx.state.update(target=target, day=day, started=datetime.utcnow())
         items = [ItemSpec("database", {"day": day.isoformat(), **keep}, "Base de datos"),
                  ItemSpec("tcgcsv_archive", {}, "Archivo TCGCSV"),
+                 ItemSpec("scryfall_prices", {}, "Archivo de precios Scryfall"),
                  ItemSpec("images", {}, "Imágenes originales"),
                  ItemSpec("taller", {}, "Fotos de solicitudes del Taller"),
                  ItemSpec("product_images", {}, "Fotos de productos")]
+        if day.weekday() == 6 or ctx.params.get("history"):      # D16: the price history only on Sundays
+            items.append(ItemSpec("history", {}, "Historial de precios (semanal)"))
         if settings.rclone_remote:
             items.append(ItemSpec("rclone", {}, f"Copia externa ({settings.rclone_remote})"))
         return items
@@ -57,6 +60,13 @@ class NightlyBackup(JobHandler):
         if item.key == "tcgcsv_archive":
             return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "tcgcsv" / "archive",
                                            target / "tcgcsv" / "archive", manifest)
+        if item.key == "history":
+            from pathlib import Path
+            from app.pricing.history import history_path
+            return await asyncio.to_thread(backup.backup_history, Path(history_path(str(backup.db_file()))), target, day)
+        if item.key == "scryfall_prices":
+            return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "scryfall" / "archive",
+                                           target / "scryfall" / "archive", manifest)
         if item.key == "images":
             return await asyncio.to_thread(backup.mirror_append_only, paths.root() / "originals",
                                            target / "images" / "originals", manifest)

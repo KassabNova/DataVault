@@ -168,3 +168,12 @@ pay full market", and the credit bonus is 15 % (not 30 %). So: cash offer 70 % o
 70 and the MTG pricing rule's buy multiplier 70 %), store credit = cash × 115 % (≈ 80.5 % of market). «Buscamos»
 cards can be posted at **precio completo**: 100 % of market in cash (condition and language % still apply), and
 credit equal to cash. The smaller «Buscamos» bonus % stays for other cards.
+
+## D16. Price history in its own file (2027-01-01)
+
+**Decision (owner):** the price history lives in its own SQLite file `data/history.db` next to `store.db` (attached to
+every connection as `hist`), with numbered series instead of text keys: measured 15 bytes per point vs 106. It is not
+in the nightly backup: a weekly copy on Sundays to the backup disk, newest 8 kept. Scryfall prices (which have no
+history anywhere) are saved daily as `data/scryfall/archive/<day>.csv.gz` (copied nightly), so the history can be
+rebuilt from files (TCGCSV day zips + Scryfall files). The TCGCSV day zips are kept forever: TCGCSV removed its own
+archive, so ours is the only raw history.

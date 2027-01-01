@@ -107,6 +107,39 @@ def backup_database(db_path: Path, backup_dir: Path, day: date) -> dict:
         tmp_gz.unlink(missing_ok=True)
 
 
+HISTORY_KEEP = 8
+
+
+def backup_history(history_path: Path, backup_dir: Path, day: date, keep: int = HISTORY_KEEP) -> dict:
+    """E17 / D16: weekly copy of the price history file (history/history-YYYYMMDD.db.gz), newest `keep` kept."""
+    if not history_path.exists():
+        return {"skipped": "sin historial"}
+    out_dir = backup_dir / "history"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw, final = out_dir / f".tmp-{day:%Y%m%d}.db", out_dir / f"history-{day:%Y%m%d}.db.gz"
+    tmp_gz = final.with_name(final.name + ".tmp")
+    try:
+        src, dst = sqlite3.connect(str(history_path)), sqlite3.connect(str(raw))
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        check = integrity_ok(raw)
+        if check != "ok":
+            raise BackupError(f"la copia del historial no pasó integrity_check: {check}")
+        with open(raw, "rb") as f_in, gzip.open(tmp_gz, "wb", compresslevel=6) as f_out:
+            shutil.copyfileobj(f_in, f_out, 1024 * 1024)
+        os.replace(tmp_gz, final)
+    finally:
+        raw.unlink(missing_ok=True)
+        tmp_gz.unlink(missing_ok=True)
+    old = sorted(out_dir.glob("history-*.db.gz"))[:-keep]
+    for f in old:
+        f.unlink()
+    return {"file": final.name, "gz_bytes": final.stat().st_size, "pruned": [f.name for f in old]}
+
+
 def retention(days: list[date], daily: int, weekly: int, monthly: int) -> set[date]:
     """Which database copies to keep: the newest `daily`, plus the newest copy
     of each of the last `weekly` ISO weeks and `monthly` months."""

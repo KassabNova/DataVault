@@ -32,6 +32,8 @@ if engine.dialect.name == "sqlite":
         for pragma in SQLITE_PRAGMAS:
             cursor.execute(pragma)
         cursor.close()
+        from app.pricing.history import attach      # E17: price history in its own file, as schema `hist`
+        attach(dbapi_connection, engine.url.database)
 async_session = async_sessionmaker(engine, expire_on_commit=False)
 
 

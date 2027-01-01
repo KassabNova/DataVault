@@ -24,4 +24,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for t in ("price_trend", "price_week", "price_point"):
-        op.execute(f"DROP TABLE {t}")
+        op.execute(f"DROP TABLE IF EXISTS {t}")
