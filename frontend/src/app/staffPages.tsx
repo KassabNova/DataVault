@@ -6,6 +6,7 @@ import Inventory from '../pages/Inventory'
 import Pos from '../pages/pos/Pos'
 import Products from '../pages/products/Products'
 import Repricing from '../pages/pricing/Repricing'
+import Market from '../pages/market/Market'
 import Unmatched from '../pages/catalog/Unmatched'
 import Orders from '../pages/orders/Orders'
 import Customers from '../pages/customers/Customers'
@@ -51,6 +52,7 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/cartas', old: '/inventory', label: 'Cartas sueltas', icon: '🃏', group: 'inventario', element: <Inventory /> },
   { path: '/tienda/productos', old: '/products', label: 'Productos', icon: '🎁', group: 'inventario', element: <Products /> },
   { path: '/tienda/repreciar', label: 'Repreciar', icon: '🏷️', group: 'inventario', element: <Repricing /> },
+  { path: '/tienda/mercado', label: 'Mercado', icon: '📈', group: 'inventario', element: <Market /> },
   { path: '/tienda/ubicaciones', label: 'Ubicaciones', icon: '🗄️', group: 'inventario', element: <Locations /> },
   { path: '/tienda/conteos', old: '/inventory/counts', label: 'Conteos', icon: '🔢', group: 'inventario', element: <StockCounts /> },
   { path: '/tienda/importar', old: '/inventory/import', label: 'Importar', icon: '📥', group: 'inventario', element: <ImportCsv /> },

@@ -77,3 +77,37 @@ async def test_backfill_from_tcgcsv_zips_and_scryfall_file(db, tmp_path):
     f = await history.save_scryfall_day(db, tmp_path, "2027-01-01")
     with gzip.open(tmp_path / "scryfall" / "archive" / "2027-01-01.csv.gz", "rt") as fh:
         assert list(csv.reader(fh))[1] == ["mtg:x:1", "normal", "1234"] and f["rows"] == 1
+
+
+async def test_market_apis_filters_and_staff_only(db, client, anon):
+    from app.models.card import Card
+    from app.models.game import CardSet, Game
+    if await db.get(Game, "riftbound") is None:
+        db.add(Game(id="riftbound", name="Riftbound", catalog_source="tcgcsv", price_source="tcgcsv", enabled=True))
+    db.add(CardSet(id="riftbound:mk", game_id="riftbound", code="mk", name="Mercado"))
+    for i in range(1, 5):
+        db.add(Card(id=f"riftbound:mk:{i}", game_id="riftbound", set_id="riftbound:mk", collector_number=str(i), name_en=f"C{i}"))
+    await db.commit()
+    before = {1: 1000, 2: 1000, 3: 20, 4: 1000}      # 3: tiny reference (bad data); 4 falls
+    after = {1: 1500, 2: 1100, 3: 5000, 4: 500}
+    for i, c in before.items():
+        await _price(db, f"riftbound:mk:{i}", c, "2026-12-20")
+    await history.update(db, "tcgcsv", "2026-12-20")
+    for i, c in after.items():
+        await _price(db, f"riftbound:mk:{i}", c, "2026-12-27")
+    await history.update(db, "tcgcsv", "2026-12-27")
+    await db.commit()
+    up = (await client.get("/api/v1/market/movers", params={"game": "riftbound", "window": 7})).json()
+    assert [i["card_id"] for i in up["items"]] == ["riftbound:mk:1", "riftbound:mk:2"] and up["items"][0]["change_pct"] == 50.0
+    down = (await client.get("/api/v1/market/movers", params={"window": 7, "dir": "down"})).json()
+    assert [i["card_id"] for i in down["items"]] == ["riftbound:mk:4"]
+    h = (await client.get("/api/v1/market/history/riftbound:mk:1")).json()
+    assert [p["usd_cents"] for p in h["series"][0]["daily"]] == [1000, 1500]
+    tr = (await client.get("/api/v1/market/trends", params={"card_ids": "riftbound:mk:1,riftbound:mk:4"})).json()
+    assert tr["riftbound:mk:4|normal"]["chg7_pct"] == -50.0
+    r = await client.post("/api/v1/skus", json={"source": "card", "card_id": "riftbound:mk:4", "condition": "NM", "quantity": 1, "shelf_price_cents": 20000})
+    assert r.status_code == 201
+    sw = (await client.get("/api/v1/market/stock-watch", params={"window": 7})).json()
+    assert [i["name"].split(" · ")[0] for i in sw["items"]] == ["C4"]
+    anon.cookies.clear()
+    assert (await anon.get("/api/v1/market/movers")).status_code == 401
