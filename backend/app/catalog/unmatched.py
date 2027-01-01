@@ -124,13 +124,11 @@ async def candidates(db, row: TcgcsvUnmatched, limit: int = 6) -> list[dict]:
     name = base_name(row.name)
     out: dict[str, dict] = {}
     if row.set_id:
-        for c, sn, sc in (await db.execute(q.where(Card.set_id == row.set_id, or_(
-                func.lower(Card.name_en) == name, Card.collector_number == (row.number or "")))
-                .limit(40))).all():
+        for c, sn, sc in (await db.execute(q.where(Card.set_id == row.set_id).limit(2000))).all():
             if _norm_number(c.collector_number) == _norm_number(row.number) or c.name_en.lower() == name:
                 out[c.id] = _card_dict(c, sn, sc)
     if len(out) < limit and name:
-        for c, sn, sc in (await db.execute(q.where(func.lower(Card.name_en) == name).limit(limit * 2))).all():
+        for c, sn, sc in (await db.execute(q.where(Card.name_en.collate("NOCASE") == name).limit(limit * 2))).all():
             out.setdefault(c.id, _card_dict(c, sn, sc))
     same = lambda d: (d["set_id"] == row.set_id, _norm_number(d["number"]) == _norm_number(row.number))  # noqa: E731
     return sorted(out.values(), key=same, reverse=True)[:limit]
