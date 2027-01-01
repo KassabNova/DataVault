@@ -62,3 +62,21 @@ async def test_signed_copy_is_its_own_sku_and_shows_on_the_card_page(client, ano
     r = await client.patch(f"/api/v1/skus/{s['id']}", json={"marks": ["altered", "signed"]})
     assert r.status_code == 200 and r.json()["marks"] == ["altered", "signed"] and r.json()["name"].endswith("· Alterada · Firmada")
     assert (await client.patch(f"/api/v1/skus/{s['id']}", json={"marks": []})).status_code in (400, 409, 422)
+
+
+async def test_single_names_carry_the_printing(client, db):
+    from app.services.skus import rename_singles
+    from app.models.sku import Sku
+    await _card(db)
+    db.add(Card(id="mtg:mk1:369", game_id="mtg", set_id="mtg:mk1", collector_number="369", name_en="Firmable",
+                treatment="Showcase · Phyrexian"))
+    await db.commit()
+    a = (await client.post("/api/v1/skus", json={"source": "card", "card_id": "mtg:mk1:369", "condition": "NM", "language": "en", "finish": "foil"})).json()
+    assert a["name"] == "Firmable · MK1 369 · Showcase · Phyrexian · NM · EN · Foil"
+    s = await db.get(Sku, a["id"])
+    s.name = "Firmable · NM · EN · Foil"                               # an old-style name
+    await db.commit()
+    assert await rename_singles(db) == 1 and await rename_singles(db) == 0
+    await db.commit()
+    db.expire_all()
+    assert (await db.get(Sku, a["id"])).name == "Firmable · MK1 369 · Showcase · Phyrexian · NM · EN · Foil"

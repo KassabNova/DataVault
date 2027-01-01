@@ -19,7 +19,7 @@ async def test_create_single_from_card(synced, client):
     assert r.status_code == 201
     s = r.json()
     assert s["code"].startswith("S") and s["category_id"] == "single"
-    assert s["name"] == "Blazing Scorcher · LP · EN · Foil"
+    assert s["name"] == "Blazing Scorcher · OGN 001/298 · LP · EN · Foil"
     assert (s["quantity"], s["sellable"], s["cost_cents"], s["shelf_price_cents"]) == (3, 3, 500, 2500)
     assert (s["net_price_cents"], s["tax_cents"]) == (2155, 345)
     assert s["image_url"].endswith("_200w.jpg")
@@ -93,7 +93,7 @@ async def test_update_and_list_filters(client):
 async def test_pos_search_returns_stock_and_catalog_cards(synced, client):
     await post(client, source="card", card_id="riftbound:ogn:001/298", quantity=1, shelf_price_cents=500)
     r = (await client.get("/api/v1/skus/search", params={"q": "Blazing"})).json()
-    assert [s["name"] for s in r["skus"]] == ["Blazing Scorcher · NM · EN"]
+    assert [s["name"] for s in r["skus"]] == ["Blazing Scorcher · OGN 001/298 · NM · EN"]
     card = next(c for c in r["cards"] if c["id"] == "riftbound:ogn:001/298")
     assert card["sku_ids"] == [r["skus"][0]["id"]] and card["prices"]
 

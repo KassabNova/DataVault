@@ -49,9 +49,29 @@ async def tax_for(db: AsyncSession, sku: Sku) -> TaxCategory:
     return await db.get(TaxCategory, tax_id)
 
 
-def single_name(card_name: str, condition: str, language: str, finish: str) -> str:
-    name = f"{card_name} · {condition} · {LANG_LABEL.get(language, language.upper())}"
+def single_name(card_name: str, condition: str, language: str, finish: str, card=None) -> str:
+    """«Sheoldred, the Apocalypse · DMU 369 · Showcase · Phyrexian · NM · EN · Foil». With `card`, the printing (set code,
+    collector number, treatment) goes after the name so two printings of one card never look alike (Caja, tickets)."""
+    printing = ""
+    if card is not None:
+        from app.catalog.treatments import split_name
+        card_name = split_name(card.game_id, card.name_en)[0] or card.name_en
+        code = (card.set_id or "").split(":", 1)[-1].upper()
+        printing = f" · {code} {card.collector_number}".rstrip() + (f" · {card.treatment}" if card.treatment else "")
+    name = f"{card_name}{printing} · {condition} · {LANG_LABEL.get(language, language.upper())}"
     return name + (f" · {FINISH_LABEL[finish]}" if finish in FINISH_LABEL else "")
+
+
+async def rename_singles(db) -> int:
+    """Rewrite every single SKU's name with its printing (run once after the naming change; idempotent). Caller commits."""
+    from app.models.card import Card
+    n = 0
+    for sku, card in (await db.execute(select(Sku, Card).join(Card, Card.id == Sku.card_id))).all():
+        name = single_name(card.name_en, sku.condition, sku.language, sku.finish, card) + marks_suffix(sku.marks or "")
+        if sku.name != name:
+            sku.name, n = name, n + 1
+    await db.flush()
+    return n
 
 
 async def _resolve_price(db, tax: TaxCategory, shelf_price_cents: int | None, net_price_cents: int | None) -> int | None:
@@ -93,7 +113,7 @@ async def create_sku(db: AsyncSession, data: dict) -> Sku:
             Sku.marks == marks))).scalar()
         if existing:
             raise DuplicateSingle(existing)
-        fields.update(category_id="single", name=single_name(card.name_en, condition, language, finish) + marks_suffix(marks),
+        fields.update(category_id="single", name=single_name(card.name_en, condition, language, finish, card) + marks_suffix(marks),
                       game_id=card.game_id, card_id=card.id, condition=condition, language=language, finish=finish,
                       marks=marks, tracked=True)
     elif source == "catalog_product":
