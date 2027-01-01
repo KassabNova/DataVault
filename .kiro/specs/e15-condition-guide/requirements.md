@@ -9,7 +9,7 @@ what they get and sellers (E14) know what we'll pay. Uses the five conditions al
    water damage, writing, stickers) and what's not, and 1–3 photos.
 2. A comparison table: rows = kind of wear, columns = conditions, cells ✓ / «un poco» / ✗.
 3. Special cases: foils (curling, foil scratches), sleeves and penny sleeves, misprints (not damage), signed or altered
-   cards (graded as DMG unless the card says otherwise), Japanese and other-language cards (same scale), graded
+   cards (graded by physical condition, with a «Firmada» / «Alterada» note on the SKU and the tile), Japanese and other-language cards (same scale), graded
    slabs (we sell the slab's grade, not ours).
 4. «¿Cómo afecta el precio?»: at the store, lower condition = lower price; and for selling to us, the percentage of the
    NM offer for each condition, read from the buylist settings (`buylist_condition_*_pct`) so it never goes out of
@@ -20,7 +20,8 @@ what they get and sellers (E14) know what we'll pay. Uses the five conditions al
 ## R2. Editable by the owner
 1. Texts and photos SHALL be editable in Configuración (one block per condition plus the special cases), with the
    text above as the default; photos uploaded like product photos (E1).
-2. Until photos are uploaded, each condition shows an illustration placeholder, not a broken image.
+2. Until photos are uploaded, each condition SHALL show a drawing (SVG illustration of the allowed wear: edges,
+   corners, scratches, creases), not a broken image. Uploaded photos replace the drawing.
 
 ## R3. Linked where condition matters
 1. Condition labels on tiles and the card page (price rows per condition, E11) SHALL link or tooltip to the guide
@@ -29,7 +30,10 @@ what they get and sellers (E14) know what we'll pay. Uses the five conditions al
    the same short descriptions as a reminder.
 3. SEO: title, description and a `FAQPage`-style structured block; listed in the sitemap.
 
-## Open questions (owner)
-1. Do the default descriptions match how you grade? (written from common TCGplayer / Cardmarket practice)
-2. Photos: will you take them (one card per condition, front and a close-up), or start with drawings?
-3. Signed cards: DMG, or graded by physical condition with a «firmada» note?
+## Owner answers (2027-01-01)
+1. The default texts (TCGplayer / Cardmarket practice) mostly match; the owner adjusts them in Configuración.
+   Defaults: NM at most tiny edge wear, no scratches or creases; LP light edge/corner wear, a few light scratches, no
+   creases; MP clear edge wear, scratches, minor bends or a small crease; HP heavy wear, creases, bends, still playable
+   in a sleeve; DMG tears, water damage, writing, big creases.
+2. Start with drawings; photos later (R2.2).
+3. Signed cards are graded by physical condition, with a «Firmada» note (R1.3).

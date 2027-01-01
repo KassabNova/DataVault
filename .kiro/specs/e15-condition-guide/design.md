@@ -8,3 +8,7 @@
 - Frontend: `/condiciones` (`ConditionGuide.tsx`) with anchors `#nm … #dmg`; `ConditionBadge` gets a tooltip and link;
   staff `ConditionHint` component reused in scan intake and Compras.
 - SEO: nginx SSI head like the other public pages; sitemap entry.
+- Drawings: one inline SVG per condition in `components/shop/ConditionArt.tsx` (a card outline with the allowed wear
+  drawn in), used until the owner uploads photos.
+- Signed / altered: SKU attribute `marks` (`signed`, `altered`; JSON list) set at intake or in Inventario, shown as a
+  «Firmada» / «Alterada» chip on tiles and the card page; not a condition.
