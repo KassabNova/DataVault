@@ -338,3 +338,6 @@ register(SettingDef(key="image_mirror_active_hours", kind="str", default="", gro
                     label="Horas de descarga (opcional)", description="Ej. 22-8 para descargar solo de 10 pm a 8 am. Vacío: a cualquier hora."))
 register(SettingDef(key="image_mirror_paused", kind="bool", default=False, group="images",
                     label="Descargas en pausa", description="Lo cambian los botones Pausar / Reanudar del espejo de imágenes."))
+register(SettingDef(key="table_hold_minutes", kind="int", default=15, min=0, max=240, group="ludoteca",
+                    label="Minutos que se espera una mesa apartada",
+                    description="Pasado ese tiempo desde la hora apartada sin que lleguen, la reserva queda como «no llegó»."))

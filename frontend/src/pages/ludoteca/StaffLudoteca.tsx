@@ -13,7 +13,7 @@ interface Game { id: number; title: string; slug: string; cover_url: string | nu
   tags: string[]; bgg_id: number | null; sale_sku_id: number | null; active: boolean; availability?: { available: number; on_loan: number; out_of_service: number; lendable: number } }
 interface Copy { id: number; game_id: number; title: string | null; code: string; language: string; edition: string | null; condition_notes: string | null; shelf: string | null; status: string }
 
-const TABS = [['mesa', 'En mesa'], ['visitas', 'Visitas de hoy'], ['juegos', 'Juegos'], ['copias', 'Copias'], ['stats', 'Estadísticas']] as const
+const TABS = [['mesa', 'En mesa'], ['reservas', 'Mesas apartadas'], ['visitas', 'Visitas de hoy'], ['juegos', 'Juegos'], ['copias', 'Copias'], ['stats', 'Estadísticas']] as const
 const STATUS: Record<string, string> = { available: 'Disponible', on_loan: 'En mesa', missing_pieces: 'Faltan piezas', in_repair: 'En reparación', retired: 'Retirada' }
 const LANG: Record<string, string> = { es: 'Español', en: 'Inglés', multi: 'Multi', other: 'Otro' }
 const field = 'bg-gray-50 dark:bg-gray-900 border dark:border-gray-700 rounded px-2 py-1.5 text-sm'
@@ -31,6 +31,7 @@ export default function StaffLudoteca() {
         <Link to="/ludoteca" className="ml-auto text-sm text-indigo-500 hover:underline">Ver página pública ↗</Link>
       </div>
       {tab === 'mesa' && <EnMesa />}
+      {tab === 'reservas' && <Reservas />}
       {tab === 'visitas' && <Visitas />}
       {tab === 'juegos' && <Juegos />}
       {tab === 'copias' && <Copias />}
@@ -270,6 +271,49 @@ function Stats() {
             {s.never_played.length === 0 ? <p className="text-sm text-gray-500">Todos se jugaron.</p> : <ul className="text-sm space-y-1">{s.never_played.map(g => <li key={g.id}>{g.title}</li>)}</ul>}</div>
         </div>
       </>}
+    </div>
+  )
+}
+
+
+interface Res { id: number; day: string; start_time: string; hours: number; people: number; note: string | null; status: string; customer_name: string | null; visit_id: number | null }
+const RES_STATUS: Record<string, string> = { booked: 'Por llegar', arrived: 'Llegaron', no_show: 'No llegaron', cancelled: 'Cancelada' }
+
+/** E12 R2: today's reserved tables. «Llegaron» opens (or links) their ludoteca visit, so games and time get recorded. */
+function Reservas() {
+  const toast = useToast()
+  const [day, setDay] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [rows, setRows] = useState<Res[]>([])
+  const [stats, setStats] = useState<{ arrived: number; no_show: number; show_rate_pct: number | null; avg_visit_minutes: number | null; games: { title: string; plays: number; avg_minutes: number }[] } | null>(null)
+  const load = useCallback(() => {
+    api.get<Res[]>('/library/tables', { params: { day } }).then(r => setRows(r.data)).catch(() => setRows([]))
+    api.get('/library/tables/stats').then(r => setStats(r.data)).catch(() => {})
+  }, [day])
+  useEffect(() => { load() }, [load])
+  const act = async (id: number, what: 'arrive' | 'no-show') => {
+    const table = what === 'arrive' ? window.prompt('¿En qué mesa? (opcional)') ?? '' : ''
+    try { await api.post(`/library/tables/${id}/${what}`, what === 'arrive' ? { table_label: table || null } : {}); toast(what === 'arrive' ? 'Visita abierta en «En mesa»' : 'Marcada como no llegaron'); load() } catch (e) { toast(errorText(e), 'error') }
+  }
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3"><input type="date" value={day} onChange={e => setDay(e.target.value)} className="border dark:border-gray-700 dark:bg-gray-800 rounded px-2 py-1.5 text-sm" />
+        <span className="text-sm text-gray-500">Es un aviso del cliente, no una garantía; a los 15 minutos sin llegar se marca sola como «no llegaron».</span></div>
+      {rows.length === 0 ? <p className="text-sm text-gray-500">Nadie apartó mesa este día.</p> : (
+        <table className="w-full text-sm bg-white dark:bg-gray-800 rounded"><tbody>{rows.map(r => (
+          <tr key={r.id} className="border-t dark:border-gray-700">
+            <td className="p-2 font-mono">{r.start_time}</td><td className="p-2">{r.customer_name}<span className="block text-xs text-gray-500">{r.people} personas · {r.hours} h{r.note ? ` · ${r.note}` : ''}</span></td>
+            <td className="p-2 text-xs">{RES_STATUS[r.status] ?? r.status}</td>
+            <td className="p-2 text-right whitespace-nowrap">{r.status === 'booked' && <>
+              <button onClick={() => act(r.id, 'arrive')} className="text-indigo-500 text-xs mr-3 hover:underline">Llegaron</button>
+              <button onClick={() => act(r.id, 'no-show')} className="text-gray-500 text-xs hover:underline">No llegaron</button></>}</td>
+          </tr>))}</tbody></table>
+      )}
+      {stats && (stats.arrived + stats.no_show > 0) && (
+        <div className="bg-white dark:bg-gray-800 rounded p-3 text-sm">
+          <p><b>Últimos 30 días:</b> {stats.arrived} llegaron, {stats.no_show} no llegaron{stats.show_rate_pct != null ? ` (${stats.show_rate_pct} % llega)` : ''}{stats.avg_visit_minutes != null ? ` · se quedan ${stats.avg_visit_minutes} min en promedio` : ''}.</p>
+          {stats.games.length > 0 && <p className="text-xs text-gray-500 mt-1">Lo que juegan: {stats.games.map(g => `${g.title} (${g.plays}, ~${g.avg_minutes} min)`).join(' · ')}</p>}
+        </div>
+      )}
     </div>
   )
 }

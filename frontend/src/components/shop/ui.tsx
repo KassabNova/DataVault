@@ -48,7 +48,7 @@ export function ProductCard({ item, onAdd }: { item: ShopItem; onAdd: (item: Sho
   const variant = isCard ? [item.treatment, item.finish && item.finish !== 'normal' ? finishName(item.finish) : null].filter(Boolean).join(' / ') : ''
   return (
     <article {...(foil ? foilTracking : {})} className="group relative flex flex-col bg-s7-panel/80 border border-s7-line hover:border-s7-violet s7-cut-sm transition-colors">
-      <Foil on={foil && item.available !== 0} className={`relative ${isCard ? 'aspect-[5/7]' : 'aspect-square'} bg-s7-night overflow-hidden ${isCard && item.available === 0 ? 'opacity-50 grayscale' : ''}`}>
+      <Foil on={foil && item.available !== 0} className={`relative ${isCard ? 'aspect-[5/7]' : 'aspect-square'} bg-s7-night overflow-hidden ${isCard && item.available === 0 ? 'opacity-75 saturate-[.6]' : ''}`}>
         {item.image_url
           ? <img src={item.image_url} alt={variant ? `${name} (${variant})` : name} loading="lazy"
                  className={`w-full h-full ${isCard ? 'object-cover' : 'object-contain p-3'} group-hover:scale-[1.03] transition-transform duration-300`} />

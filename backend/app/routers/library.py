@@ -436,3 +436,97 @@ async def bgg_thing(bgg_id: int, db: AsyncSession = Depends(get_db)):
         return await bgg.thing(token, bgg_id)
     except (bgg.BggError, Exception) as exc:   # noqa: BLE001
         raise HTTPException(502, f"BoardGameGeek no respondió: {exc}")
+
+
+# --- E12 R2: table reservations -------------------------------------------------------------------------------
+
+from app.models.customer import Customer as _Customer  # noqa: E402
+from app.security.deps import get_current_customer as _get_customer  # noqa: E402
+from app.services import tables as _tables  # noqa: E402
+from app.services.auth import require_customer as _require_customer  # noqa: E402
+
+
+class TableIn(BaseModel):
+    day: str = Field(min_length=10, max_length=10)
+    start_time: str = Field(min_length=5, max_length=5)
+    hours: float = 2
+    people: int = 2
+    note: str | None = Field(None, max_length=200)
+
+
+@public_router.get("/tables")
+async def public_tables(db: AsyncSession = Depends(get_db), customer: _Customer | None = Depends(_get_customer)):
+    """Reserved tables per day (counts only) and, logged in, your reservations."""
+    await _tables.expire(db)
+    await db.commit()
+    mine = []
+    if customer:
+        from app.models.library import TableReservation
+        mine = [_tables.to_dict(r) for r in (await db.execute(select(TableReservation).where(
+            TableReservation.customer_id == customer.id, TableReservation.day >= today()).order_by(
+            TableReservation.day, TableReservation.start_time))).scalars()]
+    return {"days": await _tables.day_counts(db), "mine": mine, "hold_minutes": int(await get_setting(db, "table_hold_minutes"))}
+
+
+@public_router.post("/tables", status_code=201)
+async def book_table(body: TableIn, db: AsyncSession = Depends(get_db), customer: _Customer = Depends(_require_customer)):
+    try:
+        r = await _tables.book(db, customer.id, body.day, body.start_time, body.hours, body.people, body.note)
+    except _tables.TableError as e:
+        raise HTTPException(400, str(e))
+    await db.commit()
+    return _tables.to_dict(r)
+
+
+@public_router.delete("/tables/{rid}", status_code=204)
+async def cancel_table(rid: int, db: AsyncSession = Depends(get_db), customer: _Customer = Depends(_require_customer)):
+    from app.models.library import TableReservation
+    r = await db.get(TableReservation, rid)
+    if r is None or r.customer_id != customer.id:
+        raise HTTPException(404, "reserva no encontrada")
+    if r.status == "booked":
+        r.status = "cancelled"
+    await db.commit()
+
+
+@router.get("/tables")
+async def staff_tables(day: str | None = None, db: AsyncSession = Depends(get_db)):
+    from datetime import date as d
+    from app.models.library import TableReservation
+    await _tables.expire(db)
+    await db.commit()
+    when = d.fromisoformat(day) if day else today()
+    rows = (await db.execute(select(TableReservation, _Customer.name).join(_Customer, _Customer.id == TableReservation.customer_id)
+                             .where(TableReservation.day == when).order_by(TableReservation.start_time))).all()
+    return [_tables.to_dict(r, n) for r, n in rows]
+
+
+class ArriveIn(BaseModel):
+    table_label: str | None = Field(None, max_length=40)
+
+
+@router.post("/tables/{rid}/arrive")
+async def table_arrive(rid: int, body: ArriveIn | None = None, db: AsyncSession = Depends(get_db), who: Actor = Depends(actor)):
+    try:
+        r = await _tables.arrive(db, rid, body.table_label if body else None)
+    except _tables.TableError as e:
+        raise HTTPException(404, str(e))
+    await log_action(db, "table_reservation", r.id, "arrive", {"visit_id": r.visit_id}, actor=who)
+    await db.commit()
+    return _tables.to_dict(r)
+
+
+@router.post("/tables/{rid}/no-show")
+async def table_no_show(rid: int, db: AsyncSession = Depends(get_db)):
+    from app.models.library import TableReservation
+    r = await db.get(TableReservation, rid)
+    if r is None:
+        raise HTTPException(404, "reserva no encontrada")
+    r.status = "no_show"
+    await db.commit()
+    return _tables.to_dict(r)
+
+
+@router.get("/tables/stats")
+async def table_stats(days: int = Query(30, ge=1, le=365), db: AsyncSession = Depends(get_db)):
+    return await _tables.stats(db, days)

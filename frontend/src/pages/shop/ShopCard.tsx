@@ -241,7 +241,7 @@ function PrintingGrid({ items }: { items: Printing[] }) {
             <Link to={cardPath(p.slug, p.card_id, p.finish, true)}
               className="flex items-center gap-3 s7-cut-sm border border-s7-line bg-s7-panel/60 hover:border-s7-neon p-2 transition-colors">
               <Foil on={isFoil(p.finish) && !out} className="relative h-[70px] w-[50px] shrink-0 bg-s7-night">
-                {p.image_url && <img src={p.image_url} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-contain ${out ? 'opacity-60 grayscale' : ''}`} />}
+                {p.image_url && <img src={p.image_url} alt="" loading="lazy" className={`absolute inset-0 h-full w-full object-contain ${out ? 'opacity-75 saturate-[.6]' : ''}`} />}
               </Foil>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-white">

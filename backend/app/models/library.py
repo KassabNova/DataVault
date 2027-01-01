@@ -70,3 +70,20 @@ class LibraryLoan(Base):
     returned_complete: Mapped[bool | None] = mapped_column(Boolean)
     return_note: Mapped[str | None] = mapped_column(String)
     staff_user_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class TableReservation(Base):
+    """E12 R2: «Aparta una mesa». A heads-up, not a guarantee; held `table_hold_minutes` (15) after the start.
+    When the group arrives, staff opens (or links) a ludoteca visit, so games played and time spent are recorded."""
+    __tablename__ = "table_reservation"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer.id"), nullable=False, index=True)
+    day: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    start_time: Mapped[str] = mapped_column(String, nullable=False)       # HH:MM, store time
+    hours: Mapped[float] = mapped_column(Float, nullable=False, default=2)
+    people: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    note: Mapped[str | None] = mapped_column(String)                      # what they want to play
+    status: Mapped[str] = mapped_column(String, nullable=False, default="booked")  # booked arrived no_show cancelled
+    visit_id: Mapped[int | None] = mapped_column(ForeignKey("library_visit.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime)

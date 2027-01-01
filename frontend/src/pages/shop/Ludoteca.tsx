@@ -7,6 +7,7 @@ import { SectionHeading } from '../../components/shop/ui'
 import { CategoryIcon } from '../../components/shop/icons'
 import { Mascot } from '../../components/Mascot'
 import { VoyAIr } from '../../components/shop/VoyAIr'
+import { ApartaMesa } from '../../components/shop/ApartaMesa'
 
 interface LGame {
   id: number; title: string; slug: string; cover_url: string | null; summary: string | null; description_md: string | null
@@ -66,6 +67,7 @@ export default function Ludoteca() {
         <Mascot pose="pack" className="w-44 hidden md:block" />
       </section>
 
+      <ApartaMesa />
       <VoyAIr />
 
       <section id="juegos" className="scroll-mt-32">
