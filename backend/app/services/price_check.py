@@ -134,16 +134,26 @@ async def review(db: AsyncSession, flag: str | None = None, q: str | None = None
     prods = [s.catalog_product_id for _, s in rows if s.catalog_product_id and not s.card_id]
     cp = await price_dicts(db, "card", cards, prefer_scryfall_for={s.card_id for _, s in rows if s.card_id and s.game_id in scry})
     pp = await price_dicts(db, "product", prods)
+    from app.models.card import Card
+    from app.models.game import CardSet
+    card_rows = {c.id: (c, cs) for c, cs in (await db.execute(
+        select(Card, CardSet).join(CardSet, CardSet.id == Card.set_id).where(Card.id.in_(cards)))).all()} if cards else {}
     out = []
     for a, s in rows:
         prices = cp.get(s.card_id, []) if s.card_id else pp.get(s.catalog_product_id, [])
+        c, cs = card_rows.get(s.card_id, (None, None))
         eff = next((p for p in prices if p["finish"] == (s.finish or "normal")), None) or (prices[0] if prices and not s.card_id else None)
         out.append({"id": s.id, "code": s.code, "name": s.name, "game_id": s.game_id, "category_id": s.category_id,
                     "condition": s.condition, "finish": s.finish, "language": s.language, "card_id": s.card_id,
                     "quantity": s.quantity, "current_cents": a.current_cents, "suggested_cents": a.suggested_cents,
                     "diff_cents": a.suggested_cents - (a.current_cents or 0), "diff_pct": a.diff_pct, "flag": a.flag,
                     "market_change_pct": eff.get("change_pct") if eff else None,
-                    "market_mxn_cents": eff.get("mxn_cents") if eff else None})
+                    "market_mxn_cents": eff.get("mxn_cents") if eff else None,
+                    "market_usd_cents": eff.get("usd_cents") if eff else None,
+                    # which printing: two SKUs of one card name differ by set, number and treatment
+                    "set_code": cs.code if cs else None, "set_name": cs.name if cs else None,
+                    "collector_number": c.collector_number if c else None, "treatment": c.treatment if c else None,
+                    "image_url": (c.local_thumb or c.image_url_small) if c else None, "slug": c.slug if c else None})
     last = max((a.checked_at for a, _ in rows), default=None)
     return {"rows": out, "count": len(out), "checked_at": last.isoformat() if last else None,
             "alert_pct": int(await get_setting(db, "price_alert_pct")),

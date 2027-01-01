@@ -10,7 +10,8 @@ interface Row {
   id: number; code: string; name: string; game_id: string | null; category_id: string; condition: string | null
   finish: string | null; language: string | null; card_id: string | null; quantity: number
   current_cents: number | null; suggested_cents: number; diff_cents: number; diff_pct: number | null; flag: 'up' | 'down'
-  market_change_pct: number | null
+  market_change_pct: number | null; market_mxn_cents?: number | null; market_usd_cents?: number | null
+  set_code?: string | null; set_name?: string | null; collector_number?: string | null; treatment?: string | null; image_url?: string | null; slug?: string | null
 }
 interface Data { rows: Row[]; count: number; checked_at: string | null; alert_pct: number; alert_min_cents: number }
 
@@ -77,7 +78,7 @@ export default function Repricing() {
             <thead><tr className="text-left text-xs text-gray-500 uppercase border-b dark:border-gray-700">
               <th className="p-2 w-8"><input type="checkbox" checked={all} onChange={() => setSelected(all ? new Set() : new Set(rows.map(r => r.id)))} aria-label="Seleccionar todos" /></th>
               <th className="p-2">Producto</th><th className="p-2 text-right">Exist.</th><th className="p-2 text-right">Actual</th>
-              <th className="p-2 text-right">Sugerido</th><th className="p-2 text-right">Diferencia</th>
+              <th className="p-2 text-right">Sugerido</th><th className="p-2 text-right" title="Precio de mercado (TCGplayer / Scryfall) de esta impresión y acabado">Mercado</th><th className="p-2 text-right">Diferencia</th>
               <th className="p-2 text-right" title="Cambio del precio de mercado desde el día anterior">Mercado (día)</th><th className="p-2" />
             </tr></thead>
             <tbody>
@@ -85,12 +86,24 @@ export default function Repricing() {
                 <tr key={r.id} className="border-t dark:border-gray-700">
                   <td className="p-2"><input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Seleccionar ${r.name}`} /></td>
                   <td className="p-2">
-                    <span className="font-medium">{r.name}</span>
-                    <span className="block text-xs text-gray-500">{[r.code, r.condition, r.finish && r.finish !== 'normal' ? finishName(r.finish) : null, r.language?.toUpperCase()].filter(Boolean).join(' · ')}</span>
+                    <div className="flex items-center gap-2">
+                      {r.image_url && <img src={r.image_url} alt="" className="w-8 rounded" loading="lazy" />}
+                      <div>
+                        <span className="font-medium">{r.name.split(' · ')[0]}</span>
+                        {r.card_id && <span className="block text-xs">
+                          <span className="font-semibold">{r.set_code?.toUpperCase()} #{r.collector_number}</span>
+                          {r.treatment && <span className="ml-1 text-amber-500">{r.treatment}</span>}
+                          <span className="ml-1 text-indigo-400">{finishName(r.finish)}</span>
+                          {r.slug && <a href={`/carta/${r.slug}`} target="_blank" rel="noreferrer" className="ml-1 text-gray-400 hover:text-indigo-400" title={r.set_name ?? ''}>↗</a>}
+                        </span>}
+                        <span className="block text-xs text-gray-500">{[r.code, r.condition, r.language?.toUpperCase()].filter(Boolean).join(' · ')}</span>
+                      </div>
+                    </div>
                   </td>
                   <td className="p-2 text-right">{r.quantity}</td>
                   <td className="p-2 text-right">{r.current_cents ? formatMXN(r.current_cents) : '—'}</td>
                   <td className="p-2 text-right font-semibold">{formatMXN(r.suggested_cents)}</td>
+                  <td className="p-2 text-right text-xs text-gray-500">{r.market_usd_cents != null ? <>US${(r.market_usd_cents / 100).toFixed(2)}<span className="block">{formatMXN(r.market_mxn_cents ?? null)}</span></> : '—'}</td>
                   <td className={`p-2 text-right ${r.flag === 'up' ? 'text-red-500' : 'text-amber-500'}`}>{r.flag === 'up' ? '▲' : '▼'} {formatMXN(Math.abs(r.diff_cents))} <span className="text-xs">({pct(r.diff_pct)})</span></td>
                   <td className="p-2 text-right text-xs">{pct(r.market_change_pct)}</td>
                   <td className="p-2 text-right whitespace-nowrap">
