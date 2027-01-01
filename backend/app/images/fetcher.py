@@ -214,7 +214,8 @@ async def _apply(db, asset: ImageAsset, res: Result, host: ImageHost, now: datet
             asset.current_version_id = v.id
             asset.status, asset.attempts, asset.last_error, asset.next_attempt_at = "ok", 0, None, None
             asset.etag, asset.last_modified, asset.last_checked_at = res.etag, res.last_modified, now
-            await variants.ensure(db, res.sha, asset.source, ext)
+            if asset.role == "primary":       # TCGplayer copies of MTG cards are a backup: nothing shows them
+                await variants.ensure(db, res.sha, asset.source, ext)
             await db.flush()
             await variants.publish(db, asset.id)
             st.downloaded += 1

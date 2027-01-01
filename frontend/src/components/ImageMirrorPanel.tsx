@@ -31,7 +31,7 @@ export default function ImageMirrorPanel() {
   return (
     <div className="space-y-3 text-sm">
       <p className={s.enabled ? 'text-gray-300' : 'text-amber-400'}>
-        {!s.enabled ? 'Descargas apagadas: se activan en Configuración → Imágenes, solo en el servidor de la tienda (~200 GB).'
+        {!s.enabled ? 'Descargas apagadas: se activan en Configuración → Imágenes, solo en el servidor de la tienda (unos 40 GB).'
           : s.paused ? 'En pausa.' : total ? `Descargando · tiempo restante estimado ${dur(s.eta_seconds)}.` : 'Sin imágenes planeadas todavía.'}
       </p>
       {s.sources.map(x => (

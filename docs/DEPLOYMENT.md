@@ -335,13 +335,39 @@ installation, use this section.
 
 ## 11. Card images (local copy)
 
-The store keeps its own copy of every card and product image (E7, about 30 GB for every game: Scryfall images are kept as WebP, D14), so the site doesn't depend on Scryfall or TCGplayer when showing them. Only on the store server:
+The store keeps its own copy of every card and product image (E7), so the site doesn't depend on Scryfall or
+TCGplayer to show them. Only on the store server, never on a development machine.
 
-1. Put the images on the large disk: in `./.env` set `TCG_IMAGES_HOST_DIR=/mnt/datos/images` (any folder on a disk with 100 GB or more free) and run `docker compose up -d`. Without it they go to `./images` next to the code. The database stays where it is.
-2. In **Configuración → Imágenes**, turn on **Descargar imágenes al servidor**. Optional: download hours (e.g. `22-8`) and the speed limit if the store's internet gets slow.
-3. **Sistema → Imágenes** shows progress per source, time left, disk use and errors, with Pausar / Reanudar / Reintentar errores. Riftbound goes first, then Magic and the rest.
+**Size and time** (measured on 200 images per source, 2027-01-01):
 
-Downloads stop by themselves when free space drops below the minimum (50 GB by default) and the Dashboard shows an alert. Images are never overwritten: a changed image is saved as a new file. Scryfall PNGs are re-encoded once as WebP 90 when downloaded (D14); `image_mirror_verify` checks them against that WebP's own hash. `image_mirror_verify` (Tareas programadas) re-checks every file; the nightly backup can copy the folder with `rsync` (only new files are copied). The `variants/` folder can be deleted at any time and rebuilt with the `image_variants` task.
+| What | Images | Kept on disk | Download |
+|---|---|---|---|
+| Magic from Scryfall (kept as WebP 90, D14) | ~110,000 | ~13.5 GB | ~100 GB, about 6 h |
+| Other games' cards and all sealed, from TCGplayer | ~109,000 | ~7 GB | about 15 h at 2/s |
+| TCGplayer backup copy of each Magic card (optional) | ~103,000 | ~7 GB | about 14 h more |
+| Web sizes (made locally, primary images only) | ~220,000 | ~13 GB | none |
+| **Total** | | **~40 GB** (~33 GB without the backup copy) | **about 1½ days**; the hosts download in parallel, TCGplayer is the long one |
+
+1. Put the images on the large disk: in `./.env` set `TCG_IMAGES_HOST_DIR=/mnt/datos/images` (a folder on a disk
+   with at least 60 GB free) and run `docker compose up -d`. Without it they go to `./images` next to the code.
+   The database stays where it is.
+2. In **Configuración → Imágenes (espejo local)**:
+   - **Horas de descarga:** set the hours the store is closed (e.g. `22-10`, store time) so the download doesn't
+     slow the store's internet while it's open. At 5 MB/s it uses about 40 Mbps.
+   - **Copia de respaldo de TCGplayer para Magic:** on by default. It is only a backup (the site shows Scryfall's
+     image) and adds ~7 GB and ~14 h. Turn it off if you don't want it; it can be turned on later.
+   - **Correo de contacto en las descargas:** the address Scryfall and TCGplayer see in each request.
+   - Then turn on **Descargar imágenes al servidor**.
+3. **Sistema → Imágenes** shows progress per source, time left, disk use and errors, with Pausar / Reanudar /
+   Reintentar errores. Games go in the order of **Orden de descarga por juego** (Riftbound first, then Magic).
+4. When it finishes, run **image_mirror_verify** once (Tareas programadas): it re-hashes every file and writes a
+   manifest. Note the time, size and failures per source in E7 task 9.
+
+Downloads stop by themselves when free space drops below **Espacio libre mínimo** (20 GB by default) and the
+Dashboard shows an alert. A changed image is saved as a new file; Scryfall images are re-encoded once as WebP 90
+when downloaded (D14) and checked against that WebP's own hash. The nightly backup copies new originals to the
+backup disk by itself (item «Imágenes originales»; allow ~30 GB there). The `variants/` folder is not backed up:
+it can be deleted at any time and rebuilt with the `image_variants` task.
 
 ## Checklist before opening to the public
 

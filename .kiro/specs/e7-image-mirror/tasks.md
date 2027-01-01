@@ -58,6 +58,7 @@ Each task leaves the tests passing and `npm run build` succeeding. Requirement I
 
 - [ ] 9. Full mirror run (store server only)
   - On the store server: enable Riftbound first and let it finish, then MTG and the rest; run the full mirror, and record time, bytes and failures per source in the task notes.
+  - Reviewed 2027-01-01 (after D14): steps in DEPLOYMENT.md §11. Estimate ~40 GB on disk (~33 GB without the TCGplayer backup copy of MTG), about 1½ days; web sizes are made for primary images only; minimum free space default lowered to 20 GB; the nightly backup copies originals from the configured images folder. Owner to decide: download hours, backup copy on/off, contact email.
 
 ## Order
 

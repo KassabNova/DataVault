@@ -81,7 +81,7 @@ async def regenerate(db, limit: int = 500, force: bool = False) -> dict:
     rows = (await db.execute(text(
         "SELECT DISTINCT v.sha256, v.source, v.ext, a.id FROM image_asset a JOIN image_version v ON v.id = a.current_version_id "
         "LEFT JOIN image_variant iv ON iv.sha256 = v.sha256 AND iv.variant = 'normal' "
-        "WHERE a.status = 'ok' AND (:force OR iv.sha256 IS NULL OR iv.definition_version < :dv) LIMIT :n"),
+        "WHERE a.status = 'ok' AND a.role = 'primary' AND (:force OR iv.sha256 IS NULL OR iv.definition_version < :dv) LIMIT :n"),
         {"force": 1 if force else 0, "dv": DEFINITION_VERSION, "n": limit})).all()
     made = 0
     for sha, source, ext, aid in rows:

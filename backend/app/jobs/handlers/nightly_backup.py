@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app import backup
 from app.config import settings
+from app.images import paths
 from app.jobs.runner import ItemSpec, JobHandler, RunContext, register
 from app.models.job import JobItem
 from app.settings_registry import get_setting
@@ -57,7 +58,7 @@ class NightlyBackup(JobHandler):
             return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "tcgcsv" / "archive",
                                            target / "tcgcsv" / "archive", manifest)
         if item.key == "images":
-            return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "images" / "originals",
+            return await asyncio.to_thread(backup.mirror_append_only, paths.root() / "originals",
                                            target / "images" / "originals", manifest)
         if item.key == "taller":
             return await asyncio.to_thread(backup.mirror_append_only, settings.data_dir / "taller", target / "taller", manifest)

@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     # Root for large local data: TCGCSV files and archives, image mirror (E7).
     data_dir: Path = Path("./data")
     # E7: image mirror root. Empty = <data_dir>/images. In Docker it's its own host bind mount (TCG_IMAGES_HOST_DIR),
-    # shared read-only with nginx, so the ~200 GB of images can live on the large disk without moving the database.
+    # shared read-only with nginx, so the ~40 GB of images can live on the large disk without moving the database.
     images_dir: Path | None = None
     default_locale: str = "es"
     currency: str = "MXN"
