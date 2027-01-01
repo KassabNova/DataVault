@@ -147,8 +147,18 @@ async def test_fetch_ok_variants_publish_and_branches(db, client, images_dir):
     a = await _assets(db)
     front = a[("mtg:im1:1", "front", "scryfall")]
     v = await db.get(ImageVersion, front.current_version_id)
-    assert front.status == "ok" and v.width == 300 and v.ext == "png" and front.etag == '"e1"'
-    assert paths.original_path("scryfall", v.sha256, "png").read_bytes() == png()
+    import hashlib
+    assert front.status == "ok" and v.width == 300 and front.etag == '"e1"'
+    # D14: Scryfall PNGs are kept as WebP 90, named by the sha256 of what Scryfall sent
+    assert v.ext == "webp" and v.content_type == "image/webp" and v.sha256 == hashlib.sha256(png()).hexdigest()
+    kept = paths.original_path("scryfall", v.sha256, "webp")
+    assert kept.read_bytes()[8:12] == b"WEBP" and v.bytes == kept.stat().st_size and v.source_bytes == len(png())
+    assert v.stored_sha256 == hashlib.sha256(kept.read_bytes()).hexdigest()
+    assert not paths.original_path("scryfall", v.sha256, "png").exists()
+    with Image.open(kept) as im:
+        assert im.size == (300, 420)
+    tp = await db.get(ImageVersion, a[("riftbound:im2:1", "front", "tcgplayer")].current_version_id)
+    assert tp.ext == "jpg" and tp.stored_sha256 is None                              # TCGplayer JPGs kept as sent
     assert a[("mtg:im1:1", "back", "scryfall")].status == "source_gone"
     assert a[("mtg:im1:1", "front", "tcgplayer")].status == "failed" and "no es imagen" in a[("mtg:im1:1", "front", "tcgplayer")].last_error
     assert "muy chica" in a[("tcg:9003", "front", "tcgplayer")].last_error
@@ -158,6 +168,8 @@ async def test_fetch_ok_variants_publish_and_branches(db, client, images_dir):
     assert card.local_thumb == paths.variant_url("thumb", v.sha256) and card.img_small == card.local_thumb
     assert (await db.get(Card, "riftbound:im2:1")).local_normal.endswith(".webp")
     assert not list(paths.tmp_dir().glob("*.part"))                              # nothing half-written left
+    from app.images import maintenance
+    assert (await maintenance.verify(db))["changed"] == []                       # re-encodes check against their own hash
     # nothing due now (failed ones wait for their backoff): a second run downloads nothing
     st2 = await fetcher.run(async_session, transport=_transport(routes, calls := []))
     assert st2.downloaded == 0 and calls == []
@@ -346,3 +358,35 @@ def test_sku_image_prefers_upload_then_local_then_remote():
     assert sku_image(N(image_url="/api/v1/public/shop/images/p.jpg", catalog_product_id="tcg:1"), local).startswith("/api/")
     assert sku_image(N(image_url="https://tcgplayer-cdn/x.jpg", catalog_product_id="tcg:1"), local) == local["tcg:1"]
     assert sku_image(N(image_url="https://tcgplayer-cdn/x.jpg", catalog_product_id="tcg:2"), local) == "https://tcgplayer-cdn/x.jpg"
+
+
+async def test_archive_existing_pngs_as_webp(db, client, images_dir):
+    """D14: Scryfall PNGs kept before the change become WebP; variants still work; verify is clean."""
+    import hashlib
+    from app.images import maintenance, store
+    await _catalog(db)
+    await planner.run(db)
+    await db.commit()
+    await _enable(client)
+    q = store.ARCHIVE_WEBP.pop("scryfall")
+    try:
+        await fetcher.run(async_session, source="scryfall", transport=_transport(
+            {f"/png/front/9/5/{SID}.png": httpx.Response(200, content=png(), headers={"content-type": "image/png"})}, []))
+    finally:
+        store.ARCHIVE_WEBP["scryfall"] = q
+    db.expire_all()
+    v = (await db.execute(select(ImageVersion).where(ImageVersion.source == "scryfall"))).scalars().one()
+    assert v.ext == "png" and paths.original_path("scryfall", v.sha256, "png").exists()
+    vid = v.id
+    r = await maintenance.archive_existing(db)
+    await db.commit()
+    db.expire_all()
+    v = await db.get(ImageVersion, vid)
+    kept = paths.original_path("scryfall", v.sha256, "webp")
+    assert r["converted"] == 1 and v.ext == "webp" and v.source_bytes == len(png()) and v.bytes == kept.stat().st_size
+    assert v.stored_sha256 == hashlib.sha256(kept.read_bytes()).hexdigest()
+    assert not paths.original_path("scryfall", v.sha256, "png").exists()
+    assert (await maintenance.archive_existing(db))["converted"] == 0
+    assert (await maintenance.verify(db))["changed"] == [] and (await maintenance.verify(db))["missing"] == []
+    from app.images import variants
+    assert await variants.ensure(db, v.sha256, "scryfall", "webp", force=True)

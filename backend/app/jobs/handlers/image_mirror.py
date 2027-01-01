@@ -67,8 +67,16 @@ class ImageVariants(JobHandler):
         return [ItemSpec("variants", {}, "Generar tamaños")]
 
     async def process(self, ctx: RunContext, item: ItemSpec) -> dict:
-        from app.images import variants
-        total = {"checked": 0, "made": 0}
+        from app.images import maintenance, variants
+        total = {"checked": 0, "made": 0, "converted": 0, "bytes_saved": 0}
+        while True:                                  # D14: older Scryfall PNG originals become WebP 90 first
+            async with ctx.session_factory() as db:
+                r = await maintenance.archive_existing(db)
+                await db.commit()
+            total["converted"] += r["converted"]
+            total["bytes_saved"] += r["bytes_saved"]
+            if r["converted"] == 0:
+                break
         while True:
             async with ctx.session_factory() as db:
                 r = await variants.regenerate(db, force=bool(ctx.params.get("force")) and total["checked"] == 0)

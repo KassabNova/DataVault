@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.catalog import unmatched as unmatched_review
 from app.config import settings
 from app.database import async_session, get_db
 from app.jobs import scheduler
@@ -85,7 +86,7 @@ async def games_admin(db: AsyncSession = Depends(get_db)):
                               "http_status": f.last_http_status, "error": f.last_error} for f in failed],
             "stale_groups": stale.get(g.id, 0),
             "unclassified_sealed": unclassified.get(g.id, 0),
-            "unmatched_singles": s.get("singles_unmatched", 0) if g.catalog_source != "tcgcsv" else 0,
+            **({"unmatched": await unmatched_review.counts(db, g.id)} if g.catalog_source != "tcgcsv" else {}),
             "archive_bytes": store.archive_bytes(g.id),
             "sync_running": running,
             **({"scryfall": {"at": _iso(sf.finished_at),

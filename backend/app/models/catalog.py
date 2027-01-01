@@ -78,3 +78,26 @@ class TcgcsvFile(Base):
     last_http_status: Mapped[int | None] = mapped_column(Integer)
     data_date: Mapped[str | None] = mapped_column(String)
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class TcgcsvUnmatched(Base):
+    """A TCGCSV single of a game whose catalog comes from elsewhere (MTG: Scryfall) with no card holding its TCGplayer
+    product id, so its price goes nowhere. Staff can review them on /catalogo/emparejar: match one to a card
+    (the card gets the id; Scryfall syncs keep it) or ignore it. `kind` sorts out what is almost never sold."""
+    __tablename__ = "tcgcsv_unmatched"
+
+    tcgplayer_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    game_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    group_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    set_id: Mapped[str | None] = mapped_column(String)            # the card_set linked to the group, if any
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    number: Mapped[str | None] = mapped_column(String)
+    rarity: Mapped[str | None] = mapped_column(String)
+    image_url: Mapped[str | None] = mapped_column(String)
+    kind: Mapped[str] = mapped_column(String, nullable=False)     # other | art | token | no_number
+    status: Mapped[str] = mapped_column(String, nullable=False, default="open")   # open | ignored | matched
+    card_id: Mapped[str | None] = mapped_column(String)           # when matched
+    etched: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    decided_by: Mapped[str | None] = mapped_column(String)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, nullable=False)

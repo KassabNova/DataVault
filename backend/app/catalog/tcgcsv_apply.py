@@ -198,6 +198,7 @@ class TcgcsvApplier:
             select(Card.id).where(Card.id.like(f"{game.id}:{set_part}:%")))).all()} if own_catalog else set()
 
         changed: list[Card] = []
+        unmatched: dict[int, dict] = {}
         for pid, prows in products.items():
             first = prows[0]
             single = is_single(first)
@@ -210,6 +211,7 @@ class TcgcsvApplier:
                     changed.append(card)
                 if card is None:
                     stats["singles_unmatched"] += 1
+                    unmatched[pid] = first
                     continue
                 subject = ("card", card.id)
             else:
@@ -232,6 +234,9 @@ class TcgcsvApplier:
 
         await db.flush()
         await self._index(db, changed)
+        if not own_catalog:                     # MTG: keep the «Emparejar» review list in step with this file
+            from app.catalog import unmatched as unmatched_review
+            await unmatched_review.record_group(db, game.id, group.group_id, set_id, unmatched, now)
         return stats
 
     @staticmethod

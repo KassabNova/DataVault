@@ -81,6 +81,8 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
     id_rows: list[dict] = []
     price_rows: list[dict] = []
     taken_t: set[int] = set()
+    from app.catalog.unmatched import manual_ids
+    manual = await manual_ids(db, GAME_ID)
 
     async def flush():
         nonlocal price_rows
@@ -107,6 +109,12 @@ async def apply_bulk(db, cards, now: datetime | None = None, batch: int = 2000) 
         if looks[cid] != (look["treatment"], look["treatment_tags"], look["print_group"]):
             look_rows.append({"id": cid, **look})
         t, e = c.get("tcgplayer_id"), c.get("tcgplayer_etched_id")
+        if cid in manual:                      # a staff match («Emparejar») fills what Scryfall leaves empty
+            mp, m_etched = manual[cid]
+            if m_etched and e is None:
+                e = mp
+            elif not m_etched and t is None and mp not in taken_t:
+                t = mp
         if t is not None and t in taken_t:     # Scryfall maps a few printings to the same TCGplayer product: first one keeps it
             stats["shared_ids"] += 1
             t = None

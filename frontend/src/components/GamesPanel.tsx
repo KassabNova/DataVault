@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../services/api'
 import { refreshGames } from '../services/games'
 import { useToast } from './Toast'
+import { errorText } from '../pages/pos/util'
 
 interface GameRow {
   id: string; name: string; enabled: boolean; enabled_at: string | null
@@ -9,7 +10,8 @@ interface GameRow {
   counts: { sets: number; cards: number; sealed: number; priced_cards: number }
   last_sync: { status: string | null; at: string | null; data_date: string | null; error: string | null } | null
   failed_files: { group_id: number; url: string; status: string; http_status: number | null; error: string | null }[]
-  stale_groups: number; unclassified_sealed: number; unmatched_singles: number; archive_bytes: number; sync_running: boolean
+  stale_groups: number; unclassified_sealed: number; archive_bytes: number; sync_running: boolean
+  unmatched?: { open: Record<string, number>; ignored: number; matched: number }
   scryfall?: { at: string | null; known: number; with_tcgplayer_id: number; coverage_pct: number; prices: number; missing_ids_by_layout: Record<string, number> }
 }
 
@@ -46,7 +48,7 @@ export default function GamesPanel() {
           : data.full_download === 'queued_for_next_run' ? 'Activado; se descargará en la próxima sincronización' : 'Activado')
       } else toast('Desactivado')
       await Promise.all([load(), refreshGames()])
-    } catch (e: any) { toast(e?.response?.data?.detail || 'Error', 'error') }
+    } catch (e) { toast(errorText(e), 'error') }
     setBusy(null)
   }
 
@@ -64,7 +66,7 @@ export default function GamesPanel() {
         </thead>
         <tbody>
           {rows.map(g => {
-            const issues = g.failed_files.length + (g.unclassified_sealed ? 1 : 0) + (g.unmatched_singles ? 1 : 0)
+            const issues = g.failed_files.length + (g.unclassified_sealed ? 1 : 0) + (g.unmatched?.open.other ? 1 : 0)
             return [
               <tr key={g.id} className={`border-t dark:border-gray-700 ${g.enabled ? '' : 'opacity-60'}`}>
                 <td className="p-2 font-medium whitespace-nowrap">{g.name}{g.scryfall && <div className="text-[11px] font-normal text-gray-500" title={Object.entries(g.scryfall.missing_ids_by_layout).map(([k, v]) => `${k}: ${n(v)}`).join(', ')}>Scryfall: {g.scryfall.coverage_pct} % con id de TCGplayer · {n(g.scryfall.prices)} precios</div>}</td>
@@ -104,7 +106,7 @@ export default function GamesPanel() {
                       </div>
                     ))}
                     {g.unclassified_sealed > 0 && <div>{g.unclassified_sealed} productos sellados sin tipo (se podrán clasificar a mano).</div>}
-                    {g.unmatched_singles > 0 && <div>{n(g.unmatched_singles)} cartas de TCGCSV sin emparejar con el catálogo; sus precios se aplicarán cuando se haga el emparejamiento (E4 tareas 8–9).</div>}
+                    {!!g.unmatched?.open.other && <div>{n(g.unmatched.open.other)} cartas de TCGCSV sin carta en el catálogo, sin contar {n((g.unmatched.open.art ?? 0) + (g.unmatched.open.token ?? 0) + (g.unmatched.open.no_number ?? 0))} de arte, fichas o sin número. <a href="/tienda/emparejar" className="text-indigo-600">Revisar en Emparejar →</a></div>}
                   </td>
                 </tr>
               ),

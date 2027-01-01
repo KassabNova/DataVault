@@ -12,7 +12,8 @@ from app.models.image import ImageAsset, ImageHost, ImageVariant, ImageVersion
 from app.settings_registry import get_setting
 
 STATUSES = ("pending", "ok", "failed", "source_gone", "disabled")
-DEFAULT_AVG = {"scryfall": 1_600_000, "tcgplayer": 100_000}
+DEFAULT_AVG = {"scryfall": 125_000, "tcgplayer": 65_000}     # on disk (Scryfall kept as WebP 90, D14)
+DEFAULT_DL = {"scryfall": 930_000, "tcgplayer": 65_000}      # downloaded
 
 
 def eta_seconds(remaining: int, avg_bytes: int, rate_per_s: float, bandwidth_bps: int) -> float:
@@ -32,8 +33,11 @@ async def summary(db, now: datetime | None = None) -> dict:
         counts.setdefault(source, {s: 0 for s in STATUSES})[status] = counts.get(source, {}).get(status, 0) + n
         g = by_game.setdefault(game or "-", {s: 0 for s in STATUSES})
         g[status] += n
-    sizes = {s: (int(b or 0), int(n or 0)) for s, b, n in (await db.execute(text(
-        "SELECT source, SUM(bytes), COUNT(*) FROM (SELECT DISTINCT source, sha256, bytes FROM image_version) GROUP BY source"))).all()}
+    sizes, dl = {}, {}
+    for s, b, n, d in (await db.execute(text(
+            "SELECT source, SUM(bytes), COUNT(*), SUM(COALESCE(source_bytes, bytes)) FROM "
+            "(SELECT DISTINCT source, sha256, bytes, source_bytes FROM image_version) GROUP BY source"))).all():
+        sizes[s], dl[s] = (int(b or 0), int(n or 0)), int(d or 0)
     variants_bytes = int((await db.execute(select(func.coalesce(func.sum(ImageVariant.bytes), 0)))).scalar())
     bandwidth = int(await get_setting(db, "image_mirror_bandwidth_kbps")) * 1000
     hosts = {h.host: h for h in (await db.execute(select(ImageHost))).scalars()}
@@ -41,10 +45,11 @@ async def summary(db, now: datetime | None = None) -> dict:
     for name, src in SOURCES.items():
         c = counts.get(name, {s: 0 for s in STATUSES})
         b, n = sizes.get(name, (0, 0))
-        avg = b // n if n else DEFAULT_AVG.get(name, 200_000)
+        avg = b // n if n else DEFAULT_AVG.get(name, 200_000)              # on disk (WebP for D14 sources)
+        avg_dl = dl.get(name, 0) // n if n else DEFAULT_DL.get(name, avg)                         # on the wire, for the time estimate
         rate = float(await get_setting(db, src.rate_setting))
         remaining = c["pending"] + c["failed"]
-        eta = eta_seconds(remaining, avg, rate, bandwidth)
+        eta = eta_seconds(remaining, avg_dl, rate, bandwidth)
         etas.append(eta)
         h = hosts.get(src.host)
         paused = h.paused_until if h and h.paused_until and h.paused_until > now else None

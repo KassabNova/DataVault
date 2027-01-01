@@ -35,11 +35,12 @@ async def write_manifest(db, now: datetime | None = None) -> dict:
     n = total = 0
     with open(tmp, "w") as f:
         f.write("path\tsha256\tbytes\n")
-        for source, sha, ext, b in (await db.execute(select(ImageVersion.source, ImageVersion.sha256, ImageVersion.ext,
-                                                            func.max(ImageVersion.bytes))
-                                                     .group_by(ImageVersion.source, ImageVersion.sha256, ImageVersion.ext)
-                                                     .order_by(ImageVersion.source, ImageVersion.sha256))).all():
-            f.write(f"{paths.original_path(source, sha, ext).relative_to(paths.root())}\t{sha}\t{b}\n")
+        for source, sha, ext, b, stored in (await db.execute(
+                select(ImageVersion.source, ImageVersion.sha256, ImageVersion.ext, func.max(ImageVersion.bytes),
+                       func.max(ImageVersion.stored_sha256))
+                .group_by(ImageVersion.source, ImageVersion.sha256, ImageVersion.ext)
+                .order_by(ImageVersion.source, ImageVersion.sha256))).all():
+            f.write(f"{paths.original_path(source, sha, ext).relative_to(paths.root())}\t{stored or sha}\t{b}\n")
             n += 1
             total += b
     tmp.replace(out)
@@ -57,17 +58,18 @@ def _sha(path) -> str:
 async def verify(db, after_id: int = 0, limit: int = 5000) -> dict:
     """Re-hash originals of versions with id > after_id; report missing and changed files."""
     import asyncio
-    rows = (await db.execute(select(ImageVersion.id, ImageVersion.source, ImageVersion.sha256, ImageVersion.ext)
+    rows = (await db.execute(select(ImageVersion.id, ImageVersion.source, ImageVersion.sha256, ImageVersion.ext,
+                                    ImageVersion.stored_sha256)
                              .where(ImageVersion.id > after_id).order_by(ImageVersion.id).limit(limit))).all()
     missing, changed, seen = [], [], set()
-    for vid, source, sha, ext in rows:
+    for vid, source, sha, ext, stored in rows:
         if (source, sha) in seen:
             continue
         seen.add((source, sha))
         p = paths.original_path(source, sha, ext)
         if not p.exists():
             missing.append(str(p.relative_to(paths.root())))
-        elif await asyncio.to_thread(_sha, p) != sha:
+        elif await asyncio.to_thread(_sha, p) != (stored or sha):     # a D14 re-encode has its own hash
             changed.append(str(p.relative_to(paths.root())))
     return {"checked": len(seen), "missing": missing, "changed": changed, "last_id": rows[-1][0] if rows else after_id,
             "done": len(rows) < limit}
@@ -97,3 +99,36 @@ async def confirm_placeholder(db, source: str, sha: str, note: str | None = None
             await variants.unpublish(db, a.subject_type, a.subject_id)
     await db.flush()
     return len(rows)
+
+
+async def archive_existing(db, limit: int = 2000) -> dict:
+    """D14: re-encode already-kept originals of ARCHIVE_WEBP sources as WebP (from before D14). The original file is
+    replaced by the WebP only after the WebP is written; every version row of that content is updated. Caller commits."""
+    import asyncio
+    import os
+    import shutil
+    from app.images import store
+    done = saved = 0
+    for source, q in store.ARCHIVE_WEBP.items():
+        rows = (await db.execute(select(ImageVersion.sha256, ImageVersion.ext).where(
+            ImageVersion.source == source, ImageVersion.ext != "webp").distinct().limit(limit))).all()
+        for sha, ext in rows:
+            src = paths.original_path(source, sha, ext)
+            if not src.exists():
+                continue
+            before = src.stat().st_size
+            tmp = paths.tmp_dir() / f"archive-{sha}.part"
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            await asyncio.to_thread(shutil.copyfile, src, tmp)
+            ar = await asyncio.to_thread(store.archive_webp, tmp, q)
+            final = paths.original_path(source, sha, "webp")
+            os.replace(ar.tmp, final)
+            for v in (await db.execute(select(ImageVersion).where(ImageVersion.source == source,
+                                                                  ImageVersion.sha256 == sha))).scalars():
+                v.source_bytes = v.source_bytes or v.bytes
+                v.ext, v.bytes, v.stored_sha256, v.content_type = "webp", ar.bytes, ar.sha256, "image/webp"
+            await db.flush()
+            src.unlink()
+            done += 1
+            saved += before - ar.bytes
+    return {"converted": done, "bytes_saved": saved}

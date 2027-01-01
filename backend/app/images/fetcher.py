@@ -46,6 +46,7 @@ class Result:
     sha: str | None = None
     tmp: object = None
     nbytes: int = 0
+    stored: object = None         # store.Archived when the kept copy is a WebP re-encode (D14)
     checked: object = None
     etag: str | None = None
     last_modified: str | None = None
@@ -171,13 +172,19 @@ async def _download(client: httpx.AsyncClient, asset: ImageAsset, headers: dict,
                     f.write(chunk)
                     data.extend(chunk)
             checked = store.check(bytes(data), r.headers.get("content-type"))
-            return Result(asset.id, "ok", 200, sha=h.hexdigest(), tmp=tmp, nbytes=n, checked=checked,
-                          etag=r.headers.get("etag"), last_modified=r.headers.get("last-modified"))
+            res = Result(asset.id, "ok", 200, sha=h.hexdigest(), tmp=tmp, nbytes=n, checked=checked,
+                         etag=r.headers.get("etag"), last_modified=r.headers.get("last-modified"))
+        q = store.ARCHIVE_WEBP.get(asset.source)
+        if q and checked.ext != "webp":
+            ar = await asyncio.to_thread(store.archive_webp, tmp, q)
+            res.tmp, res.stored = ar.tmp, ar
+        return res
     except store.InvalidImage as e:
         tmp.unlink(missing_ok=True)
         return Result(asset.id, "error", 200, error=f"imagen inválida: {e}")
     except (httpx.HTTPError, OSError) as e:
         tmp.unlink(missing_ok=True)
+        tmp.with_suffix(".webp.part").unlink(missing_ok=True)
         return Result(asset.id, "error", None, error=f"{type(e).__name__}: {e}"[:300])
 
 
@@ -190,19 +197,24 @@ async def _apply(db, asset: ImageAsset, res: Result, host: ImageHost, now: datet
             res.tmp.unlink(missing_ok=True)
             res = Result(asset.id, "error", 200, error="la fuente mandó su imagen de «no disponible»")
         else:
-            store.keep(res.tmp, asset.source, res.sha, res.checked.ext)
+            ar = res.stored
+            ext = ar.ext if ar else res.checked.ext
+            store.keep(res.tmp, asset.source, res.sha, ext)
             v = (await db.execute(select(ImageVersion).where(ImageVersion.asset_id == asset.id,
                                                              ImageVersion.sha256 == res.sha))).scalar_one_or_none()
             if v is None:
-                v = ImageVersion(asset_id=asset.id, source=asset.source, sha256=res.sha, ext=res.checked.ext, bytes=res.nbytes,
-                                 width=res.checked.width, height=res.checked.height, content_type=res.checked.content_type,
+                v = ImageVersion(asset_id=asset.id, source=asset.source, sha256=res.sha, ext=ext,
+                                 bytes=ar.bytes if ar else res.nbytes, source_bytes=res.nbytes,
+                                 stored_sha256=ar.sha256 if ar else None,
+                                 width=res.checked.width, height=res.checked.height,
+                                 content_type=ar.content_type if ar else res.checked.content_type,
                                  source_url=asset.source_url, etag=res.etag, last_modified=res.last_modified, fetched_at=now)
                 db.add(v)
                 await db.flush()
             asset.current_version_id = v.id
             asset.status, asset.attempts, asset.last_error, asset.next_attempt_at = "ok", 0, None, None
             asset.etag, asset.last_modified, asset.last_checked_at = res.etag, res.last_modified, now
-            await variants.ensure(db, res.sha, asset.source, res.checked.ext)
+            await variants.ensure(db, res.sha, asset.source, ext)
             await db.flush()
             await variants.publish(db, asset.id)
             st.downloaded += 1

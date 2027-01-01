@@ -58,7 +58,7 @@ Decisions referenced: D5 in `../DECISIONS.md`.
 1. Each version SHALL record: source URL, sha256, bytes, width, height, content type, ETag, Last-Modified, fetched time.
 2. A downloaded file SHALL be checked before being kept: HTTP 200, image content type, decodes as an image, at least 100×100 px, and not a known placeholder (sha256 deny list per source).
 3. Originals SHALL be written to a temporary name and atomically renamed; a crash never leaves a partial file under its final name.
-4. THE system SHALL never overwrite or delete an original. A different image for the same asset SHALL be stored as a new version and become current.
+4. THE system SHALL never overwrite or delete an original. A different image for the same asset SHALL be stored as a new version and become current. (D14: for Scryfall the original is the WebP 90 made on download; PNGs kept before D14 are converted once.)
 5. A verification command SHALL re-hash every original and report missing or changed files.
 
 ### R5. Updates

@@ -45,7 +45,9 @@ class ImageVersion(Base):
     source: Mapped[str] = mapped_column(String, nullable=False)
     sha256: Mapped[str] = mapped_column(String, nullable=False, index=True)
     ext: Mapped[str] = mapped_column(String, nullable=False)
-    bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    bytes: Mapped[int] = mapped_column(Integer, nullable=False)                  # the file kept on disk
+    source_bytes: Mapped[int | None] = mapped_column(Integer)                  # what was downloaded
+    stored_sha256: Mapped[str | None] = mapped_column(String)                  # set when the kept file is a re-encode (D14)
     width: Mapped[int] = mapped_column(Integer, nullable=False)
     height: Mapped[int] = mapped_column(Integer, nullable=False)
     content_type: Mapped[str] = mapped_column(String, nullable=False)

@@ -6,6 +6,7 @@ import Inventory from '../pages/Inventory'
 import Pos from '../pages/pos/Pos'
 import Products from '../pages/products/Products'
 import Repricing from '../pages/pricing/Repricing'
+import Unmatched from '../pages/catalog/Unmatched'
 import Orders from '../pages/orders/Orders'
 import Customers from '../pages/customers/Customers'
 import StockCounts from '../pages/inventory/StockCounts'
@@ -63,6 +64,7 @@ export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda/reportes', old: '/reports', label: 'Reportes', icon: '📈', group: 'admin', owner: true, element: <Reports /> },
   { path: '/tienda/sistema', old: '/system', label: 'Sistema', icon: '🩺', group: 'admin', element: <SystemPage /> },
   { path: '/tienda/actividad', old: '/activity', label: 'Actividad', icon: '🕘', group: 'admin', owner: true, element: <ActivityLog /> },
+  { path: '/tienda/emparejar', label: 'Emparejar TCGCSV', icon: '🔗', group: 'admin', owner: true, element: <Unmatched /> },
   { path: '/tienda/configuracion', old: '/settings', label: 'Configuración', icon: '⚙️', group: 'admin', owner: true, element: <Settings /> },
   { path: '/tienda/usuarios', old: '/usuarios', label: 'Usuarios', icon: '👥', group: 'admin', owner: true, element: <StaffUsers /> },
 ]

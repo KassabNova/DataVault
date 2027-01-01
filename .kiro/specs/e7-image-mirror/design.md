@@ -16,7 +16,7 @@ Implements `requirements.md`. Decision: D5 in `../DECISIONS.md`. Depends on E0 (
 
 | Source | Assets | Avg size | Originals | Time at default limit |
 |---|---|---|---|---|
-| Scryfall png (MTG, both faces) | ~106K | 1.6 MB | **~170 GB** | ~9.5 h (bandwidth cap 5 MB/s is the limit, not 5 req/s) |
+| Scryfall png (MTG, both faces), kept as WebP 90 (D14) | ~106K | ~0.93 MB down, ~125 KB kept | **~13.5 GB** (was ~100 GB as PNG) | ~5.5 h (bandwidth cap 5 MB/s is the limit, not 5 req/s) |
 | Publisher sources (6 games) | ~26K | ~250 KB | ~7 GB | ~3.6 h at 2/s |
 | TCGplayer singles (secondary) | ~130K | ~100 KB | ~13 GB | ~18 h at 2/s |
 | TCGplayer products (enabled games) | ~30K | ~100 KB | ~3 GB | ~4 h at 2/s |

@@ -142,3 +142,21 @@ game when a real need shows up, never as a second catalog.
 **Rollout:** game by game. Pokémon first (2026-12-30, also replaces E0 task 9). Stock in the other games is
 test data (owner 2026-12-30) and may be deleted when each game switches. The old adapters' catalog import and
 TCGTracking are removed with E4 task 11 once every game is on TCGCSV.
+
+## D14. Scryfall images kept as WebP 90; TCGCSV «Emparejar» review (2027-01-01)
+
+**Decision (owner):** "Yes, store Scryfall images as WebP 90". The image mirror (E7) no longer keeps Scryfall's PNG
+byte for byte: each download is re-encoded once as WebP quality 90 at the same size (745×1040, transparency kept),
+and the PNG is not stored. Measured on 60 live originals: 928 KB PNG → 124 KB WebP, so the MTG mirror goes from
+~100 GB to ~13.5 GB. TCGplayer JPGs (~63 KB) are kept as sent. The file is still named by the sha256 of what
+Scryfall sent (re-checks, placeholders and dedup are unchanged); `image_version.stored_sha256` is the hash of the
+kept file, used by `image_mirror_verify`, and `source_bytes` the downloaded size. PNGs kept before this change are
+converted by the `image_variants` task. This amends E7 R4.4 ("never overwrite or delete an original") for Scryfall:
+the WebP is the original from now on. The exact PNG can always be downloaded again.
+
+**Decision (owner):** an «Emparejar» page (`/tienda/emparejar`, owner) lists MTG TCGCSV singles that no catalog card
+holds the TCGplayer id of, so their TCGCSV price goes nowhere. Art cards, tokens/emblems and products without a
+number (~9,800 of ~13,400 on 2027-01-01) are sorted out by `kind` and hidden by default: "mostly art cards and
+tokens, so we can ignore those". The games panel counts only the rest. A match gives the card the id (or the
+etched id), the Scryfall sync keeps a manual id when Scryfall has none, and "Deshacer" removes it. Expected to be
+used rarely; it exists to review whether any of them is worth fixing.
