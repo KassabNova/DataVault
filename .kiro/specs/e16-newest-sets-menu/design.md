@@ -6,7 +6,7 @@
   TCGCSV and Scryfall syncs) and on pin/hide changes. Pins/hides in setting `menu_set_overrides`
   (`{"mtg": {"pin": ["mtg:tdm"], "hide": []}}`).
 - Card and sealed counts from `card` and `catalog_product` grouped by `set_id`; «in stock» for preorders from SKUs.
-- `GET /public/shop/menu` (already feeds the folder menu) gains `newest_sets: {game: [{slug, name, icon, badge}]}`.
+- `GET /public/shop/home` (already feeds the folder menu through `ShopDataProvider`) gains `newest_sets: {game: [{slug, name, icon, badge}]}`.
 - Owner UI: Configuración → Tienda online: per game, the current picks with «Fijar» / «Ocultar», and a search to pin
   another set.
 - Frontend: `FolderNav.tsx` TCG entries render the list; mobile drawer the same.
