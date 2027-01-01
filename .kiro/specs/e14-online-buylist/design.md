@@ -6,8 +6,8 @@
 - `buylist_quote_item`: quote_id, card_id, finish, condition, language, quantity, offer_cents (per unit, cash, at
   send time), seq.
 - `buylist_wanted` (R4): card_id or set_id, bonus_pct, wanted_qty, note.
-- Settings: `buylist_online_enabled` (true), `buylist_quote_days` (7), `buylist_max_per_card` (8),
-  `buylist_online_pct` (100, % of the counter offer; R-open-6).
+- Settings: `buylist_online_enabled` (true), `buylist_quote_days` (3), `buylist_max_per_card` (10),
+  `buylist_online_pct` (100, % of the counter offer; owner: same as the counter).
 
 ## Offers
 One function for both places: `offers.quote(db, card_id, condition, language, finish)` (E6) plus the online
