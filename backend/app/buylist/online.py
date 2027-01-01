@@ -50,7 +50,9 @@ async def offer(db, card_id: str, finish: str = "normal", condition: str = "NM",
     if q.wanted_qty:
         cap = min(cap, q.wanted_qty)
     return {"card_id": card_id, "finish": finish, "condition": condition.upper(), "language": language.lower(),
-            "offer_cents": cash, "credit_offer_cents": offers.credit_total(cash, int(await get_setting(db, "buylist_credit_bonus_pct"))),
+            "offer_cents": cash,
+            "credit_offer_cents": offers.credit_total(cash, 100 if q.full_market else int(await get_setting(db, "buylist_credit_bonus_pct"))),
+            "full_market": q.full_market,
             "flagged": cash >= int(await get_setting(db, "buylist_flag_cents")) > 0, "excluded_reason": q.excluded_reason,
             "wanted_bonus_pct": q.wanted_bonus_pct or 0, "max_quantity": cap}
 
@@ -74,7 +76,7 @@ async def _tiles(db, cards: list[Card], condition: str, language: str) -> list[d
         for f in fins.get(c.id, []):
             o = await offer(db, c.id, f, condition, language)
             options.append({k: o[k] for k in ("finish", "offer_cents", "credit_offer_cents", "flagged", "excluded_reason",
-                                              "wanted_bonus_pct", "max_quantity")})
+                                              "wanted_bonus_pct", "full_market", "max_quantity")})
         if not options:
             continue
         out.append({"card_id": c.id, "name": c.name_en, "game_id": c.game_id, "set_id": c.set_id,
@@ -154,7 +156,7 @@ async def create_quote(db, customer, lines: list[dict], note: str | None = None,
     quote = BuylistQuote(customer_id=customer.id, status="sent", note=(note or "").strip()[:500] or None,
                          valid_until=now + timedelta(days=int(await get_setting(db, "buylist_quote_days"))),
                          cash_total_cents=cash,
-                         credit_total_cents=offers.credit_total(cash, int(await get_setting(db, "buylist_credit_bonus_pct"))),
+                         credit_total_cents=sum(p["credit_offer_cents"] * p["quantity"] for p in priced),
                          created_at=now, updated_at=now)
     db.add(quote)
     await db.flush()

@@ -199,7 +199,7 @@ async def _wanted_rows(db) -> list[dict]:
                     "set_name": cset.name if cset else None, "set_code": cset.code if cset else None,
                     "number": card.collector_number if card else None, "game_id": (card.game_id if card else cset.game_id if cset else None),
                     "image": (card.local_thumb or card.image_url_small) if card else None, "slug": card.slug if card else (cset.slug if cset else None),
-                    "bonus_pct": w.bonus_pct, "wanted_qty": w.wanted_qty, "note": w.note})
+                    "bonus_pct": w.bonus_pct, "full_market": w.full_market, "wanted_qty": w.wanted_qty, "note": w.note})
     return out
 
 
@@ -212,6 +212,7 @@ class WantedIn(BaseModel):
     card_id: str | None = None
     set_id: str | None = None
     bonus_pct: int = Field(0, ge=0, le=100)
+    full_market: bool = False
     wanted_qty: int | None = Field(None, ge=1, le=999)
     note: str | None = Field(None, max_length=200)
 
@@ -225,7 +226,8 @@ async def add_wanted(body: WantedIn, db: AsyncSession = Depends(get_db), who: Ac
     dup = (await db.execute(select(BuylistWanted).where(BuylistWanted.card_id == body.card_id if body.card_id
                                                         else BuylistWanted.set_id == body.set_id))).scalar_one_or_none()
     w = dup or BuylistWanted(card_id=body.card_id, set_id=body.set_id)
-    w.bonus_pct, w.wanted_qty, w.note = body.bonus_pct, body.wanted_qty, (body.note or "").strip() or None
+    w.bonus_pct, w.wanted_qty, w.note = (0 if body.full_market else body.bonus_pct), body.wanted_qty, (body.note or "").strip() or None
+    w.full_market = body.full_market
     db.add(w)
     await db.flush()
     await log_action(db, "buylist_wanted", w.id, "set", body.model_dump(), user=who.label, actor=who)

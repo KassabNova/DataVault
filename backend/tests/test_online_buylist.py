@@ -18,7 +18,7 @@ async def _customer(anon, email="vende@x.mx"):
 
 def _no_market(obj):
     s = json.dumps(obj)
-    assert "market" not in s and "basis" not in s
+    assert "market_cents" not in s and "market_mxn" not in s and '"basis"' not in s and "usd" not in s
 
 
 async def test_offers_quote_caps_and_counter(riftbound, snapshot, tmp_path, client, anon, db, outbox):  # noqa: F811
@@ -102,3 +102,19 @@ async def test_wanted_bonus_cap_pause_rate_limit_and_expiry(riftbound, snapshot,
     assert (await anon.get("/api/v1/public/buylist/offers")).status_code == 409
     assert (await anon.get("/api/v1/public/buylist/status")).json()["enabled"] is False
     assert (await client.delete(f"/api/v1/buylist/wanted/{w.json()['id']}")).status_code == 204
+
+
+async def test_wanted_full_market(riftbound, snapshot, tmp_path, client, anon, db):  # noqa: F811
+    await run_sync(snapshot, tmp_path)
+    market = (await client.get(f"/api/v1/buylist/quote/{CARD}", params={"finish": "foil"})).json()["market_cents"]
+    assert (await client.post("/api/v1/buylist/wanted", json={"card_id": CARD, "full_market": True, "bonus_pct": 20})).status_code == 201
+    off = (await anon.get(f"/api/v1/public/buylist/offer/{CARD}", params={"finish": "foil"})).json()
+    assert off["full_market"] and off["wanted_bonus_pct"] == 0
+    assert off["offer_cents"] == market - market % 100 and off["credit_offer_cents"] == off["offer_cents"]   # credit = cash
+    lp = (await anon.get(f"/api/v1/public/buylist/offer/{CARD}", params={"finish": "foil", "condition": "LP"})).json()
+    assert lp["offer_cents"] < off["offer_cents"]                                         # condition % still applies
+    # mixed trade-in: the full-market line gets no credit bonus, others get 115 %
+    t = (await client.post("/api/v1/trade-ins", json={"lines": [
+        {"card_id": CARD, "finish": "foil", "quantity": 1, "offer_cents": 1000},
+        {"card_id": "riftbound:ogn:002/298", "finish": "normal", "quantity": 1, "offer_cents": 1000}]})).json()
+    assert t["credit_offer_cents"] == 1000 + 1150

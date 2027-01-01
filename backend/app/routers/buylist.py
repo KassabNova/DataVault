@@ -27,11 +27,11 @@ async def get_quote(card_id: str, condition: str = "NM", language: str = "en", f
         raise HTTPException(404, "Card not found")
     except ValueError as exc:
         raise HTTPException(422, str(exc))
-    bonus = int(await get_setting(db, "buylist_credit_bonus_pct"))
+    bonus = 100 if q.full_market else int(await get_setting(db, "buylist_credit_bonus_pct"))
     return {"card_id": q.card_id, "name": q.name, "condition": condition.upper(), "language": language, "finish": finish,
             "market_cents": q.market_cents, "offer_cents": q.suggested_cents,
             "credit_offer_cents": offers.credit_total(q.suggested_cents, bonus), "flagged": q.flagged,
-            "excluded_reason": q.excluded_reason, "basis": q.basis}
+            "excluded_reason": q.excluded_reason, "basis": q.basis, "full_market": q.full_market}
 
 
 class LineIn(BaseModel):

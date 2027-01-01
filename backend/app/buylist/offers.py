@@ -58,6 +58,7 @@ class Quote:
     basis: str | None
     wanted_bonus_pct: int = 0        # E14 R4 «Buscamos»
     wanted_qty: int | None = None
+    full_market: bool = False        # «Buscamos» at full market: 100 % in cash, and credit = cash
 
 
 async def exclusion_for(db: AsyncSession, card: Card) -> str | None:
@@ -92,14 +93,24 @@ async def quote(db: AsyncSession, card_id: str, condition: str = "NM", language:
             round_cents=int(await get_setting(db, "buylist_round_cents")))
         suggested = unit_offer(market, params)
     w = None if excluded else await wanted_for(db, card)
-    if w and w.bonus_pct and suggested:
+    if w and w.full_market:
+        suggested = unit_offer(market, OfferParams(10000, params.condition_pct, params.language_pct, params.round_cents))
+    elif w and w.bonus_pct and suggested:
         step = int(await get_setting(db, "buylist_round_cents"))
         suggested = suggested * (100 + w.bonus_pct) // 100
         suggested -= suggested % step
     return Quote(card.id, card.name_en, market, suggested,
                  flagged=suggested >= int(await get_setting(db, "buylist_flag_cents")) > 0,
                  excluded_reason=excluded, basis=eff.basis if eff else None,
-                 wanted_bonus_pct=w.bonus_pct if w else 0, wanted_qty=w.wanted_qty if w else None)
+                 wanted_bonus_pct=w.bonus_pct if w and not w.full_market else 0, wanted_qty=w.wanted_qty if w else None,
+                 full_market=bool(w and w.full_market))
+
+
+async def credit_pct(db: AsyncSession, card_id: str) -> int:
+    """Store credit as % of the cash offer for this card: the bonus setting, or 100 for «Buscamos» at full market."""
+    card = await db.get(Card, card_id)
+    w = await wanted_for(db, card) if card else None
+    return 100 if w and w.full_market else int(await get_setting(db, "buylist_credit_bonus_pct"))
 
 
 async def wanted_for(db: AsyncSession, card: Card):

@@ -160,3 +160,11 @@ and products without a number (~10,200 of ~13,400 on 2027-01-01) are sorted out 
 tokens, so we can ignore those". The games panel counts only the rest. A match gives the card the id (or the
 etched id), the Scryfall sync keeps a manual id when Scryfall has none, and "Deshacer" removes it. Expected to be
 used rarely; it exists to review whether any of them is worth fixing.
+
+## D15. Buylist rates (2027-01-01)
+
+**Decision (owner):** "We buy at 70% cash and 80 to 85% TCGplayer in store credit, except for the ones we post as we
+pay full market", and the credit bonus is 15 % (not 30 %). So: cash offer 70 % of market (`buylist_default_buy_pct`
+70 and the MTG pricing rule's buy multiplier 70 %), store credit = cash × 115 % (≈ 80.5 % of market). «Buscamos»
+cards can be posted at **precio completo**: 100 % of market in cash (condition and language % still apply), and
+credit equal to cash. The smaller «Buscamos» bonus % stays for other cards.

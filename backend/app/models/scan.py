@@ -111,6 +111,7 @@ class BuylistWanted(Base):
     card_id: Mapped[str | None] = mapped_column(ForeignKey("card.id"))
     set_id: Mapped[str | None] = mapped_column(ForeignKey("card_set.id"))
     bonus_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    full_market: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)   # «pagamos precio completo»
     wanted_qty: Mapped[int | None] = mapped_column(Integer)
     note: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

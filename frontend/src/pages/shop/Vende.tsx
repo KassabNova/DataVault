@@ -11,7 +11,7 @@ import { useShopData } from '../../components/shop/data'
 import { cardPath } from '../../services/cardPath'
 
 interface Option { finish: string; offer_cents: number; credit_offer_cents: number; flagged: boolean; excluded_reason: string | null
-  wanted_bonus_pct: number; max_quantity: number }
+  wanted_bonus_pct: number; full_market?: boolean; max_quantity: number }
 interface Tile { card_id: string; name: string; game_id: string; set_code: string | null; set_name: string | null; number: string
   image: string | null; slug: string | null; options: Option[] }
 interface Status { enabled: boolean; quote_days: number; max_per_card: number; credit_bonus_pct: number; conditions: Record<string, number> }
@@ -152,13 +152,14 @@ export default function Vende() {
                       <div key={o.finish} className="text-xs border-t border-s7-line pt-1 mt-1">
                         <div className="flex items-center gap-1 text-gray-300">
                           <span>{finishName(o.finish)}</span>
-                          {o.wanted_bonus_pct > 0 && <span className="text-[10px] bg-s7-neon text-s7-ink font-bold px-1">BUSCAMOS +{o.wanted_bonus_pct} %</span>}
+                          {o.full_market ? <span className="text-[10px] bg-s7-neon text-s7-ink font-bold px-1">BUSCAMOS · PRECIO COMPLETO</span>
+                            : o.wanted_bonus_pct > 0 && <span className="text-[10px] bg-s7-neon text-s7-ink font-bold px-1">BUSCAMOS +{o.wanted_bonus_pct} %</span>}
                         </div>
                         {o.excluded_reason || !o.offer_cents ? <p className="text-gray-500">{o.excluded_reason ?? 'No la compramos ahora'}</p> : (
                           <div className="flex items-end gap-2">
                             <div className="leading-tight">
                               <span className="block text-white font-semibold">{formatMXN(o.offer_cents)}</span>
-                              <span className="block text-s7-cyan text-[11px]">{formatMXN(o.credit_offer_cents)} crédito</span>
+                              <span className="block text-s7-cyan text-[11px]">{o.full_market ? 'igual en crédito' : `${formatMXN(o.credit_offer_cents)} crédito`}</span>
                             </div>
                             <button onClick={() => add(t, o)} className="ml-auto whitespace-nowrap border border-s7-neon text-s7-neon hover:bg-s7-neon hover:text-s7-ink px-2 py-0.5" aria-label={`Agregar ${t.name} ${finishName(o.finish)}`}>+ Agregar</button>
                           </div>

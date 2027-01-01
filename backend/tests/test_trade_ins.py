@@ -91,13 +91,13 @@ async def test_store_credit_payout_posts_ledger_and_costs_cash_equivalent(riftbo
     await run_sync(snapshot, tmp_path)
     m = (await client.post("/api/v1/customers", json={"name": "Mariana", "email": "m@x.mx"})).json()
     t = (await client.post("/api/v1/trade-ins", json={"customer_id": m["id"], "lines": [{"card_id": CARD, "quantity": 2, "offer_cents": 5000}]})).json()
-    assert t["customer"]["id"] == m["id"] and t["seller_name"] == "Mariana" and t["credit_offer_cents"] == 13000
+    assert t["customer"]["id"] == m["id"] and t["seller_name"] == "Mariana" and t["credit_offer_cents"] == 11500
     done = (await client.post(f"/api/v1/trade-ins/{t['id']}/accept", json={"payout_method": "credit"})).json()
-    assert done["total_payout_cents"] == 13000 and done["payout_method"] == "credit"
+    assert done["total_payout_cents"] == 11500 and done["payout_method"] == "credit"
     c = (await client.get(f"/api/v1/customers/{m['id']}")).json()
-    assert c["credit_cents"] == 13000
+    assert c["credit_cents"] == 11500
     led = (await client.get(f"/api/v1/customers/{m['id']}/ledger")).json()
     assert led[0]["reason"] == "trade_in" and led[0]["ref_id"] == t["id"]
     sku = (await client.get(f"/api/v1/skus/{done['lines'][0]['sku_id']}")).json()
-    assert sku["cost_cents"] == 5000  # cash equivalent, not the 130 % credit
+    assert sku["cost_cents"] == 5000  # cash equivalent, not the 115 % credit
     assert (await client.get("/api/v1/shifts/current")).json()["shift"] is None  # no drawer needed

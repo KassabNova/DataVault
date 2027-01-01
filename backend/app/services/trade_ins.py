@@ -6,7 +6,8 @@ receive every line into its single SKU with the unit cost the store paid, and
 mark the trade-in accepted. When staff change the final total, unit costs are
 scaled to it so margins match what was really paid. Store credit (E2 task 5)
 posts a `trade_in` credit entry to the customer; its unit costs use the cash
-equivalent (credit ÷ bonus), so the bonus doesn't inflate the cost.
+equivalent (credit ÷ bonus), so the bonus doesn't inflate the cost. «Buscamos» cards at full market
+(E14) get no credit bonus.
 """
 from __future__ import annotations
 
@@ -49,8 +50,11 @@ async def _lines(db, trade_id: int) -> list[TradeInItem]:
 async def _refresh_totals(db, trade: TradeIn) -> None:
     lines = await _lines(db, trade.id)
     trade.cash_offer_cents = sum(l.offered_price_cents * l.quantity for l in lines)
-    trade.credit_offer_cents = offers.credit_total(trade.cash_offer_cents,
-                                                   int(await get_setting(db, "buylist_credit_bonus_pct")))
+    pcts: dict[str, int] = {}
+    for l in lines:
+        if l.card_id not in pcts:
+            pcts[l.card_id] = await offers.credit_pct(db, l.card_id)
+    trade.credit_offer_cents = sum(offers.credit_total(l.offered_price_cents * l.quantity, pcts[l.card_id]) for l in lines)
     trade.updated_at = datetime.utcnow()
 
 
@@ -158,8 +162,8 @@ async def accept(db: AsyncSession, trade: TradeIn, payout_method: str, staff_id:
                               staff_id=staff_id, note=f"Compra de cartas #{trade.id}")
         except ledger.LedgerError as exc:
             raise TradeInError(str(exc)) from exc
-        bonus = int(await get_setting(db, "buylist_credit_bonus_pct"))
-        cost_total = total * 100 // bonus
+        # cost at the cash equivalent (credit ÷ its bonus); lines at full market have no bonus
+        cost_total = total * trade.cash_offer_cents // trade.credit_offer_cents if trade.credit_offer_cents else total
     else:
         cost_total = total
 

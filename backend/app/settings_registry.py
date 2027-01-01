@@ -82,7 +82,7 @@ register(SettingDef(
     group="pricing",
 ))
 register(SettingDef(
-    key="buylist_credit_bonus_pct", kind="int", default=130, min=100, max=200,
+    key="buylist_credit_bonus_pct", kind="int", default=115, min=100, max=200,
     label="Bono de crédito en compras (%)",
     description="Oferta en crédito de tienda = oferta en efectivo × este porcentaje. El personal puede ajustar el total en el mostrador.",
     group="buylist",
@@ -90,7 +90,7 @@ register(SettingDef(
 for _cond, _pct in (("nm", 100), ("lp", 85), ("mp", 70), ("hp", 50), ("dmg", 25)):
     register(SettingDef(key=f"buylist_condition_{_cond}_pct", kind="int", default=_pct, min=0, max=100,
                         label=f"Oferta por condición {_cond.upper()} (%)", group="buylist"))
-register(SettingDef(key="buylist_default_buy_pct", kind="int", default=55, min=0, max=100,
+register(SettingDef(key="buylist_default_buy_pct", kind="int", default=70, min=0, max=100,
                     label="Oferta en efectivo sin regla (% del mercado)",
                     description="Se usa cuando ninguna regla de precios define el multiplicador de compra.", group="buylist"))
 register(SettingDef(key="buylist_non_english_pct", kind="int", default=100, min=0, max=150,
