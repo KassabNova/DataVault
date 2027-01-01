@@ -24,7 +24,7 @@ LIMIT = 3
 MIN_CARDS = 100
 NEW_DAYS = 30
 SIDE = re.compile(r"\b(tokens?|promos?|promotional|commander|bundles?|decks?|starter|kit|collection|celebration|"
-                  r"miscellaneous|quest|release event|exclusives?|judge|art series|minigame|jumpstart|secret lair)\b", re.I)
+                  r"miscellaneous|quest|release event|exclusives?|judge|art series|minigame|jumpstart|secret lair|mastery pack)\b", re.I)
 
 
 def main_set(name: str, cards: int, sealed: int) -> bool:

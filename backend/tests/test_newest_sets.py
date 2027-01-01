@@ -15,7 +15,7 @@ NAMES = {
     "Riftbound Bundles": False, "EX Trainer Kit 1: Latias & Latios": False, "Miscellaneous Cards & Products": False,
     "ME: 30th Celebration": False, "ST-37: Starter Deck 37 The Desert Princess and the Pirates": False,
     "OP18: The Dominance of God Release Event Cards": False, "Illumineer's Quest: The Great Hunny Rescue": False,
-    "Riftbound Judge Promotional Cards": False, "Blister Exclusives": False, "Secret Lair Drop": False,
+    "Riftbound Judge Promotional Cards": False, "Blister Exclusives": False, "Secret Lair Drop": False, "Mastery Pack Assassin": False,
 }
 
 
