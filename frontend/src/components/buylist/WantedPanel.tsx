@@ -70,11 +70,11 @@ export default function WantedPanel() {
       )}
       {rows.length === 0 ? <p className="text-gray-500">Nada en «Buscamos».</p> : (
         <table className="w-full">
-          <thead><tr className="text-xs text-gray-500 text-left"><th>Carta o set</th><th className="text-right">Bono</th><th className="text-right">Cantidad</th><th>Nota</th><th /></tr></thead>
+          <thead><tr className="text-xs text-gray-500 text-left"><th>Carta o set</th><th className="text-right px-3">Bono</th><th className="text-right px-3">Cantidad</th><th className="px-3">Nota</th><th /></tr></thead>
           <tbody>{rows.map(w => (
             <tr key={w.id} className="border-t dark:border-gray-700">
               <td className="py-1.5">{w.card_id ? `${w.name} · ${w.set_code?.toUpperCase()} ${w.number}` : `Set: ${w.name}`}</td>
-              <td className="text-right">{w.full_market ? 'Precio completo' : `+${w.bonus_pct} %`}</td><td className="text-right">{w.wanted_qty ?? '—'}</td><td className="text-gray-500">{w.note}</td>
+              <td className="text-right px-3 whitespace-nowrap">{w.full_market ? 'Precio completo' : `+${w.bonus_pct} %`}</td><td className="text-right px-3">{w.wanted_qty ?? '—'}</td><td className="text-gray-500 px-3">{w.note}</td>
               <td className="text-right">{isOwner && <button onClick={() => remove(w.id)} className="text-xs text-red-400">Quitar</button>}</td>
             </tr>))}</tbody>
         </table>
