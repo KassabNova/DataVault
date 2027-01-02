@@ -196,15 +196,15 @@ async def refund(db, order_id: int, amount_cents: int | None, *, reason: str, st
     except mp.MPError as e:
         raise RefundError(f"Mercado Pago no aceptó el reembolso ({e.status}): {str(e.body)[:200]}") from e
     p.refunded_cents = (p.refunded_cents or 0) + amount
-    if isinstance(data, dict) and data.get("id"):
-        mp.apply(p, data)
+    # the answer lists only the refunds; keep the order JSON (it has the payment number the fee lookup needs)
+    refund_ids = [r.get("id") for r in ((data or {}).get("transactions") or {}).get("refunds") or []] if isinstance(data, dict) else []
     if p.refunded_cents >= p.amount_cents:
         p.status = "refunded"
     order = await db.get(Order, order_id)
     if order is not None and p.refunded_cents >= p.amount_cents:
         order.payment_status = "refunded"
     await log_action(db, "order", order_id, "refund", {"amount_cents": amount, "total_refunded_cents": p.refunded_cents,
-                                                        "mp_order_id": p.mp_order_id, "reason": reason},
+                                                        "mp_order_id": p.mp_order_id, "refund_ids": refund_ids, "reason": reason},
                      user="mercadopago" if staff_id is None else "staff")
     return p
 
