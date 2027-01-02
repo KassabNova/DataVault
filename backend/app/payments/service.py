@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
+import app.models.sale  # noqa: F401  (Order.sale_id's table must be mapped when a job runs outside the web app)
 from app.models.order import Order
 from app.models.payment import Payment
 from app.payments import mercadopago as mp
