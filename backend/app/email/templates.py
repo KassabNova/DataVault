@@ -167,20 +167,38 @@ TEMPLATES = {
          "Si quieres, escríbenos y lo platicamos."],
         ("Ver el Taller", url),
         "Recibes este correo porque pediste una pieza al Taller de Sector Seven."),
-    ("order_ready", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+    ("order_ready", "es"): lambda name, url, order_id=0, pickup_date="", paid=False, staff=False: (
         f"Tu pedido #{order_id} está listo · {_BRAND}",
         ["Hola " + escape(name) + ",",
          f"Tu pedido <b>#{order_id}</b> ya está apartado y listo para recoger en tienda"
          + (f" a partir del {escape(str(pickup_date))}" if pickup_date else "") + ".",
+         "Ya está pagado; sólo menciona tu número de pedido en caja." if paid else
          "Pagas al recogerlo, en efectivo, tarjeta o transferencia. Menciona tu número de pedido en caja."],
         ("Ver mi pedido", url),
         "Recibes este correo porque hiciste un pedido en Sector Seven."),
-    ("order_ready", "en"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+    ("order_ready", "en"): lambda name, url, order_id=0, pickup_date="", paid=False, staff=False: (
         f"Your order #{order_id} is ready · {_BRAND}",
         ["Hi " + escape(name) + ",",
          f"Your order <b>#{order_id}</b> is set aside and ready for pickup in store"
          + (f" from {escape(str(pickup_date))}" if pickup_date else "") + ".",
+         "It is already paid; just give your order number at the counter." if paid else
          "You pay at pickup, by cash, card or transfer. Give your order number at the counter."],
+        ("See my order", url),
+        "You get this email because you placed an order at Sector Seven."),
+    ("order_paid", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+        f"Recibimos tu pago del pedido #{order_id} · {_BRAND}",
+        ["Hola " + escape(name) + ",",
+         f"Mercado Pago nos confirmó el pago de tu pedido <b>#{order_id}</b>. ¡Gracias!",
+         "Te avisamos cuando esté listo para recoger"
+         + (f" (lo apartamos para el {escape(str(pickup_date))})" if pickup_date else "") + "."],
+        ("Ver mi pedido", url),
+        "Recibes este correo porque hiciste un pedido en Sector Seven."),
+    ("order_paid", "en"): lambda name, url, order_id=0, pickup_date="", staff=False: (
+        f"We received your payment for order #{order_id} · {_BRAND}",
+        ["Hi " + escape(name) + ",",
+         f"Mercado Pago confirmed the payment for your order <b>#{order_id}</b>. Thank you!",
+         "We will let you know when it is ready for pickup"
+         + (f" (set aside for {escape(str(pickup_date))})" if pickup_date else "") + "."],
         ("See my order", url),
         "You get this email because you placed an order at Sector Seven."),
     ("order_cancelled", "es"): lambda name, url, order_id=0, pickup_date="", staff=False: (

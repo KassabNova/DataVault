@@ -1,14 +1,92 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../services/api'
 import { money, useShopData } from '../../components/shop/data'
 import { useSession } from '../../app/session'
 import { Mascot } from '../../components/Mascot'
 
 interface OrderLine { sku_id: number; item_name: string; quantity: number; unit_price: number }
+interface Payment {
+  id: number; status: string; status_detail: string | null; method: string; checkout_url: string | null
+  ticket_url: string | null; reference: string | null; error: boolean; expires_at: string | null
+}
 interface Order {
   id: number; status: string; total: number; pickup_date: string; pickup_time: string | null
   notes: string | null; created_at: string | null; items?: OrderLine[]
+  payment_status?: string; payment_method?: string | null; payment?: Payment | null
+}
+
+// Why a card was declined, from Mercado Pago's status_detail (the rest get the generic text).
+const DECLINE: Record<string, string> = {
+  cc_rejected_insufficient_amount: 'la tarjeta no tiene fondos suficientes',
+  cc_rejected_bad_filled_security_code: 'el código de seguridad no es correcto',
+  cc_rejected_bad_filled_date: 'la fecha de vencimiento no es correcta',
+  cc_rejected_bad_filled_card_number: 'el número de tarjeta no es correcto',
+  cc_rejected_call_for_authorize: 'tu banco pide que autorices el pago; llámales e inténtalo de nuevo',
+  cc_rejected_card_disabled: 'la tarjeta está desactivada',
+  cc_rejected_duplicated_payment: 'ya hiciste un pago igual hace poco',
+  cc_rejected_high_risk: 'Mercado Pago no aprobó el pago; prueba con otro medio',
+  cc_rejected_max_attempts: 'se alcanzó el límite de intentos con esa tarjeta',
+  cc_rejected_invalid_installments: 'esa tarjeta no acepta esos meses',
+}
+const WHEN = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+const OPEN_PAY = ['pending', 'processing', 'awaiting']
+
+function PaymentBox({ order, onChange, returned }: { order: Order; onChange: (o: Order) => void; returned: boolean }) {
+  const [busy, setBusy] = useState(false)
+  const [online, setOnline] = useState(false)
+  const p = order.payment
+  const ps = order.payment_status ?? 'pending'
+  const open = order.status !== 'cancelled' && order.status !== 'picked_up'
+  useEffect(() => { api.get('/public/payments/options').then(r => setOnline(Boolean(r.data.mercadopago))).catch(() => {}) }, [])
+
+  const pay = async () => {
+    setBusy(true)
+    try {
+      const { data } = await api.post<Order>(`/public/orders/${order.id}/pay`)
+      if (data.payment?.checkout_url) window.location.assign(data.payment.checkout_url)
+      else onChange(data)
+    } catch { setBusy(false) }
+  }
+  const box = 'mt-6 s7-cut-sm border p-5'
+  if (ps === 'paid') return (
+    <section className={`${box} border-[#5dff9b]/60 bg-[#5dff9b]/10`}>
+      <p className="text-white font-semibold">✓ Pagado con Mercado Pago</p>
+      <p className="text-sm text-gray-300">Sólo menciona tu número de pedido al recoger.</p>
+    </section>)
+  if (!open) return null
+  if (order.payment_method !== 'mercadopago') return online ? (
+    <section className={`${box} border-s7-line bg-s7-panel flex flex-wrap gap-3 items-center justify-between`}>
+      <p className="text-sm text-gray-300">Pagas al recoger. ¿Prefieres pagar ya?</p>
+      <button onClick={pay} disabled={busy} className="s7-cut-sm border border-s7-violet text-white hover:bg-s7-violet px-4 py-2 text-sm font-semibold disabled:opacity-50">
+        {busy ? 'Abriendo…' : 'Pagar con Mercado Pago'}</button>
+    </section>) : null
+  if (ps === 'awaiting') return (
+    <section className={`${box} border-s7-neon/60 bg-s7-neon/10`}>
+      <p className="text-white font-semibold">Pago pendiente</p>
+      <p className="text-sm text-gray-300">Completa tu pago en OXXO o por transferencia{p?.expires_at ? <> antes del <b>{WHEN.format(new Date(p.expires_at))}</b></> : ''}.
+        Te apartamos los artículos mientras tanto; se acredita en un par de horas.</p>
+      {p?.reference && <p className="mt-2 font-s7-mono text-sm text-white break-all">Referencia: {p.reference}</p>}
+      {p?.ticket_url && <a href={p.ticket_url} target="_blank" rel="noreferrer" className="inline-block mt-3 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white px-4 py-2 text-sm font-semibold">Ver ficha de pago</a>}
+    </section>)
+  if (ps === 'failed' || p?.error) return (
+    <section className={`${box} border-s7-pink/60 bg-s7-pink/10`}>
+      <p className="text-white font-semibold">{p?.error ? 'No pudimos abrir Mercado Pago' : 'Tu pago no se completó'}</p>
+      <p className="text-sm text-gray-300">{p?.error ? 'Intenta de nuevo en un momento.' : `No se cobró nada: ${DECLINE[p?.status_detail ?? ''] ?? 'el pago fue rechazado o cancelado'}.`} Tus artículos siguen apartados.</p>
+      <button onClick={pay} disabled={busy} className="mt-3 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white px-4 py-2 text-sm font-semibold disabled:opacity-50">
+        {busy ? 'Abriendo…' : 'Intentar de nuevo'}</button>
+    </section>)
+  return (
+    <section className={`${box} border-s7-line bg-s7-panel`}>
+      {returned ? <>
+        <p className="text-white font-semibold">Confirmando tu pago…</p>
+        <p className="text-sm text-gray-300">Mercado Pago nos avisa en unos segundos. No cierres esta página si acabas de pagar.</p>
+      </> : <>
+        <p className="text-white font-semibold">Aún no recibimos tu pago</p>
+        <p className="text-sm text-gray-300">Tus artículos están apartados{p?.expires_at ? ` hasta el ${WHEN.format(new Date(p.expires_at))}` : ''}.</p>
+      </>}
+      {p?.checkout_url && <a href={p.checkout_url} className="inline-block mt-3 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white px-4 py-2 text-sm font-semibold">Ir a pagar</a>}
+    </section>)
 }
 
 const FLOW = ['pending', 'confirmed', 'ready', 'picked_up'] as const
@@ -35,10 +113,24 @@ export function OrderDetail() {
   const { data: { store } } = useShopData()
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState(false)
+  const [params] = useSearchParams()
+  // Mercado Pago sends the customer back with ?payment_id=…&status=…; we never trust those, we only poll our API.
+  const returned = params.has('payment_id') || params.has('collection_status') || params.has('order_id')
+  const polls = useRef(0)
 
+  const refresh = useCallback(() => api.post<Order>(`/public/orders/${id}/payment/refresh`).then(r => setOrder(r.data)), [id])
   useEffect(() => {
-    api.get<Order>(`/public/orders/${id}`).then(r => setOrder(r.data)).catch(() => setError(true))
-  }, [id])
+    api.get<Order>(`/public/orders/${id}`).then(r => {
+      setOrder(r.data)
+      if (r.data.payment_method === 'mercadopago' && OPEN_PAY.includes(r.data.payment_status ?? '')) refresh().catch(() => {})
+    }).catch(() => setError(true))
+  }, [id, refresh])
+  const waiting = order?.payment_method === 'mercadopago' && OPEN_PAY.includes(order.payment_status ?? '') && !order.payment?.error
+  useEffect(() => {
+    if (!waiting || !returned) return
+    const t = setInterval(() => { if (polls.current++ < 30) refresh().catch(() => {}) }, 5000)   // 2½ minutes
+    return () => clearInterval(t)
+  }, [waiting, returned, refresh])
 
   if (error) return <p className="text-center text-gray-400 py-16">No encontramos ese pedido. <Link to="/mis-pedidos" className="text-s7-neon">Ver mis pedidos</Link></p>
   if (!order) return <p className="text-center text-gray-400 py-16">Cargando…</p>
@@ -49,13 +141,15 @@ export function OrderDetail() {
       <section className="relative s7-cut bg-gradient-to-br from-s7-wall/60 via-s7-night to-s7-ink border border-s7-line s7-crosshairs p-6 sm:p-10 grid sm:grid-cols-[1fr_auto] gap-6 items-center">
         <div>
           <p className="font-s7-mono text-xs tracking-[0.3em] uppercase text-s7-cyan mb-2">// pedido #{order.id}</p>
-          <h1 className="text-3xl font-bold text-white">{order.status === 'cancelled' ? 'Pedido cancelado' : '¡Pedido apartado!'}</h1>
+          <h1 className="text-3xl font-bold text-white">{order.status === 'cancelled' ? 'Pedido cancelado' : order.payment_status === 'paid' ? '¡Pedido pagado!' : '¡Pedido apartado!'}</h1>
           <p className="text-gray-300 mt-2">{STATUS[order.status]?.help}</p>
           <p className="mt-4 text-white">Recoges el <span className="font-semibold">{pickupLabel(order)}</span></p>
           {store.address && <p className="text-sm text-gray-400">{store.address}</p>}
         </div>
         <Mascot pose={order.status === 'cancelled' ? 'tableflip' : 'thumbsup'} className="w-36 sm:w-44 justify-self-center" />
       </section>
+
+      <PaymentBox order={order} onChange={setOrder} returned={returned} />
 
       {order.status !== 'cancelled' && (
         <ol className="grid grid-cols-4 gap-1 mt-6">
@@ -77,7 +171,7 @@ export function OrderDetail() {
           ))}
         </div>
         <div className="flex justify-between items-end px-5 py-4 border-t border-s7-line">
-          <span className="text-gray-400 text-sm">Total a pagar al recoger · IVA incluido</span>
+          <span className="text-gray-400 text-sm">{order.payment_status === 'paid' ? 'Total pagado' : order.payment_method === 'mercadopago' ? 'Total a pagar con Mercado Pago' : 'Total a pagar al recoger'} · IVA incluido</span>
           <span className="text-2xl font-bold text-white">{money(order.total)}</span>
         </div>
       </section>
@@ -130,6 +224,8 @@ export function MyOrders() {
               </div>
               <div className="text-right space-y-1">
                 <Badge status={o.status} />
+                {o.payment_status === 'paid' && <span className="ml-1 font-s7-mono text-[10px] uppercase tracking-widest px-2 py-1 bg-[#5dff9b] text-s7-ink">Pagado</span>}
+                {o.payment_status === 'awaiting' && <span className="ml-1 font-s7-mono text-[10px] uppercase tracking-widest px-2 py-1 bg-s7-neon text-s7-ink">Pago pendiente</span>}
                 <p className="text-white font-semibold">{money(o.total)}</p>
               </div>
             </Link>

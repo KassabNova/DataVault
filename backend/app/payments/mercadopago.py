@@ -83,7 +83,13 @@ class Client:
             headers["X-Idempotency-Key"] = key
         async with httpx.AsyncClient(base_url=self.base, transport=self.transport, timeout=20) as http:
             for attempt in range(self.retries + 1):
-                r = await http.request(method, path, headers=headers, json=body)
+                try:
+                    r = await http.request(method, path, headers=headers, json=body)
+                except httpx.TransportError as e:       # timeouts, DNS, connection refused
+                    if attempt < self.retries:
+                        await self.sleep(2 ** attempt)
+                        continue
+                    raise MPError(0, f"network: {e}") from e
                 if (r.status_code == 429 or r.status_code >= 500) and attempt < self.retries:
                     wait = r.headers.get("Retry-After")
                     await self.sleep(min(float(wait), 30) if wait and wait.replace(".", "", 1).isdigit() else 2 ** attempt)
@@ -133,6 +139,7 @@ def apply(payment, data: dict) -> None:
     if s["live_mode"] is not None:
         payment.live_mode = bool(s["live_mode"])
     payment.raw = json.dumps(data, ensure_ascii=False)[:20000]
+    payment.updated_at = datetime.utcnow()      # explicit, so the ORM's onupdate doesn't leave it unloaded
 
 
 async def start_payment(db, order, email: str, client: Client | None = None):
@@ -146,7 +153,7 @@ async def start_payment(db, order, email: str, client: Client | None = None):
 
     pending = int(await get_setting(db, "mp_pending_days"))
     p = Payment(order_id=order.id, method="checkout_pro", amount_cents=order.total_cents, idempotency_key=str(uuid.uuid4()),
-                expires_at=datetime.utcnow() + timedelta(days=pending))
+                expires_at=datetime.utcnow() + timedelta(days=pending), created_at=datetime.utcnow(), updated_at=datetime.utcnow())
     db.add(p)
     await db.flush()
     lines = (await db.execute(select(OrderLine).where(OrderLine.order_id == order.id))).scalars().all()
@@ -160,8 +167,53 @@ async def start_payment(db, order, email: str, client: Client | None = None):
     try:
         data = await (client or Client()).create_order(body, p.idempotency_key)
     except MPError as e:
-        p.status = "error"
-        p.error = (e.body if isinstance(e.body, str) else json.dumps(e.body, ensure_ascii=False))[:2000]
+        p.status, p.updated_at = "error", datetime.utcnow()
+        p.error = (f"HTTP {e.status}: " + (e.body if isinstance(e.body, str) else json.dumps(e.body, ensure_ascii=False)))[:2000]
         return p
     apply(p, data)
     return p
+
+
+def _signature_parts(header: str) -> tuple[str | None, dict]:
+    ts, hashes = None, {}
+    for part in (header or "").split(","):
+        k, _, v = part.partition("=")
+        k, v = k.strip().lower(), v.strip()
+        if k == "ts" and v:
+            ts = v
+        elif k.startswith("v") and k[1:].isdigit() and v:
+            hashes[k] = v
+    return ts, hashes
+
+
+def signature_manifest(data_id: str | None, request_id: str | None, ts: str) -> str:
+    """`id:<data.id>;request-id:<x-request-id>;ts:<ts>;` with empty pairs left out, as Mercado Pago's SDKs build it
+    (mercadopago 3.7.0 `webhook/validator.py`); `data.id` is used exactly as received in the query string."""
+    parts = [f"id:{data_id}"] if data_id else []
+    if request_id:
+        parts.append(f"request-id:{request_id}")
+    parts.append(f"ts:{ts}")
+    return ";".join(parts) + ";"
+
+
+def sign(secret: str, data_id: str | None, request_id: str | None, ts: str) -> str:
+    """The `x-signature` header MP would send (used by tests and the local replay)."""
+    import hashlib
+    import hmac
+    mac = hmac.new(secret.encode(), signature_manifest(data_id, request_id, ts).encode(), hashlib.sha256).hexdigest()
+    return f"ts={ts},v1={mac}"
+
+
+def verify_signature(x_signature: str | None, x_request_id: str | None, data_id: str | None, secret: str) -> bool:
+    """HMAC-SHA256 check of a webhook; False on anything missing or malformed. No secret = always False."""
+    import hashlib
+    import hmac
+    if not secret or not x_signature:
+        return False
+    ts, hashes = _signature_parts(x_signature)
+    if not ts or not ts.isdigit() or "v1" not in hashes:
+        return False
+    data_id = (data_id or "").strip() or None
+    request_id = (x_request_id or "").strip() or None
+    mac = hmac.new(secret.encode(), signature_manifest(data_id, request_id, ts).encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(mac, hashes["v1"])

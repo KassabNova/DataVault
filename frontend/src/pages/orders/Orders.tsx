@@ -17,7 +17,7 @@ interface Customer { id: number; name: string; email: string; phone: string | nu
 interface Item { sku_id: number; code: string | null; item_name: string; quantity: number; unit_price_cents: number; picked: boolean; locations?: { code: string; label: string | null; qty: number }[] }
 interface Order {
   id: number; status: string; total_cents: number; pickup_date: string; pickup_time: string | null; notes: string | null
-  payment_status: string; sale_id: number | null; created_at: string | null; customer: Customer | null; item_count: number; items?: Item[]
+  payment_status: string; payment_method?: string | null; sale_id: number | null; created_at: string | null; customer: Customer | null; item_count: number; items?: Item[]
 }
 
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -42,6 +42,22 @@ const pickupLabel = (o: { pickup_date: string; pickup_time: string | null }) =>
 function StatusChip({ status }: { status: string }) {
   const s = STATUS[status] ?? { label: status, tone: 'bg-gray-500/20' }
   return <span className={`text-xs px-2 py-0.5 rounded ${s.tone}`}>{s.label}</span>
+}
+
+// E19: online payment state (Mercado Pago); pay-at-pickup orders show nothing.
+const PAY: Record<string, { label: string; tone: string }> = {
+  paid: { label: 'Pagado en línea', tone: 'bg-green-500/20 text-green-300' },
+  awaiting: { label: 'Pago OXXO/SPEI pendiente', tone: 'bg-amber-500/20 text-amber-300' },
+  failed: { label: 'Pago rechazado', tone: 'bg-red-500/20 text-red-300' },
+  pending: { label: 'Sin pagar (en línea)', tone: 'bg-gray-500/20' },
+  processing: { label: 'Pago en proceso', tone: 'bg-gray-500/20' },
+  refunded: { label: 'Reembolsado', tone: 'bg-gray-500/20' },
+  charged_back: { label: 'Contracargo', tone: 'bg-red-500/30 text-red-200' },
+}
+function PayChip({ o }: { o: { payment_method?: string | null; payment_status: string; status: string } }) {
+  if (o.payment_method !== 'mercadopago' || o.status === 'picked_up') return null
+  const s = PAY[o.payment_status] ?? { label: o.payment_status, tone: 'bg-gray-500/20' }
+  return <span className={`ml-1 text-xs px-2 py-0.5 rounded ${s.tone}`}>{s.label}</span>
 }
 
 export default function Orders() {
@@ -89,7 +105,7 @@ export default function Orders() {
                 </td>
                 <td className="p-3 text-right">{o.item_count}</td>
                 <td className="p-3 text-right font-semibold">{formatMXN(o.total_cents)}</td>
-                <td className="p-3"><StatusChip status={o.status} /></td>
+                <td className="p-3"><StatusChip status={o.status} /><PayChip o={o} /></td>
               </tr>
             ))}
             {rows.length === 0 && <tr><td colSpan={6}>{tab === 'open' ? <MascotEmpty pose="thumbsup" title="Todo entregado" hint="No hay pedidos en línea pendientes." /> : <MascotEmpty title="Sin pedidos" />}</td></tr>}
@@ -160,7 +176,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
               <p className="text-gray-500">{order.customer?.email}{order.customer?.phone && ` · ${order.customer.phone}`}</p>
             </div>
             <div className="text-right">
-              <StatusChip status={order.status} />
+              <StatusChip status={order.status} /><PayChip o={order} />
               <p className="text-gray-500 mt-1">Recoge {pickupLabel(order)}</p>
             </div>
           </div>

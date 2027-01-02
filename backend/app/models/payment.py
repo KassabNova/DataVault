@@ -32,3 +32,21 @@ class Payment(Base):
     raw: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class PaymentEvent(Base):
+    """A webhook as received from Mercado Pago (kept even when the signature fails)."""
+
+    __tablename__ = "payment_event"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    provider: Mapped[str] = mapped_column(String, nullable=False, default="mercadopago")
+    topic: Mapped[str | None] = mapped_column(String)
+    action: Mapped[str | None] = mapped_column(String)
+    data_id: Mapped[str | None] = mapped_column(String)
+    request_id: Mapped[str | None] = mapped_column(String)
+    signature_ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    result: Mapped[str | None] = mapped_column(String)
+    body: Mapped[str | None] = mapped_column(String)

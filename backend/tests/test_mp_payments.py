@@ -1,0 +1,230 @@
+"""E19 tasks 2–3: pay online with Checkout Pro, the signed webhook (replayed events), refresh, reconcile and expiry.
+
+Mercado Pago is replaced by an in-memory fake behind httpx.MockTransport; events are signed the way MP signs them.
+"""
+import json
+from datetime import datetime, timedelta
+
+import httpx
+import pytest
+
+from app.config import settings
+from app.models.payment import Payment, PaymentEvent
+from app.payments import mercadopago as mp
+from app.payments import service as pay_svc
+from app.store_time import today
+
+SECRET = "test-webhook-secret"
+
+
+class FakeMP:
+    """POST /v1/orders creates; GET returns the current state; tests move the state with `pay(...)`."""
+
+    def __init__(self):
+        self.orders: dict[str, dict] = {}
+        self.calls: list[tuple[str, str]] = []
+
+    def handler(self, req: httpx.Request):
+        self.calls.append((req.method, req.url.path))
+        if req.method == "POST" and req.url.path == "/v1/orders":
+            body = json.loads(req.content)
+            oid = f"ORDTST{len(self.orders) + 1:04d}"
+            self.orders[oid] = {"id": oid, "status": "created", "status_detail": "created", "external_reference": body["external_reference"],
+                                "total_amount": body["total_amount"], "checkout_url": f"https://www.mercadopago.com.mx/checkout/v1/redirect?order_id={oid}"}
+            return httpx.Response(201, json=self.orders[oid])
+        if req.method == "GET" and req.url.path.startswith("/v1/orders/"):
+            o = self.orders.get(req.url.path.rsplit("/", 1)[1])
+            return httpx.Response(200, json=o) if o else httpx.Response(404, json={"message": "not found"})
+        return httpx.Response(404)
+
+    def pay(self, oid: str, status: str, detail: str, ptype: str = "credit_card", **pm):
+        o = self.orders[oid]
+        o.update(status=status, status_detail=detail)
+        o["transactions"] = {"payments": [{"id": f"PAY{oid[6:]}", "status": status, "status_detail": detail,
+                                           "payment_method": {"id": "master" if ptype == "credit_card" else "oxxo", "type": ptype, **pm}}]}
+        o.pop("checkout_url", None)
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    f = FakeMP()
+    monkeypatch.setattr(settings, "mp_access_token", "APP_USR-test")
+    monkeypatch.setattr(settings, "mp_webhook_secret", SECRET)
+    real = mp.Client.__init__
+
+    def init(self, token=None, base=None, transport=None, retries=3, sleep=None):
+        async def nosleep(_):
+            return None
+        real(self, token, base, transport or httpx.MockTransport(f.handler), retries, sleep or nosleep)
+
+    monkeypatch.setattr(mp.Client, "__init__", init)
+    return f
+
+
+async def _setup(anon, client, stock=5, price=23200):
+    sku = (await client.post("/api/v1/skus", json={"category_id": "sealed", "name": "Booster Box", "shelf_price_cents": price,
+                                                    "quantity": stock})).json()
+    await client.patch(f"/api/v1/skus/{sku['id']}", json={"available_online": True, "online_quantity": stock})
+    tok = (await anon.post("/api/v1/public/auth/register", json={"name": "Ana", "email": "ana@x.mx", "password": "clave-larga-123",
+                                                                "accept_terms": True})).json()["token"]
+    return sku, {"Authorization": f"Bearer {tok}"}
+
+
+async def _place(anon, sku, me, pay_online=True, qty=2):
+    r = await anon.post("/api/v1/public/orders", headers=me, json={
+        "items": [{"sku_id": sku["id"], "quantity": qty}], "pickup_date": (today() + timedelta(days=1)).isoformat(),
+        "pay_online": pay_online})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _signed(data_id: str, request_id="req-1", ts="1767330000", secret=SECRET):
+    return {"x-signature": mp.sign(secret, data_id, request_id, ts), "x-request-id": request_id, "content-type": "application/json"}
+
+
+async def _hook(anon, data_id, headers=None):
+    body = {"action": "order.processed", "type": "order", "data": {"id": data_id}, "live_mode": False}
+    return await anon.post(f"/api/v1/public/payments/mp/webhook?data.id={data_id}&type=order",
+                           content=json.dumps(body), headers=headers if headers is not None else _signed(data_id))
+
+
+def test_signature_matches_sdk_manifest():
+    # same manifest as mercadopago 3.7.0 webhook/validator.py
+    assert mp.signature_manifest("ORD1", "rid", "123") == "id:ORD1;request-id:rid;ts:123;"
+    assert mp.signature_manifest(None, None, "123") == "ts:123;"
+    h = mp.sign("s", "ORD1", "rid", "123")
+    assert mp.verify_signature(h, "rid", "ORD1", "s")
+    assert not mp.verify_signature(h, "rid", "ORD2", "s") and not mp.verify_signature(h, "other", "ORD1", "s")
+    assert not mp.verify_signature(h, "rid", "ORD1", "") and not mp.verify_signature("garbage", "rid", "ORD1", "s")
+    assert not mp.verify_signature(h.replace("v1=", "v2="), "rid", "ORD1", "s")
+
+
+async def test_pay_online_card_approved_by_webhook(anon, client, fake, outbox, db):
+    sku, me = await _setup(anon, client)
+    assert (await anon.get("/api/v1/public/payments/options")).json()["mercadopago"] is True
+    order = await _place(anon, sku, me)
+    assert order["payment_method"] == "mercadopago" and order["payment"]["status"] == "created"
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    # still held like any order
+    s = (await client.get(f"/api/v1/skus/{sku['id']}")).json()
+    assert s["reserved_quantity"] == 2
+
+    fake.pay(oid, "processed", "accredited")
+    r = await _hook(anon, oid)
+    assert r.status_code == 200
+    got = (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()
+    assert got["payment_status"] == "paid" and got["payment"]["status"] == "processed" and got["payment"]["method"] == "credit_card"
+    assert got["payment"]["checkout_url"] is None
+    assert any(m["X-Template"] == "order_paid" for m in outbox.messages())
+    ev = (await db.execute(__import__("sqlalchemy").select(PaymentEvent))).scalars().all()
+    assert len(ev) == 1 and ev[0].signature_ok and ev[0].result == "changed"
+
+    # a replay of the same event is harmless; the paid email is not sent twice
+    before = len(outbox.messages())
+    assert (await _hook(anon, oid, _signed(oid, "req-2"))).status_code == 200
+    assert len(outbox.messages()) == before
+    # «listo» email says it is already paid
+    await client.patch(f"/api/v1/orders/{order['id']}/status", params={"status": "ready"})
+    ready = outbox.messages()[-1]
+    assert ready["X-Template"] == "order_ready" and "Ya está pagado" in ready.get_body(("plain",)).get_content()
+    # a paid order can't be paid again
+    assert (await anon.post(f"/api/v1/public/orders/{order['id']}/pay", headers=me)).status_code == 409
+
+
+async def test_bad_or_missing_signature_is_rejected_and_logged(anon, client, fake, monkeypatch, db):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me)
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    fake.pay(oid, "processed", "accredited")
+    assert (await _hook(anon, oid, _signed(oid, secret="wrong"))).status_code == 401
+    assert (await _hook(anon, oid, {"content-type": "application/json"})).status_code == 401
+    monkeypatch.setattr(settings, "mp_webhook_secret", "")           # no secret configured: fail closed
+    assert (await _hook(anon, oid, _signed(oid))).status_code == 401
+    got = (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()
+    assert got["payment_status"] == "pending"                           # nothing was trusted
+    evs = (await db.execute(__import__("sqlalchemy").select(PaymentEvent))).scalars().all()
+    assert len(evs) == 3 and not any(e.signature_ok for e in evs) and all(e.processed_at is None for e in evs)
+
+
+async def test_rejected_card_then_retry_and_refresh(anon, client, fake):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me)
+    first = order["payment"]["checkout_url"].split("order_id=")[1]
+    fake.pay(first, "failed", "cc_rejected_other_reason")
+    # no webhook: the order page's refresh asks MP itself
+    got = (await anon.post(f"/api/v1/public/orders/{order['id']}/payment/refresh", headers=me)).json()
+    assert got["payment_status"] == "pending" or got["payment"]["status"] == "created"   # refreshed < 5 s after creation
+    async with __import__("app.database", fromlist=["x"]).async_session() as s:
+        p = (await s.execute(__import__("sqlalchemy").select(Payment))).scalars().first()
+        p.updated_at = datetime.utcnow() - timedelta(seconds=10)
+        await s.commit()
+    got = (await anon.post(f"/api/v1/public/orders/{order['id']}/payment/refresh", headers=me)).json()
+    assert got["payment_status"] == "failed" and got["payment"]["status_detail"] == "cc_rejected_other_reason"
+    assert got["status"] == "pending"                                    # still held: they can try again
+    again = (await anon.post(f"/api/v1/public/orders/{order['id']}/pay", headers=me)).json()
+    second = again["payment"]["checkout_url"].split("order_id=")[1]
+    assert second != first
+    fake.pay(second, "processed", "accredited")
+    await _hook(anon, second)
+    assert (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()["payment_status"] == "paid"
+    # a late failure of the old attempt doesn't un-pay the order
+    await _hook(anon, first, _signed(first, "req-9"))
+    assert (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()["payment_status"] == "paid"
+
+
+async def test_oxxo_pending_then_expires_and_releases_stock(anon, client, fake, db, outbox):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me)
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    fake.pay(oid, "action_required", "waiting_payment", "ticket", ticket_url="https://mp.test/ticket", barcode_content="3335")
+    await _hook(anon, oid)
+    got = (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()
+    assert got["payment_status"] == "awaiting" and got["payment"]["ticket_url"] == "https://mp.test/ticket"
+    assert got["payment"]["reference"] == "3335"
+    assert (await anon.post(f"/api/v1/public/orders/{order['id']}/pay", headers=me)).status_code == 409   # pending OXXO
+    # before the due date nothing happens; after it, still unpaid → cancelled, stock back
+    out = await pay_svc.reconcile(db, now=datetime.utcnow() + timedelta(days=1), min_age_s=0)
+    await db.commit()
+    assert out["expired"] == 0 and out["checked"] == 1
+    out = await pay_svc.reconcile(db, now=datetime.utcnow() + timedelta(days=4), min_age_s=0)
+    await db.commit()
+    assert out["expired"] == 1
+    got = (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()
+    assert got["status"] == "cancelled"
+    s = (await client.get(f"/api/v1/skus/{sku['id']}")).json()
+    assert s["reserved_quantity"] == 0 and s["online_quantity"] == 5
+    assert outbox.messages()[-1]["X-Template"] == "order_cancelled"
+
+
+async def test_reconcile_catches_missed_webhook_and_pay_at_pickup_is_untouched(anon, client, fake, db):
+    sku, me = await _setup(anon, client, stock=10)
+    online = await _place(anon, sku, me)
+    offline = await _place(anon, sku, me, pay_online=False)
+    assert offline["payment"] is None and offline["payment_method"] is None
+    oid = online["payment"]["checkout_url"].split("order_id=")[1]
+    fake.pay(oid, "processed", "accredited")
+    out = await pay_svc.reconcile(db, now=datetime.utcnow() + timedelta(days=10), min_age_s=0)
+    await db.commit()
+    assert out == {"checked": 1, "changed": 1, "expired": 0, "errors": 0}
+    assert (await anon.get(f"/api/v1/public/orders/{online['id']}", headers=me)).json()["payment_status"] == "paid"
+    assert (await anon.get(f"/api/v1/public/orders/{offline['id']}", headers=me)).json()["status"] == "pending"
+
+
+async def test_mp_down_keeps_the_order(anon, client, fake, monkeypatch):
+    sku, me = await _setup(anon, client)
+
+    def down(req):
+        return httpx.Response(503)
+
+    monkeypatch.setattr(fake, "handler", down)
+    order = await _place(anon, sku, me)
+    assert order["status"] == "pending" and order["payment"]["status"] == "error" and order["payment"]["error"] is True
+
+
+async def test_pay_online_unavailable_without_token(anon, client, monkeypatch):
+    monkeypatch.setattr(settings, "mp_access_token", "")
+    sku, me = await _setup(anon, client)
+    r = await anon.post("/api/v1/public/orders", headers=me, json={
+        "items": [{"sku_id": sku["id"], "quantity": 1}], "pickup_date": (today() + timedelta(days=1)).isoformat(), "pay_online": True})
+    assert r.status_code == 400
+    assert (await anon.get("/api/v1/public/payments/options")).json()["mercadopago"] is False

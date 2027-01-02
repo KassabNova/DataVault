@@ -18,10 +18,12 @@ from app.models.order import Order
 from app.models.sku import OrderLine, Sku
 from app.money import from_cents
 from app.security.deps import Actor, actor, require_staff
-from app.services import inventory
+from app.services import inventory, online_orders
 from app.services import sales as sales_svc
 from app.services.audit import log_action
 from app.services.auth import require_customer
+from app.payments import mercadopago as mp
+from app.payments import service as pay_svc
 from app.store_time import today as store_today
 
 router = APIRouter(prefix="/api/v1/orders", tags=["orders"])  # staff
@@ -42,6 +44,7 @@ class OrderCreate(BaseModel):
     pickup_date: str
     pickup_time: str | None = None
     notes: str | None = None
+    pay_online: bool = False          # E19: pay now with Mercado Pago (Checkout Pro)
 
 
 def _order_dict(o: Order, lines: list[OrderLine] | None = None) -> dict:
@@ -49,7 +52,7 @@ def _order_dict(o: Order, lines: list[OrderLine] | None = None) -> dict:
            "subtotal_cents": o.subtotal_cents, "total_cents": o.total_cents,
            "subtotal": float(from_cents(o.subtotal_cents)), "total": float(from_cents(o.total_cents)),
            "pickup_date": o.pickup_date, "pickup_time": o.pickup_time, "notes": o.notes,
-           "payment_status": o.payment_status, "sale_id": o.sale_id,
+           "payment_status": o.payment_status, "payment_method": o.payment_method, "sale_id": o.sale_id,
            "created_at": o.created_at.isoformat() if o.created_at else None}
     if lines is not None:
         out["items"] = [{"sku_id": l.sku_id, "item_name": l.description, "quantity": l.quantity,
@@ -72,8 +75,11 @@ async def create_order(body: OrderCreate, customer: Customer = Depends(require_c
             raise HTTPException(400, f"only {sku.online_quantity} of {sku.name} available online")
         lines.append((sku, item.quantity))
         subtotal += sku.shelf_price_cents * item.quantity
+    if body.pay_online and not mp.configured():
+        raise HTTPException(400, "El pago en línea no está disponible por ahora; aparta y paga al recoger.")
     order = Order(customer_id=customer.id, status="pending", subtotal_cents=subtotal, total_cents=subtotal,
-                  pickup_date=body.pickup_date, pickup_time=body.pickup_time, notes=body.notes)
+                  pickup_date=body.pickup_date, pickup_time=body.pickup_time, notes=body.notes,
+                  payment_method=pay_svc.ONLINE if body.pay_online else None)
     db.add(order)
     await db.flush()
     try:
@@ -86,7 +92,55 @@ async def create_order(body: OrderCreate, customer: Customer = Depends(require_c
         await db.rollback()
         raise HTTPException(409, str(exc))
     await db.commit()
-    return _order_dict(order, (await db.execute(select(OrderLine).where(OrderLine.order_id == order.id))).scalars().all())
+    payment = await mp.start_payment(db, order, customer.email) if body.pay_online else None
+    await db.commit()
+    return await _public_order(db, order, payment)
+
+
+async def _public_order(db: AsyncSession, order: Order, payment=None) -> dict:
+    out = _order_dict(order, (await db.execute(select(OrderLine).where(OrderLine.order_id == order.id))).scalars().all())
+    out["payment"] = pay_svc.view(payment or await pay_svc.latest(db, order.id))
+    return out
+
+
+async def _own_order(db: AsyncSession, order_id: int, customer: Customer) -> Order:
+    order = await db.get(Order, order_id)
+    if order is None or order.customer_id != customer.id:
+        raise HTTPException(404, "Order not found")  # someone else's order looks like no order (R4)
+    return order
+
+
+@public_router.post("/{order_id}/pay")
+async def pay_order(order_id: int, customer: Customer = Depends(require_customer), db: AsyncSession = Depends(get_db)):
+    """E19: a new Mercado Pago checkout for an open, unpaid order (first try failed, or switching from pay at pickup)."""
+    order = await _own_order(db, order_id, customer)
+    if not mp.configured():
+        raise HTTPException(400, "El pago en línea no está disponible por ahora.")
+    if order.status not in OPEN or order.payment_status in ("paid", "refunded", "charged_back"):
+        raise HTTPException(409, "Este pedido ya no se puede pagar en línea.")
+    last = await pay_svc.latest(db, order.id)
+    if last and last.status == "action_required":
+        raise HTTPException(409, "Tienes un pago pendiente (OXXO o transferencia); complétalo o espera a que venza.")
+    order.payment_method = pay_svc.ONLINE
+    payment = await mp.start_payment(db, order, customer.email)
+    await db.commit()
+    return await _public_order(db, order, payment)
+
+
+@public_router.post("/{order_id}/payment/refresh")
+async def refresh_payment(order_id: int, customer: Customer = Depends(require_customer), db: AsyncSession = Depends(get_db)):
+    """E19: the order page asks us to check with Mercado Pago (at most every 5 s per payment); the state still comes
+    from MP's API, never from the browser."""
+    order = await _own_order(db, order_id, customer)
+    p = await pay_svc.latest(db, order.id)
+    if p and p.status in pay_svc.OPEN and p.mp_order_id and (
+            p.updated_at is None or datetime.utcnow() - p.updated_at > timedelta(seconds=5)):
+        try:
+            await pay_svc.refresh(db, p)
+        except mp.MPError:
+            p.updated_at = datetime.utcnow()     # back off; the job and the webhook will catch up
+        await db.commit()
+    return await _public_order(db, order)
 
 
 def _customer(c: Customer | None) -> dict | None:
@@ -143,11 +197,7 @@ async def my_orders(customer: Customer = Depends(require_customer), db: AsyncSes
 
 @public_router.get("/{order_id}")
 async def my_order(order_id: int, customer: Customer = Depends(require_customer), db: AsyncSession = Depends(get_db)):
-    order = await db.get(Order, order_id)
-    if order is None or order.customer_id != customer.id:
-        raise HTTPException(404, "Order not found")  # someone else's order looks like no order (R4)
-    lines = (await db.execute(select(OrderLine).where(OrderLine.order_id == order_id))).scalars().all()
-    return _order_dict(order, lines)
+    return await _public_order(db, await _own_order(db, order_id, customer))
 
 
 @router.get("/{order_id}")
@@ -163,8 +213,9 @@ async def _notify(db: AsyncSession, order: Order, template: str) -> None:
     if customer is None:
         return
     url = f"{settings.public_base_url.rstrip('/')}/mis-pedidos/{order.id}"
+    extra = {"paid": order.payment_status == "paid"} if template == "order_ready" else {}
     await email.send(db, customer.email, template, customer.locale or "es", name=customer.name, url=url,
-                     order_id=order.id, pickup_date=order.pickup_date)
+                     order_id=order.id, pickup_date=order.pickup_date, **extra)
 
 
 @router.patch("/{order_id}/status")
@@ -180,10 +231,7 @@ async def update_order_status(order_id: int, status: str, db: AsyncSession = Dep
     if status == "picked_up":
         raise HTTPException(409, "pick up an order by completing a POS sale for it")
     if status == "cancelled":
-        for line in (await db.execute(select(OrderLine).where(OrderLine.order_id == order_id))).scalars():
-            await inventory.release(db, line.sku_id, line.quantity, ref_type="order", ref_id=order_id)
-            sku = await db.get(Sku, line.sku_id)
-            sku.online_quantity += line.quantity
+        await online_orders.release(db, order)
     previous = order.status
     order.status = status
     order.updated_at = datetime.utcnow()
