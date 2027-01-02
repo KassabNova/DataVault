@@ -339,6 +339,7 @@ On the **new** machine:
    ```bash
    docker compose build
    docker compose run --rm --no-deps -v "$PWD/exports":/in backend python -m scripts.import_data /in/tcg-data-<time>.tar
+   # or simply: deploy/setup.sh → option 1 (asks for the .tar)
    docker compose up -d                            # migrations run on start, after a backup
    ```
    `import_data` refuses to overwrite an existing `store.db` (`--force` replaces it and keeps the old one as
@@ -354,7 +355,10 @@ recover on the same machine (`restore_db`).
 
 ### B. Start from scratch (empty store)
 
-Sections 1–3, then in **Configuración → Juegos** turn on the games, and in **Tareas programadas** run, in order:
+`deploy/setup.sh`, option 2, does all of this (owner account, games, first downloads). By hand: sections 1–3, then
+in **Configuración → Juegos** turn on the games, and in **Tareas programadas** run, in order (from a shell:
+`docker compose exec backend python -m app.cli run-job <job> [--params '{"force": true, "window_seconds": 0}']`;
+`window_seconds: 0` skips the normal 60-minute pacing of TCGCSV requests for the first load):
 
 | Job | What it does | Time |
 |---|---|---|

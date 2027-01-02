@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ENV_ONLY=0
-LOCAL_URL="${SETUP_LOCAL_URL:-http://localhost}"   
+LOCAL_URL="${SETUP_LOCAL_URL:-http://localhost}"   # where this machine answers (tests use another port)
 [[ "${1:-}" == "--env-only" ]] && ENV_ONLY=1
 
 bold() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -143,17 +143,17 @@ fi
 bold "10. Construir e iniciar"
 GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 export GIT_COMMIT
-docker compose build
+docker compose build </dev/null
 if [[ -n "$BUNDLE" ]]; then
   dir="$(cd "$(dirname "$BUNDLE")" && pwd)"; name="$(basename "$BUNDLE")"
   FORCE=""
-  if docker compose run --rm --no-deps backend test -f /app/data/store.db 2>/dev/null; then
+  if docker compose run --rm -T --no-deps backend test -f /app/data/store.db </dev/null 2>/dev/null; then
     yes_no "Este servidor ya tiene datos. ¿Reemplazarlos? (los actuales quedan como store.db.before-import)" n \
       && FORCE="--force" || fail "Cancelado: no se tocó nada."
   fi
-  docker compose run --rm --no-deps -v "$dir":/in:ro backend python -m scripts.import_data "/in/$name" $FORCE
+  docker compose run --rm -T --no-deps -v "$dir":/in:ro backend python -m scripts.import_data "/in/$name" $FORCE </dev/null
 fi
-docker compose up -d
+docker compose up -d </dev/null
 info "Esperando a que responda…"
 for i in $(seq 1 60); do
   curl -fsS "$LOCAL_URL/health" >/dev/null 2>&1 && break
@@ -166,21 +166,25 @@ if [[ -z "$BUNDLE" ]]; then
   ask OWNER_NAME "Tu nombre" ""
   ask OWNER_EMAIL "Tu correo" ""
   [[ -n "$OWNER_NAME" && -n "$OWNER_EMAIL" ]] || fail "Nombre y correo son obligatorios."
-  docker compose exec backend python -m app.cli create-owner --name "$OWNER_NAME" --email "$OWNER_EMAIL" --password
+  if [[ -t 0 ]]; then
+    docker compose exec backend python -m app.cli create-owner --name "$OWNER_NAME" --email "$OWNER_EMAIL" --password
+  else              # no keyboard (piped answers): print a one-time set-password link instead
+    docker compose exec -T backend python -m app.cli create-owner --name "$OWNER_NAME" --email "$OWNER_EMAIL" </dev/null
+  fi
 
   bold "12. Juegos y catálogos"
   ask GAMES "Juegos a activar (coma)" "riftbound,mtg,pokemon,onepiece,lorcana,yugioh,swu,fab"
-  docker compose exec -T backend python -m app.cli enable-games "$GAMES"
+  docker compose exec -T backend python -m app.cli enable-games "$GAMES" </dev/null
   if yes_no "¿Descargar los catálogos y precios ahora? (~20 min)" y; then
-    [[ ",$GAMES," == *",mtg,"* ]] && docker compose exec -T backend python -m app.cli run-job scryfall_sync
-    docker compose exec -T backend python -m app.cli run-job tcgcsv_sync --params '{"force": true}'
-    docker compose exec -T backend python -m app.cli run-job menu_newest_sets
+    [[ ",$GAMES," == *",mtg,"* ]] && docker compose exec -T backend python -m app.cli run-job scryfall_sync </dev/null
+    docker compose exec -T backend python -m app.cli run-job tcgcsv_sync --params '{"force": true, "window_seconds": 0}' </dev/null
+    docker compose exec -T backend python -m app.cli run-job menu_newest_sets </dev/null
   fi
 else
   bold "11. Poner los precios al día"
   if yes_no "¿Actualizar catálogos y precios ahora? (~20 min; si no, corre solo esta noche)" y; then
-    docker compose exec -T backend python -m app.cli run-job scryfall_sync || true
-    docker compose exec -T backend python -m app.cli run-job tcgcsv_sync || true
+    docker compose exec -T backend python -m app.cli run-job scryfall_sync </dev/null || true
+    docker compose exec -T backend python -m app.cli run-job tcgcsv_sync --params '{"window_seconds": 0}' </dev/null || true
   fi
 fi
 
