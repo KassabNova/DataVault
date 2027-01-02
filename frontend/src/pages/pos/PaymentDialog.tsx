@@ -1,8 +1,10 @@
 // Payment (E1 R6): one or more payments; cash shows change; completes the sale.
 import { useState } from 'react'
+import { api } from '../../services/api'
+import { useToast } from '../../components/Toast'
 import { formatMXN, parseMXN } from '../../services/money'
 import { balance, type PaymentDraft } from './cart'
-import { Modal } from './ShiftBar'
+import { Modal, type ShiftReport } from './ShiftBar'
 import { methodLabel } from './util'
 
 const METHODS: PaymentDraft['method'][] = ['cash', 'card', 'transfer', 'store_credit']
@@ -14,9 +16,44 @@ function quickCash(amount: number) {
   return [...out].filter(v => v >= amount).sort((a, b) => a - b).slice(0, 5)
 }
 
-export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose, creditCents = 0 }: {
+/** Till closed: say so next to the methods and let staff open it right here, without losing the ticket. */
+function OpenTillInline({ onOpened }: { onOpened: (s: ShiftReport) => void }) {
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const go = async () => {
+    setBusy(true)
+    try {
+      const { data } = await api.post<ShiftReport>('/shifts', { opening_cash_cents: parseMXN(amount) ?? 0 })
+      toast('Caja abierta'); onOpened(data)
+    } catch { toast('No se pudo abrir la caja', 'error') } finally { setBusy(false) }
+  }
+  return (
+    <div className="mb-3 rounded border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-3 py-2 text-sm">
+      {!open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-amber-800 dark:text-amber-200">Efectivo: la caja está cerrada; ábrela primero.</span>
+          <button onClick={() => setOpen(true)} className="ml-auto text-indigo-600 font-semibold hover:underline">Abrir caja aquí</button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-amber-800 dark:text-amber-200">Fondo inicial</label>
+          <input autoFocus inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="$0"
+                 onKeyDown={e => e.key === 'Enter' && go()}
+                 className="w-28 bg-white dark:bg-gray-900 border dark:border-gray-700 rounded px-2 py-1" />
+          <button disabled={busy} onClick={go} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded px-3 py-1 disabled:opacity-50">
+            {busy ? 'Abriendo…' : 'Abrir caja y cobrar en efectivo'}</button>
+          <button onClick={() => setOpen(false)} className="text-gray-500">Cancelar</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose, creditCents = 0, onShiftOpened }: {
   total: number; shiftOpen: boolean; busy: boolean; creditCents?: number
-  onPay: (payments: PaymentDraft[]) => void; onClose: () => void
+  onPay: (payments: PaymentDraft[]) => void; onClose: () => void; onShiftOpened?: (s: ShiftReport) => void
 }) {
   const [payments, setPayments] = useState<PaymentDraft[]>([])
   const [method, setMethod] = useState<PaymentDraft['method']>(shiftOpen ? 'cash' : 'card')
@@ -67,6 +104,7 @@ export function PaymentDialog({ total, shiftOpen, busy, onPay, onClose, creditCe
               </button>
             ))}
           </div>
+          {!shiftOpen && onShiftOpened && <OpenTillInline onOpened={sh => { onShiftOpened(sh); setMethod('cash') }} />}
           {method === 'cash' ? (
             <>
               <p className="text-xs text-gray-500 mb-1">Recibido</p>

@@ -284,7 +284,7 @@ export default function Pos() {
         </aside>
       </div>
 
-      {dialog === 'pay' && <PaymentDialog total={t.total_cents} shiftOpen={shiftOpen} busy={busy} creditCents={cart.customer?.credit_cents ?? 0} onPay={complete} onClose={() => setDialog(null)} />}
+      {dialog === 'pay' && <PaymentDialog total={t.total_cents} shiftOpen={shiftOpen} busy={busy} creditCents={cart.customer?.credit_cents ?? 0} onPay={complete} onClose={() => setDialog(null)} onShiftOpened={setShift} />}
       {dialog === 'redeem' && cart.customer && rules && (
         <RedeemDialog customer={cart.customer} rules={rules} max={maxRedeem(totalBeforePoints(cart), cart.customer.points_cents, rules.redeem_step, rules.redeem_max_pct)}
                       current={cart.pointsRedeem ?? 0} onClose={() => setDialog(null)}
