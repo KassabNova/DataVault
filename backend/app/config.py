@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
+    # E19 Mercado Pago (Checkout API, Orders). Test and production apps have different credentials; the access
+    # token and webhook secret stay in backend/.env, the public key goes to the browser (MercadoPago.js).
+    mp_access_token: str = ""
+    mp_public_key: str = ""
+    mp_webhook_secret: str = ""
+    mp_api_base: str = "https://api.mercadopago.com"
+    mp_state_id: str = "MX-JAL"          # payer location sent with every order (Zapopan)
+    mp_pending_days: int = 3             # how long an OXXO / SPEI payment can be paid (payment expiration_time)
     # Addresses allowed to set CF-Connecting-IP (the cloudflared container / localhost).
     trusted_proxies: str = "127.0.0.1,::1"
     # Comma-separated origins allowed to call the API from a browser (E0 R4.5).

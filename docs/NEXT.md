@@ -24,7 +24,7 @@ E1–E4, E6, E8–E14, E16, E17 and E23 are complete; E15 only waits on the owne
 | Epic | Waiting on |
 |---|---|
 | E18 CFDI (factura global diaria/semanal + individual) | RFC, régimen, CP, PAC choice, accountant's answers |
-| E19 Mercado Pago | MP account and Checkout Pro vs Bricks |
+| E19 Mercado Pago | Task 1 code done; needs the MP test app and TEST- credentials in `backend/.env` (then `app.cli mp-check`) |
 | E20 Shipping (labels on the Brother QL-1110, 4×6) | Aggregator/carrier choice; needs E19 |
 | E21 Decklist to cart (`/mazo`) | Nothing; can start |
 | E22 Preventas | Deposit policy; online deposits need E19 |

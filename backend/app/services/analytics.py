@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select, text
 
+from app.models.game import Game
 from app.models.sale import Sale
 from app.models.sku import SaleLine, Sku, SkuCategory
 from app.store_time import day_bounds_utc, today
@@ -54,6 +55,9 @@ async def channels_and_top(db, start: date, end: date, limit: int = 20) -> dict:
         out[k] = {"tickets": n.get(k == "en_linea", 0), "units": b["units"], "total_cents": b["total_cents"],
                   "net_cents": b["net_cents"], "margin_cents": m,
                   "margin_pct": round(100 * m / b["costed_net_cents"], 1) if b["costed_net_cents"] > 0 else None}
+    games, cats = await _names(db)
+    for t in top.values():
+        t["game_name"], t["category_name"] = games.get(t["game_id"]), cats.get(t["category_id"], t["category_id"])
     items = sorted(top.values(), key=lambda x: -x["total_cents"])
     return {"from": start.isoformat(), "to": end.isoformat(), "channels": out,
             "top_products": [i for i in items if i["category_id"] != "single"][:limit],
@@ -74,11 +78,13 @@ async def dead_stock(db, days: int = 90, game: str | None = None, category: str 
     if category:
         q = q.where(Sku.category_id == category)
     rows = (await db.execute(q)).all()
+    games, cats = await _names(db)
     now = datetime.utcnow()
     items = []
     for s, at in rows:
         since = at or s.created_at
         items.append({"sku_id": s.id, "code": s.code, "name": s.name, "category_id": s.category_id, "game_id": s.game_id,
+                      "category_name": cats.get(s.category_id, s.category_id), "game_name": games.get(s.game_id),
                       "quantity": s.quantity, "days": (now - since).days, "last_sale": at.date().isoformat() if at else None,
                       "cost_cents": (s.cost_cents or 0) * s.quantity if s.cost_cents is not None else None,
                       "shelf_cents": (s.shelf_price_cents or 0) * s.quantity})
@@ -111,7 +117,9 @@ async def stock_value(db, days: int = 90, game: str | None = None) -> dict:
     series = [{"day": d, "units": u, "cost_cents": c, "shelf_cents": s} for d, u, c, s in (await db.execute(text(
         f"SELECT day, SUM(units), SUM(cost_cents), SUM(shelf_cents) FROM stock_value_daily WHERE day >= :s{f} "
         f"GROUP BY day ORDER BY day"), {"s": since, "g": game})).all()]
-    now = [{"game_id": g or None, "category_id": c, "units": u, "cost_cents": co, "uncosted_units": un, "shelf_cents": s}
+    games, cats = await _names(db)
+    now = [{"game_id": g or None, "category_id": c, "game_name": games.get(g) if g else None,
+            "category_name": cats.get(c, c), "units": u, "cost_cents": co, "uncosted_units": un, "shelf_cents": s}
            for g, c, u, co, un, s in (await db.execute(STOCK_VALUE_SQL)).all() if not game or g == game]
     return {"series": series, "now": sorted(now, key=lambda r: -r["shelf_cents"]),
             "total": {k: sum(r[k] for r in now) for k in ("units", "cost_cents", "uncosted_units", "shelf_cents")}}
@@ -204,3 +212,8 @@ def to_csv(rows: list[dict], columns: list[str]) -> str:
 
 async def category_names(db) -> dict:
     return dict((await db.execute(select(SkuCategory.id, SkuCategory.name))).all())
+
+
+async def _names(db) -> tuple[dict, dict]:
+    """Display names for game and category ids, so tables and CSVs don't show raw ids."""
+    return dict((await db.execute(select(Game.id, Game.name))).all()), await category_names(db)

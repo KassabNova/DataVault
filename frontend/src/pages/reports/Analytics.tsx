@@ -7,11 +7,11 @@ import { useGames } from '../../services/games'
 import { PriceChart } from '../../components/PriceChart'
 
 type Range = { start: string; end: string }
-interface Top { name: string; category_id: string; game_id: string | null; units: number; total_cents: number; margin_cents: number | null }
+interface Top { name: string; category_id: string; game_id: string | null; game_name: string | null; category_name: string; units: number; total_cents: number; margin_cents: number | null }
 interface Channel { tickets: number; units: number; total_cents: number; margin_cents: number; margin_pct: number | null }
-interface Dead { sku_id: number; code: string; name: string; category_id: string; quantity: number; days: number; last_sale: string | null; cost_cents: number | null; shelf_cents: number }
+interface Dead { sku_id: number; code: string; name: string; category_id: string; category_name: string; game_id: string | null; game_name: string | null; quantity: number; days: number; last_sale: string | null; cost_cents: number | null; shelf_cents: number }
 interface StockVal { series: { day: string; units: number; cost_cents: number; shelf_cents: number }[]
-  now: { game_id: string | null; category_id: string; units: number; cost_cents: number; uncosted_units: number; shelf_cents: number }[]
+  now: { game_id: string | null; category_id: string; game_name: string | null; category_name: string; units: number; cost_cents: number; uncosted_units: number; shelf_cents: number }[]
   total: { units: number; cost_cents: number; uncosted_units: number; shelf_cents: number } }
 interface Buy { trade_ins: number; units_bought: number; paid_by_method_cents: Record<string, number>; units_sold_again: number; sold_pct: number | null
   revenue_net_cents: number; cost_cents: number; profit_cents: number; avg_days_to_sell: number | null }
@@ -33,19 +33,19 @@ function Box({ title, csv, children }: { title: string; csv?: string; children: 
   )
 }
 
-function TopTable({ rows, gameName }: { rows: Top[]; gameName: (g: string | null) => string }) {
+function TopTable({ rows, gameName }: { rows: Top[]; gameName: (g: string | null, n?: string | null) => string }) {
   if (!rows.length) return <p className="text-sm text-gray-500">Sin ventas.</p>
   return (
     <table className="w-full text-sm"><thead><tr className={th}><th className="text-left">Producto</th><th>Unid.</th><th>Venta</th><th>Margen</th></tr></thead>
       <tbody>{rows.map((r, i) => (
-        <tr key={i} className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">{r.name}<span className="block text-[11px] text-gray-500">{gameName(r.game_id)}</span></td>
+        <tr key={i} className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">{r.name}<span className="block text-[11px] text-gray-500">{gameName(r.game_id, r.game_name)} · {r.category_name}</span></td>
           <td>{r.units}</td><td>{formatMXN(r.total_cents)}</td><td className="text-gray-500">{r.margin_cents == null ? '—' : formatMXN(r.margin_cents)}</td></tr>))}</tbody></table>
   )
 }
 
 export default function Analytics({ range }: { range: Range }) {
   const games = useGames()
-  const gameName = (id: string | null) => (id ? games.find(g => g.id === id)?.label ?? id : 'Sin juego')
+  const gameName = (id: string | null, name?: string | null) => (id ? games.find(g => g.id === id)?.label ?? name ?? id : 'Sin juego')
   const [tab, setTab] = useState('top')
   const [days, setDays] = useState(90)
   const [game, setGame] = useState('')
@@ -89,7 +89,7 @@ export default function Analytics({ range }: { range: Range }) {
               {!r.items.length ? <p className="text-sm text-gray-500">Nada parado. 🎉</p> : (
                 <table className="w-full text-sm"><thead><tr className={th}><th className="text-left">SKU</th><th>Exist.</th><th>Días</th><th>Última venta</th><th>Costo</th><th>Anaquel</th></tr></thead>
                   <tbody>{r.items.map(i => (
-                    <tr key={i.sku_id} className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">{i.name}<span className="block text-[11px] text-gray-500">{i.code}</span></td>
+                    <tr key={i.sku_id} className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">{i.name}<span className="block text-[11px] text-gray-500">{i.code} · {gameName(i.game_id, i.game_name)} · {i.category_name}</span></td>
                       <td>{i.quantity}</td><td className={i.days >= 180 ? 'text-red-400' : 'text-amber-400'}>{i.days}</td><td className="text-gray-500">{i.last_sale ?? 'nunca'}</td>
                       <td>{i.cost_cents == null ? '—' : formatMXN(i.cost_cents)}</td><td>{formatMXN(i.shelf_cents)}</td></tr>))}</tbody></table>)}
             </Box>) })()}
@@ -105,10 +105,10 @@ export default function Analytics({ range }: { range: Range }) {
                 {r.series.length < 2 ? <p className="text-sm text-gray-500">Se guarda una foto cada noche; la gráfica aparece desde el segundo día.</p>
                   : <PriceChart points={r.series.map(s => ({ day: s.day, usd_cents: s.shelf_cents }))} rate={1} today={r.series[r.series.length - 1].day} pesos />}
               </Box>
-              <Box title="Por juego y categoría (ahora)">
+              <Box title="Por juego y categoría (ahora)" csv={`${base}/stock-value${game ? `?game=${game}&` : '?'}format=csv-now`}>
                 <table className="w-full text-sm"><thead><tr className={th}><th className="text-left">Juego · categoría</th><th>Unid.</th><th>Costo</th><th>Anaquel</th></tr></thead>
                   <tbody>{r.now.map((n, i) => (
-                    <tr key={i} className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">{gameName(n.game_id)} · {n.category_id}</td><td>{n.units}</td>
+                    <tr key={i} className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">{gameName(n.game_id, n.game_name)} · {n.category_name}</td><td>{n.units}</td>
                       <td>{formatMXN(n.cost_cents)}</td><td>{formatMXN(n.shelf_cents)}</td></tr>))}</tbody></table>
               </Box>
             </div>) })()}

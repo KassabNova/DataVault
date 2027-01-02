@@ -85,6 +85,34 @@ async def enable_games(ids: list[str]) -> None:
         print("enabled:", ", ".join(g.id for g in (await db.execute(select(Game).where(Game.enabled.is_(True)))).scalars()))
 
 
+async def mp_check(method: str, amount_cents: int, email: str) -> int:
+    """E19: create one sandbox order in Mercado Pago (no database rows) and print what came back. Refuses a
+    production token so it can never charge anyone."""
+    import uuid
+    from app.payments import mercadopago as mp
+    if not mp.configured():
+        print("TCG_MP_ACCESS_TOKEN is not set (backend/.env)")
+        return 2
+    if not mp.is_test_token():
+        print("Refusing: TCG_MP_ACCESS_TOKEN is not a TEST- token. Use the test credentials of the MP app.")
+        return 2
+    c = mp.Client()
+    body = mp.order_body(amount_cents=amount_cents, external_reference=f"S7-check-{uuid.uuid4().hex[:8]}",
+                         email=email, method=method)
+    try:
+        data = await c.create_order(body, str(uuid.uuid4()))
+        s = mp.summary(data)
+        if s["status"] == "processing" and s["mp_order_id"]:
+            await asyncio.sleep(3)
+            s = mp.summary(await c.get_order(s["mp_order_id"]))
+    except mp.MPError as e:
+        print(f"error {e.status}: {e.body}")
+        return 1
+    for k, v in s.items():
+        print(f"{k}: {v}")
+    return 0
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m app.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -100,10 +128,16 @@ def main(argv=None) -> None:
     j.add_argument("--params", default="{}", help="JSON")
     g = sub.add_parser("enable-games")
     g.add_argument("ids", help="comma list, e.g. riftbound,mtg,pokemon")
+    m = sub.add_parser("mp-check", help="E19: create a test order in the Mercado Pago sandbox")
+    m.add_argument("--method", choices=["oxxo", "paycash", "spei"], default="oxxo")
+    m.add_argument("--amount", type=float, default=50.0, help="MXN")
+    m.add_argument("--email", default="test_payer@example.com", help="a test buyer's email")
     args = ap.parse_args(argv)
     if args.cmd == "run-job":
         import json
         sys.exit(asyncio.run(run_job(args.name, json.loads(args.params))))
+    if args.cmd == "mp-check":
+        sys.exit(asyncio.run(mp_check(args.method, round(args.amount * 100), args.email)))
     if args.cmd == "enable-games":
         asyncio.run(enable_games([x.strip() for x in args.ids.split(",") if x.strip()]))
         return

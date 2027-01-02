@@ -10,6 +10,9 @@ from tests.test_shifts_returns import pay, sell, sku
 
 
 async def test_top_dead_stock_value_compare(client, anon, db):
+    from app.models.game import Game
+    db.add(Game(id="riftbound", name="Riftbound"))
+    await db.commit()
     await client.post("/api/v1/shifts", json={"opening_cash_cents": 50000})
     box = await sku(client, category_id="sealed", name="Box", shelf_price_cents=23200, cost_cents=10000, quantity=5, game_id="riftbound")
     old = await sku(client, category_id="sealed", name="Vieja", shelf_price_cents=11600, cost_cents=5000, quantity=3, game_id="riftbound")
@@ -37,6 +40,10 @@ async def test_top_dead_stock_value_compare(client, anon, db):
     assert sv["series"] and sv["total"]["cost_cents"] == 3 * 10000 + 3 * 5000     # 3 boxes left + 3 «Vieja»
     rf = next(r for r in sv["now"] if r["game_id"] == "riftbound")
     assert rf["units"] == 6 and rf["shelf_cents"] == 3 * 23200 + 3 * 11600
+    assert rf["game_name"] == "Riftbound" and rf["category_name"] not in ("", "sealed")
+    assert dead["items"][0]["game_name"] == "Riftbound" and top["top_products"][0]["category_name"] != "sealed"
+    now_csv = await client.get("/api/v1/admin/reports/analytics/stock-value", params={"format": "csv-now"})
+    assert "Riftbound" in now_csv.text and "game_id" not in now_csv.text
 
     cmp_ = (await client.get("/api/v1/admin/reports/analytics/compare")).json()
     assert cmp_["today"]["now"]["tickets"] == 1 and cmp_["today"]["before"]["tickets"] == 0
@@ -65,3 +72,4 @@ async def test_buylist_turnover(riftbound, snapshot, tmp_path, client, db):  # n
     assert r["trade_ins"] == 1 and r["units_bought"] == 2 and r["units_sold_again"] == 1 and r["sold_pct"] == 50.0
     assert r["paid_by_method_cents"] == {"cash": 2000} and r["cost_cents"] == 1000 and r["profit_cents"] == 2000 - 1000
     assert r["avg_days_to_sell"] == 0
+

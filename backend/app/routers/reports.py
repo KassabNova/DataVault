@@ -86,7 +86,7 @@ async def analytics_top(start: date | None = None, end: date | None = None, form
                         db: AsyncSession = Depends(get_db)):
     r = await analytics.channels_and_top(db, *_dates(start, end))
     if format == "csv":
-        return _csv("mas-vendidos", r["top_products"] + r["top_cards"], ["name", "category_id", "game_id", "units", "total_cents", "margin_cents"])
+        return _csv("mas-vendidos", r["top_products"] + r["top_cards"], ["name", "category_name", "game_name", "units", "total_cents", "margin_cents"])
     return r
 
 
@@ -97,7 +97,7 @@ async def analytics_dead(days: int = 90, game: str | None = None, category: str 
         raise HTTPException(422, "days: 30, 60, 90, 180 o 365")
     r = await analytics.dead_stock(db, days, game, category)
     if format == "csv":
-        return _csv(f"sin-venta-{days}d", r["items"], ["code", "name", "category_id", "game_id", "quantity", "days", "last_sale", "cost_cents", "shelf_cents"])
+        return _csv(f"sin-venta-{days}d", r["items"], ["code", "name", "category_name", "game_name", "quantity", "days", "last_sale", "cost_cents", "shelf_cents"])
     return r
 
 
@@ -106,6 +106,8 @@ async def analytics_stock(days: int = 90, game: str | None = None, format: str =
     r = await analytics.stock_value(db, min(max(days, 7), 730), game)
     if format == "csv":
         return _csv("valor-inventario", r["series"], ["day", "units", "cost_cents", "shelf_cents"])
+    if format == "csv-now":
+        return _csv("inventario-por-juego", r["now"], ["game_name", "category_name", "units", "cost_cents", "uncosted_units", "shelf_cents"])
     return r
 
 
