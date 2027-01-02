@@ -113,7 +113,12 @@ async def send(db: AsyncSession, to: str, template: str, locale: str = "es", **c
     """Send one email. Never raises on delivery failure: the failure is recorded
     in the outbox and False is returned, so a broken mail server can't break a
     sale or an account creation. Caller commits."""
-    subject, text, html = render(template, locale, **context)
+    from app.email.templates import store_info
+    try:
+        store = await store_info(db)
+    except Exception:  # noqa: BLE001 - the footer contacts are optional; never block an email on them
+        store = {}
+    subject, text, html = render(template, locale, store=store, **context)
     msg = EmailMessage(policy=_policy)
     msg["From"] = settings.email_from
     msg["To"] = to
