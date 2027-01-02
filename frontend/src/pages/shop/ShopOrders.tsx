@@ -43,6 +43,9 @@ function declineText(detail: string | null | undefined) {
 }
 const WHEN = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 const OPEN_PAY = ['pending', 'processing', 'awaiting']
+// Worth asking Mercado Pago again: the order isn't paid and its latest attempt is still open on MP's side.
+const stillOpen = (o: Order) => o.payment_method === 'mercadopago' && o.payment_status !== 'paid' && !o.payment?.error
+  && ['created', 'processing', 'action_required'].includes(o.payment?.status ?? '')
 
 function PaymentBox({ order, onChange, returned }: { order: Order; onChange: (o: Order) => void; returned: boolean }) {
   const [busy, setBusy] = useState(false)
@@ -134,10 +137,10 @@ export function OrderDetail() {
   useEffect(() => {
     api.get<Order>(`/public/orders/${id}`).then(r => {
       setOrder(r.data)
-      if (r.data.payment_method === 'mercadopago' && OPEN_PAY.includes(r.data.payment_status ?? '')) refresh().catch(() => {})
+      if (stillOpen(r.data)) refresh().catch(() => {})
     }).catch(() => setError(true))
   }, [id, refresh])
-  const waiting = order?.payment_method === 'mercadopago' && OPEN_PAY.includes(order.payment_status ?? '') && !order.payment?.error
+  const waiting = order != null && stillOpen(order) && OPEN_PAY.includes(order.payment_status ?? '')
   useEffect(() => {
     if (!waiting || !returned) return
     const t = setInterval(() => { if (polls.current++ < 30) refresh().catch(() => {}) }, 5000)   // 2½ minutes

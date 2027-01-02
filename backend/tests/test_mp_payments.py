@@ -162,6 +162,7 @@ async def test_rejected_card_then_retry_and_refresh(anon, client, fake):
     assert got["payment_status"] == "failed" and got["payment"]["status_detail"] == "cc_rejected_other_reason"
     assert got["status"] == "pending"                                    # still held: they can try again
     again = (await anon.post(f"/api/v1/public/orders/{order['id']}/pay", headers=me)).json()
+    assert again["payment_status"] == "pending"         # a fresh attempt clears the old decline
     second = again["payment"]["checkout_url"].split("order_id=")[1]
     assert second != first
     fake.pay(second, "processed", "accredited")

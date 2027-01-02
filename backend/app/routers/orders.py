@@ -122,6 +122,7 @@ async def pay_order(order_id: int, customer: Customer = Depends(require_customer
     if last and last.status == "action_required" and last.status_detail in pay_svc.WAITING_OFFLINE:
         raise HTTPException(409, "Tienes un pago pendiente (OXXO o transferencia); complétalo o espera a que venza.")
     order.payment_method = pay_svc.ONLINE
+    order.payment_status = "pending"          # a fresh attempt; the old decline no longer applies
     payment = await mp.start_payment(db, order, customer.email)
     await db.commit()
     return await _public_order(db, order, payment)
