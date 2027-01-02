@@ -1,14 +1,13 @@
-# E19 Online payment with Mercado Pago — Tasks
+# E19 Online payment with Mercado Pago — Tasks (Checkout Pro on Orders)
 
-- [ ] 1. MP test app and test users, env vars, payment model; create an Orders API order from our order (card token, OXXO, SPEI). _R1.1, R3_
-  - [x] 1a. Code (2027-01-02): `TCG_MP_*` settings, `payment` table (ff67b8c9d000), `app/payments/mercadopago.py`
-    (`order_body`, `Client.create_order/get_order` with 429/5xx retry and idempotency key, `start_payment`),
-    `app.cli mp-check` (sandbox only, refuses a non-TEST token), tests with mocked HTTP.
-  - [ ] 1b. Owner: create the app in the MP developer panel (Checkout API, Orders) and test buyer/seller users; put
-    the TEST- credentials in `backend/.env`; run `mp-check --method oxxo` and `--method spei` against the sandbox.
-- [ ] 2. Webhook with x-signature check (confirm manifest format), fast 200 + background GET, idempotent status mapping, stock hold following MP expiration, reconcile job. _R1.2–R1.3_
-- [ ] 3. Checkout UI: MercadoPago.js card fields (3DS), OXXO/SPEI instructions page.
-- [ ] 4. Orders and Caja: paid orders skip payment at pickup; sale with MP method. _R1.4_
-- [ ] 5. Refunds (total/partial, 180 days), cancel, chargeback alerts, fees in reports. _R2_
-
-Order: as listed. 
+- [x] 1. Test app credentials in `backend/.env`; settings (max months, cash on/off, days to pay); `payment` table
+  (ff67b8c9d000, ff78c9d0e100); `app/payments/mercadopago.py` (`order_body`, `Client`, `start_payment`, `apply`);
+  `app.cli mp-check` (test account only); tests with mocked HTTP. Live: test order paid with the APRO card →
+  `processed/accredited`. _R1.1, R1.5, R3_
+- [ ] 2. Webhook with x-signature check (confirm manifest format), fast 200 + background GET, idempotent status mapping,
+  stock hold until `expires_at`, `mp_reconcile` job. Needs a public URL for MP to reach (tunnel) or tests with
+  replayed events. _R1.2–R1.3_
+- [ ] 3. Checkout: «Pagar ahora / Pagar al recoger» choice, redirect to `checkout_url`, order page «Confirmando
+  pago…» with polling, retry link for a failed payment.
+- [ ] 4. Orders and Caja: paid orders skip payment at pickup; sale with method «Mercado Pago» and the MP payment id. _R1.4_
+- [ ] 5. Refunds (total/partial, 180 days), cancel, chargeback alerts, MP fees in reports. _R2_

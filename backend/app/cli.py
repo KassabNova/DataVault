@@ -85,30 +85,30 @@ async def enable_games(ids: list[str]) -> None:
         print("enabled:", ", ".join(g.id for g in (await db.execute(select(Game).where(Game.enabled.is_(True)))).scalars()))
 
 
-async def mp_check(method: str, amount_cents: int, email: str) -> int:
-    """E19: create one sandbox order in Mercado Pago (no database rows) and print what came back. Refuses a
-    production token so it can never charge anyone."""
+async def mp_check(amount_cents: int, email: str, get: str | None, max_installments: int, return_url: str | None) -> int:
+    """E19: create one Checkout Pro order on a Mercado Pago TEST account (no database rows) and print its checkout
+    link, or `--get ORD…` to print an order's status. Refuses a non-test account so it can never charge anyone."""
     import uuid
     from app.payments import mercadopago as mp
     if not mp.configured():
         print("TCG_MP_ACCESS_TOKEN is not set (backend/.env)")
         return 2
-    if not mp.is_test_token():
-        print("Refusing: TCG_MP_ACCESS_TOKEN is not a TEST- token. Use the test credentials of the MP app.")
-        return 2
     c = mp.Client()
-    body = mp.order_body(amount_cents=amount_cents, external_reference=f"S7-check-{uuid.uuid4().hex[:8]}",
-                         email=email, method=method)
     try:
-        data = await c.create_order(body, str(uuid.uuid4()))
-        s = mp.summary(data)
-        if s["status"] == "processing" and s["mp_order_id"]:
-            await asyncio.sleep(3)
-            s = mp.summary(await c.get_order(s["mp_order_id"]))
+        if not await c.is_test_account():
+            print("Refusing: this token is not a Mercado Pago test user. Use the test credentials of the app.")
+            return 2
+        if get:
+            data = await c.get_order(get)
+        else:
+            body = mp.order_body(amount_cents=amount_cents, external_reference=f"S7-check-{uuid.uuid4().hex[:8]}",
+                                 email=email, items=[{"title": "Prueba Sector Seven", "quantity": 1, "unit_price_cents": amount_cents}],
+                                 max_installments=max_installments, return_url=return_url)
+            data = await c.create_order(body, str(uuid.uuid4()))
     except mp.MPError as e:
         print(f"error {e.status}: {e.body}")
         return 1
-    for k, v in s.items():
+    for k, v in mp.summary(data).items():
         print(f"{k}: {v}")
     return 0
 
@@ -128,16 +128,18 @@ def main(argv=None) -> None:
     j.add_argument("--params", default="{}", help="JSON")
     g = sub.add_parser("enable-games")
     g.add_argument("ids", help="comma list, e.g. riftbound,mtg,pokemon")
-    m = sub.add_parser("mp-check", help="E19: create a test order in the Mercado Pago sandbox")
-    m.add_argument("--method", choices=["oxxo", "paycash", "spei"], default="oxxo")
+    m = sub.add_parser("mp-check", help="E19: create a Checkout Pro order on the Mercado Pago test account")
     m.add_argument("--amount", type=float, default=50.0, help="MXN")
-    m.add_argument("--email", default="test_payer@example.com", help="a test buyer's email")
+    m.add_argument("--email", default="test_payer@example.com")
+    m.add_argument("--months", type=int, default=1, help="max installments")
+    m.add_argument("--return-url", default=None)
+    m.add_argument("--get", default=None, help="print the status of this MP order id instead")
     args = ap.parse_args(argv)
     if args.cmd == "run-job":
         import json
         sys.exit(asyncio.run(run_job(args.name, json.loads(args.params))))
     if args.cmd == "mp-check":
-        sys.exit(asyncio.run(mp_check(args.method, round(args.amount * 100), args.email)))
+        sys.exit(asyncio.run(mp_check(round(args.amount * 100), args.email, args.get, args.months, args.return_url)))
     if args.cmd == "enable-games":
         asyncio.run(enable_games([x.strip() for x in args.ids.split(",") if x.strip()]))
         return

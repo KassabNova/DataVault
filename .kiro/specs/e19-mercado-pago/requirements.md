@@ -1,10 +1,14 @@
 # E19 Online payment with Mercado Pago — Requirements
 
 Owner (2027-01-02): "we will integrate with mercado pago". Today online orders are reserved and paid at pickup.
+**Decision (owner, 2027-01-02): Checkout Pro** — the customer pays on Mercado Pago's page, which handles card data,
+3DS, OXXO, SPEI, MP balance and months. Built on the Orders API (`processing_mode: manual`, `checkout_url`).
 
 ## R1. Pay online
 1. At checkout the customer SHALL choose «Pagar ahora» (Mercado Pago Checkout Pro: card, OXXO, SPEI, Mercado Pago
    balance) or «Pagar al recoger» (current flow; owner can turn it off per category).
+5. Months (installments): the owner sets the maximum (setting `mp_max_installments`, default 1). OXXO / cash can be
+   turned off (`mp_allow_cash`); days to pay offline `mp_pending_days` (default 3).
 2. Stock is held as today while the payment is pending; OXXO/SPEI pending payments hold stock for
    `mp_pending_hours` (default 48), then the order expires and stock returns.
 3. Payment state SHALL come only from Mercado Pago webhooks verified with the signature secret (and a GET to the MP
@@ -61,8 +65,29 @@ Read: Checkout API (Orders) overview, integration model, notifications, order st
   exist per country; MP has an «integration quality» check before production and release/transaction reports
   (fees, payouts) we can reconcile in E23.
 
-### Recommendation (replaces the Checkout Pro assumption above)
+### Recommendation at the time (superseded by the owner's decision for Checkout Pro)
 Use **Checkout API with Orders, automatic mode**: card form via MercadoPago.js Secure Fields (3DS on) plus OXXO and SPEI
 as «paga después» options showing the ticket/CLABE. It keeps the customer on sectorseven.mx as the owner's link
 suggests. Add Checkout Pro later only if Meses sin Tarjeta or MP balance are wanted. Open question 1 is answered by
 this unless the owner prefers the simpler redirect.
+
+## Findings: Checkout Pro on Orders (2027-01-02, docs «checkout-pro-orders» + live test account)
+- Create: `POST /v1/orders` with `processing_mode: manual`, `items` (must add up to `total_amount`), `payer.email`;
+  response has `id` (test ids start with `ORDTST`), `status: created`, `checkout_url`, `client_token` (Wallet Brick).
+- Return URLs in `config.online` (`success_url`, `pending_url`, `failure_url`, `auto_return: approved|all`); the
+  redirect carries payment_id/status/order_id but MUST be confirmed with GET /v1/orders/{id} or the webhook.
+- `config.payment_method`: `not_allowed_types` (e.g. `ticket`), `not_allowed_ids` (card brands), `max_installments`.
+  **There is no way to offer only some month options (e.g. 3 and 6 but not 9); only a maximum.**
+- `config.default_payment_due_date` (P3D recommended; offline payments clear up to 2 business hours later; paid after
+  the due date = refunded to the payer's MP account). `expiration_time` = how long the order can be paid.
+- `capture_mode: automatic` = binary mode (no pending; lowers approval). Refunds `/v1/orders/{id}/refund`, 180 days.
+- Test credentials also start with `APP_USR-`; the test seller's `/users/me` has tag `test_user`. Test cards:
+  holder name sets the result (APRO approved, OTHE rejected, CONT pending, FUND insufficient funds…); no test buyer
+  account needed (pay as guest).
+- Live test (2027-01-02): order ORDTST01MBAFKCF4…, Mastercard 5474…0366 «APRO», 1 payment of $464 → GET shows
+  `processed / accredited`, payment PAY01…, type credit_card. With `max_installments: 3` the page offered only 1 and 3
+  months; 3 months cost the buyer $500.70 (interest ~7.9 % charged to the buyer, not to us). `/v1/payment_methods/
+  installments` on this account: 3 → 7.91 %, 6 → 12.33 %, 9 → 16.84 %, 12 → 21.83 %, 18 → 30.51 % buyer interest.
+  Whether the store pays instead depends on offering «meses sin intereses» in the MP account (not checked).
+- The checkout page refuses a headless-browser user agent («Hubo un error accediendo a esta página»); a normal
+  browser UA works.

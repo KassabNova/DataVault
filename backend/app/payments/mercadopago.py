@@ -1,10 +1,12 @@
-"""Mercado Pago Checkout API on the Orders API (E19).
+"""Mercado Pago Checkout Pro on the Orders API (E19).
 
-`POST /v1/orders` in automatic mode: card (token from MercadoPago.js in the browser; card numbers never reach us),
-OXXO / PayCash (`ticket`) and SPEI (`clabe`, `bank_transfer`). Cash and transfer orders come back as
-`action_required` with a `ticket_url` and stay unpaid until the customer pays or `expiration_time` passes.
-Creation can also come back as `processing` with no payment details yet; `get_order` (or the webhook, task 2)
-fills them in. Docs: mercadopago.com.mx/developers/es/docs/checkout-api-orders.
+We create an order (`POST /v1/orders`, `processing_mode: manual`) and send the customer to its `checkout_url`.
+Mercado Pago's page collects the card (with 3DS), OXXO / cash, SPEI, Mercado Pago balance and months; we never see
+card data. The customer comes back to `success_url` / `pending_url` / `failure_url`, but the paid state comes only
+from the webhook and a GET to `/v1/orders/{id}` (task 2), never from that redirect.
+
+Test credentials also start with APP_USR-; a test seller's `/users/me` carries the tag `test_user` and its order ids
+start with ORDTST. Docs: mercadopago.com.mx/developers/es/docs/checkout-pro-orders.
 """
 from __future__ import annotations
 
@@ -17,12 +19,7 @@ import httpx
 
 from app.config import settings
 
-METHODS = {  # our method -> MP payment_method (card id comes from MercadoPago.js: visa, master, amex, debvisa…)
-    "oxxo": {"id": "oxxo", "type": "ticket"},
-    "paycash": {"id": "paycash", "type": "ticket"},
-    "spei": {"id": "clabe", "type": "bank_transfer"},
-}
-CARD_TYPES = ("credit_card", "debit_card", "prepaid_card")
+PAYMENT_TYPES = ("credit_card", "debit_card", "prepaid_card", "ticket", "bank_transfer", "atm", "account_money", "wallet")
 
 
 class MPError(Exception):
@@ -35,40 +32,37 @@ def configured() -> bool:
     return bool(settings.mp_access_token)
 
 
-def is_test_token(token: str | None = None) -> bool:
-    return (token or settings.mp_access_token).startswith("TEST-")
-
-
 def _amount(cents: int) -> str:
     return f"{cents / 100:.2f}"
 
 
-def order_body(*, amount_cents: int, external_reference: str, email: str, method: str, card: dict | None = None,
-               first_name: str | None = None, last_name: str | None = None, pending_days: int | None = None) -> dict:
-    """Body for POST /v1/orders. `card` = {token, payment_method_id, type?, installments?} from MercadoPago.js."""
-    if method == "card":
-        if not card or not card.get("token") or not card.get("payment_method_id"):
-            raise ValueError("card payment needs token and payment_method_id")
-        pm = {"id": card["payment_method_id"], "type": card.get("type") or "credit_card", "token": card["token"],
-              "installments": int(card.get("installments") or 1)}
-        if pm["type"] not in CARD_TYPES:
-            raise ValueError(f"unknown card type {pm['type']}")
-        payment = {"amount": _amount(amount_cents), "payment_method": pm}
-    elif method in METHODS:
-        # Per-payment expiration is allowed in automatic mode (order-level expiration_time is not).
-        payment = {"amount": _amount(amount_cents), "expiration_time": f"P{pending_days or settings.mp_pending_days}D",
-                   "payment_method": dict(METHODS[method])}
-    else:
-        raise ValueError(f"unknown method {method}")
-    payer = {"email": email}
-    if first_name:
-        payer["first_name"] = first_name
-    if last_name:
-        payer["last_name"] = last_name
-    return {"type": "online", "processing_mode": "automatic", "external_reference": external_reference,
-            "total_amount": _amount(amount_cents), "payer": payer,
-            "config": {"location": {"state_id": settings.mp_state_id}},
-            "transactions": {"payments": [payment]}}
+def order_body(*, amount_cents: int, external_reference: str, email: str, items: list[dict] | None = None,
+               return_url: str | None = None, max_installments: int = 1, allow_cash: bool = True,
+               pending_days: int = 3, hold_days: int | None = None, description: str | None = None) -> dict:
+    """Body for POST /v1/orders (Checkout Pro). `items` = [{title, quantity, unit_price_cents}]; they are sent only
+    when they add up to the total (discounts can make them differ), otherwise MP shows the description alone.
+
+    - `max_installments` caps the months a credit card can pick (MP has no way to drop a middle option).
+    - `allow_cash=False` excludes OXXO / convenience stores (`ticket`).
+    - `pending_days` is how long an OXXO / SPEI payment can be paid (`default_payment_due_date`).
+    - `hold_days` is how long the checkout link stays usable (`expiration_time`); defaults to `pending_days`.
+    """
+    body: dict = {"type": "online", "processing_mode": "manual", "external_reference": external_reference,
+                  "total_amount": _amount(amount_cents), "payer": {"email": email},
+                  "expiration_time": f"P{hold_days or pending_days}D",
+                  "config": {"default_payment_due_date": f"P{pending_days}D",
+                             "payment_method": {"max_installments": max(1, int(max_installments))}}}
+    if description:
+        body["description"] = description[:250]
+    if items and sum(i["quantity"] * i["unit_price_cents"] for i in items) == amount_cents:
+        body["items"] = [{"title": i["title"][:250], "quantity": i["quantity"], "unit_price": _amount(i["unit_price_cents"])}
+                         for i in items]
+    if not allow_cash:
+        body["config"]["payment_method"]["not_allowed_types"] = ["ticket"]
+    if return_url:
+        body["config"]["online"] = {"success_url": return_url, "pending_url": return_url, "failure_url": return_url,
+                                    "auto_return": "all"}
+    return body
 
 
 class Client:
@@ -77,11 +71,11 @@ class Client:
 
     def __init__(self, token: str | None = None, base: str | None = None, transport: httpx.AsyncBaseTransport | None = None,
                  retries: int = 3, sleep=asyncio.sleep):
-        self.token = token or settings.mp_access_token
+        self.token = settings.mp_access_token if token is None else token
         self.base = (base or settings.mp_api_base).rstrip("/")
         self.transport, self.retries, self.sleep = transport, retries, sleep
 
-    async def _call(self, method: str, path: str, body: dict | None = None, key: str | None = None) -> dict:
+    async def _call(self, method: str, path: str, body: dict | None = None, key: str | None = None):
         if not self.token:
             raise MPError(0, "TCG_MP_ACCESS_TOKEN is not set")
         headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
@@ -109,24 +103,31 @@ class Client:
     async def get_order(self, mp_order_id: str) -> dict:
         return await self._call("GET", f"/v1/orders/{mp_order_id}")
 
+    async def is_test_account(self) -> bool:
+        """True when the token belongs to a Mercado Pago test user (tag `test_user`)."""
+        me = await self._call("GET", "/users/me")
+        return "test_user" in (me.get("tags") or [])
+
 
 def summary(data: dict) -> dict:
-    """The fields we keep from an MP order: id, status, first payment's id, ticket URL and reference."""
+    """The fields we keep from an MP order: id, status, checkout URL, and the first payment once there is one."""
     pays = ((data.get("transactions") or {}).get("payments") or [])
     p = pays[0] if pays else {}
     pm = p.get("payment_method") or {}
     return {"mp_order_id": data.get("id"), "status": data.get("status"), "status_detail": data.get("status_detail"),
-            "mp_payment_id": p.get("id"), "ticket_url": pm.get("ticket_url"),
-            "reference": pm.get("barcode_content") or pm.get("reference") or p.get("reference_id"),
+            "checkout_url": data.get("checkout_url"), "mp_payment_id": p.get("id"), "payment_type": pm.get("type"),
+            "ticket_url": pm.get("ticket_url"), "reference": pm.get("barcode_content") or pm.get("reference"),
             "live_mode": data.get("live_mode")}
 
 
 def apply(payment, data: dict) -> None:
     """Copy an MP order response onto our `payment` row."""
     s = summary(data)
-    for k in ("mp_order_id", "mp_payment_id", "ticket_url", "reference"):
+    for k in ("mp_order_id", "mp_payment_id", "checkout_url", "ticket_url", "reference"):
         if s[k]:
             setattr(payment, k, s[k])
+    if s["payment_type"]:
+        payment.method = s["payment_type"]
     payment.status = s["status"] or payment.status
     payment.status_detail = s["status_detail"]
     if s["live_mode"] is not None:
@@ -134,22 +135,33 @@ def apply(payment, data: dict) -> None:
     payment.raw = json.dumps(data, ensure_ascii=False)[:20000]
 
 
-async def start_payment(db, order, method: str, email: str, card: dict | None = None, client: Client | None = None,
-                        first_name: str | None = None, last_name: str | None = None):
-    """Create a `payment` row for `order` and the matching MP order. Returns the row (status = MP's, or `error`).
-    The idempotency key is stored before calling MP, so a retry of the same row never charges twice."""
+async def start_payment(db, order, email: str, client: Client | None = None):
+    """Create a `payment` row for `order` and its Checkout Pro order; returns the row with `checkout_url` set, or
+    status `error`. The idempotency key is saved before calling MP, so retrying the same row never makes two."""
+    from sqlalchemy import select
+
     from app.models.payment import Payment
-    p = Payment(order_id=order.id, method=method, amount_cents=order.total_cents, idempotency_key=str(uuid.uuid4()))
-    if method != "card":
-        p.expires_at = datetime.utcnow() + timedelta(days=settings.mp_pending_days)
+    from app.models.sku import OrderLine
+    from app.settings_registry import get_setting
+
+    pending = int(await get_setting(db, "mp_pending_days"))
+    p = Payment(order_id=order.id, method="checkout_pro", amount_cents=order.total_cents, idempotency_key=str(uuid.uuid4()),
+                expires_at=datetime.utcnow() + timedelta(days=pending))
     db.add(p)
     await db.flush()
-    body = order_body(amount_cents=order.total_cents, external_reference=f"S7-{order.id}", email=email, method=method,
-                      card=card, first_name=first_name, last_name=last_name)
+    lines = (await db.execute(select(OrderLine).where(OrderLine.order_id == order.id))).scalars().all()
+    body = order_body(
+        amount_cents=order.total_cents, external_reference=f"S7-{order.id}", email=email,
+        items=[{"title": ln.description, "quantity": ln.quantity, "unit_price_cents": ln.unit_price_cents} for ln in lines],
+        return_url=f"{settings.public_base_url.rstrip('/')}/mis-pedidos/{order.id}",
+        max_installments=int(await get_setting(db, "mp_max_installments")),
+        allow_cash=bool(await get_setting(db, "mp_allow_cash")), pending_days=pending,
+        description=f"Pedido #{order.id} · Sector Seven")
     try:
         data = await (client or Client()).create_order(body, p.idempotency_key)
     except MPError as e:
-        p.status, p.error = "error", json.dumps(e.body, ensure_ascii=False)[:2000] if not isinstance(e.body, str) else e.body[:2000]
+        p.status = "error"
+        p.error = (e.body if isinstance(e.body, str) else json.dumps(e.body, ensure_ascii=False))[:2000]
         return p
     apply(p, data)
     return p

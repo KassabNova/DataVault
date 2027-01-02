@@ -17,7 +17,7 @@ interface SettingRow {
   choices: string[]; updated_at: string | null; updated_by: string | null
 }
 
-const GROUP_TITLES: Record<string, string> = { images: 'Imágenes (espejo local)', loyalty: 'Lealtad: puntos y crédito', backup: 'Respaldos', pricing: 'Precios', buylist: 'Compras / trade-in', receipt: 'Ticket', ludoteca: 'Ludoteca', locations: 'Ubicaciones: cajones, pilas y carpetas', store: 'Tienda online · Visítanos', conditions: 'Condiciones de las cartas', general: 'General' }
+const GROUP_TITLES: Record<string, string> = { images: 'Imágenes (espejo local)', loyalty: 'Lealtad: puntos y crédito', backup: 'Respaldos', pricing: 'Precios', buylist: 'Compras / trade-in', receipt: 'Ticket', ludoteca: 'Ludoteca', locations: 'Ubicaciones: cajones, pilas y carpetas', store: 'Tienda online · Visítanos', conditions: 'Condiciones de las cartas', payments: 'Pagos en línea (Mercado Pago)', general: 'General' }
 
 function formatWhen(iso: string | null) {
   if (!iso) return 'nunca'

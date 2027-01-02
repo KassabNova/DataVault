@@ -44,7 +44,8 @@ async def test_book_list_cancel_arrive_and_stats(anon, client, db):
     late = TableReservation(customer_id=cid, day=today(), start_time="00:00", hours=1, people=2)
     db.add(late)
     await db.commit()
-    assert await tables.expire(db) >= 1
+    # from 00:00 to 00:15 store time the 00:00 booking is still inside its hold, so look 16 minutes ahead
+    assert await tables.expire(db, datetime.utcnow() + timedelta(minutes=16)) >= 1
     await db.commit()
     assert (await db.get(TableReservation, late.id)).status == "no_show"
     staff = (await client.get("/api/v1/library/tables")).json()

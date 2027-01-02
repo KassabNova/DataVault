@@ -371,3 +371,13 @@ register(SettingDef(key="image_mirror_paused", kind="bool", default=False, group
 register(SettingDef(key="table_hold_minutes", kind="int", default=15, min=0, max=240, group="ludoteca",
                     label="Minutos que se espera una mesa apartada",
                     description="Pasado ese tiempo desde la hora apartada sin que lleguen, la reserva queda como «no llegó»."))
+register(SettingDef(key="mp_max_installments", kind="int", default=1, min=1, max=24, group="payments",
+                    label="Máximo de meses en Mercado Pago",
+                    description="Cuántos meses puede elegir el cliente al pagar con tarjeta de crédito. 1 = solo una exhibición. "
+                                "Mercado Pago no permite quitar meses intermedios; sólo poner el máximo."))
+register(SettingDef(key="mp_allow_cash", kind="bool", default=True, group="payments",
+                    label="Aceptar OXXO y efectivo en Mercado Pago",
+                    description="Pagos en tienda de conveniencia; el pedido queda apartado hasta que paguen o venza."))
+register(SettingDef(key="mp_pending_days", kind="int", default=3, min=1, max=10, group="payments",
+                    label="Días para pagar en OXXO / transferencia",
+                    description="Mercado Pago recomienda al menos 3 (se acreditan hasta 2 horas hábiles después)."))

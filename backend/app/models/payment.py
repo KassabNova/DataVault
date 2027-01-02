@@ -16,7 +16,7 @@ class Payment(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("order.id"), nullable=False, index=True)
     provider: Mapped[str] = mapped_column(String, nullable=False, default="mercadopago")
     idempotency_key: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    method: Mapped[str] = mapped_column(String, nullable=False)          # card, oxxo, paycash, spei
+    method: Mapped[str] = mapped_column(String, nullable=False)   # checkout_pro; then MP payment type once paid
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     mp_order_id: Mapped[str | None] = mapped_column(String, unique=True)
     mp_payment_id: Mapped[str | None] = mapped_column(String)
@@ -24,6 +24,7 @@ class Payment(Base):
     status_detail: Mapped[str | None] = mapped_column(String)
     fee_cents: Mapped[int | None] = mapped_column(Integer)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime)
+    checkout_url: Mapped[str | None] = mapped_column(String)
     ticket_url: Mapped[str | None] = mapped_column(String)
     reference: Mapped[str | None] = mapped_column(String)       # OXXO reference / barcode, SPEI reference
     error: Mapped[str | None] = mapped_column(String)
