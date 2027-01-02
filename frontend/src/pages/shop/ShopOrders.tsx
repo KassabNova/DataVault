@@ -8,7 +8,7 @@ import { Mascot } from '../../components/Mascot'
 interface OrderLine { sku_id: number; item_name: string; quantity: number; unit_price: number }
 interface Payment {
   id: number; status: string; status_detail: string | null; method: string; checkout_url: string | null
-  ticket_url: string | null; reference: string | null; error: boolean; expires_at: string | null
+  ticket_url: string | null; reference: string | null; error: boolean; expires_at: string | null; decline: string | null
 }
 interface Order {
   id: number; status: string; total: number; pickup_date: string; pickup_time: string | null
@@ -28,6 +28,18 @@ const DECLINE: Record<string, string> = {
   cc_rejected_high_risk: 'Mercado Pago no aprobó el pago; prueba con otro medio',
   cc_rejected_max_attempts: 'se alcanzó el límite de intentos con esa tarjeta',
   cc_rejected_invalid_installments: 'esa tarjeta no acepta esos meses',
+}
+// Orders API names are shorter (rejected_by_issuer, insufficient_amount…); match by keyword when not listed.
+function declineText(detail: string | null | undefined) {
+  if (!detail) return 'el pago fue rechazado o cancelado'
+  if (DECLINE[detail]) return DECLINE[detail]
+  if (detail.includes('insufficient')) return DECLINE.cc_rejected_insufficient_amount
+  if (detail.includes('security_code')) return DECLINE.cc_rejected_bad_filled_security_code
+  if (detail.includes('call_for_auth')) return DECLINE.cc_rejected_call_for_authorize
+  if (detail.includes('high_risk') || detail.includes('fraud')) return DECLINE.cc_rejected_high_risk
+  if (detail.includes('issuer')) return 'tu banco rechazó el pago; prueba con otra tarjeta u otro medio'
+  if (detail.includes('expired')) return 'venció el tiempo para pagar'
+  return 'el pago fue rechazado o cancelado'
 }
 const WHEN = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 const OPEN_PAY = ['pending', 'processing', 'awaiting']
@@ -72,7 +84,7 @@ function PaymentBox({ order, onChange, returned }: { order: Order; onChange: (o:
   if (ps === 'failed' || p?.error) return (
     <section className={`${box} border-s7-pink/60 bg-s7-pink/10`}>
       <p className="text-white font-semibold">{p?.error ? 'No pudimos abrir Mercado Pago' : 'Tu pago no se completó'}</p>
-      <p className="text-sm text-gray-300">{p?.error ? 'Intenta de nuevo en un momento.' : `No se cobró nada: ${DECLINE[p?.status_detail ?? ''] ?? 'el pago fue rechazado o cancelado'}.`} Tus artículos siguen apartados.</p>
+      <p className="text-sm text-gray-300">{p?.error ? 'Intenta de nuevo en un momento.' : `No se cobró nada: ${declineText(p?.decline ?? p?.status_detail)}.`} Tus artículos siguen apartados.</p>
       <button onClick={pay} disabled={busy} className="mt-3 s7-cut-sm bg-s7-violet hover:bg-s7-neon hover:text-s7-ink text-white px-4 py-2 text-sm font-semibold disabled:opacity-50">
         {busy ? 'Abriendo…' : 'Intentar de nuevo'}</button>
     </section>)

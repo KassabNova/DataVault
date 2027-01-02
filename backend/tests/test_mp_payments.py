@@ -228,3 +228,34 @@ async def test_pay_online_unavailable_without_token(anon, client, monkeypatch):
         "items": [{"sku_id": sku["id"], "quantity": 1}], "pickup_date": (today() + timedelta(days=1)).isoformat(), "pay_online": True})
     assert r.status_code == 400
     assert (await anon.get("/api/v1/public/payments/options")).json()["mercadopago"] is False
+
+
+async def test_declined_card_in_binary_mode_waits_for_retry(anon, client, fake):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me)
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    # binary mode (default): MP rejects the card and keeps the order open for another attempt on its page
+    o = fake.orders[oid]
+    o.update(status="action_required", status_detail="waiting_retry")
+    o["transactions"] = {"payments": [
+        {"id": "PAY1", "attempt_number": 1, "status": "failed", "status_detail": "rejected_by_issuer", "payment_method": {"type": "credit_card"}}]}
+    await _hook(anon, oid)
+    got = (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()
+    assert got["payment_status"] == "failed" and got["payment"]["decline"] == "rejected_by_issuer"
+    assert got["payment"]["checkout_url"]                  # the same MP page still takes a retry
+    assert (await anon.post(f"/api/v1/public/orders/{order['id']}/pay", headers=me)).status_code == 200
+    # second attempt on the first MP order succeeds: the last attempt wins
+    o.update(status="processed", status_detail="accredited")
+    o["transactions"]["payments"].append({"id": "PAY2", "attempt_number": 2, "status": "processed", "status_detail": "accredited",
+                                          "payment_method": {"type": "debit_card"}})
+    await _hook(anon, oid, _signed(oid, "req-3"))
+    got = (await anon.get(f"/api/v1/public/orders/{order['id']}", headers=me)).json()
+    assert got["payment_status"] == "paid"
+
+
+def test_binary_body_and_last_attempt():
+    assert mp.order_body(amount_cents=100, external_reference="x", email="a@b.mx", binary=True)["capture_mode"] == "automatic"
+    assert "capture_mode" not in mp.order_body(amount_cents=100, external_reference="x", email="a@b.mx")
+    s = mp.summary({"id": "O", "status": "processed", "transactions": {"payments": [
+        {"id": "P2", "attempt_number": 2, "status": "processed"}, {"id": "P1", "attempt_number": 1, "status": "failed"}]}})
+    assert s["mp_payment_id"] == "P2" and s["payment_status"] == "processed"

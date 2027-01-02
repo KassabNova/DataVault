@@ -381,3 +381,7 @@ register(SettingDef(key="mp_allow_cash", kind="bool", default=True, group="payme
 register(SettingDef(key="mp_pending_days", kind="int", default=3, min=1, max=10, group="payments",
                     label="Días para pagar en OXXO / transferencia",
                     description="Mercado Pago recomienda al menos 3 (se acreditan hasta 2 horas hábiles después)."))
+register(SettingDef(key="mp_binary_mode", kind="bool", default=True, group="payments",
+                    label="Respuesta inmediata con tarjeta",
+                    description="Mercado Pago aprueba o rechaza la tarjeta al momento y el cliente puede reintentar. Apagado, "
+                                "algunos pagos quedan «en proceso» hasta por horas (se aprueban algunos más)."))

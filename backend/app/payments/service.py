@@ -21,13 +21,24 @@ PAID = ("processed",)
 ORDER_PAYMENT = {"processed": "paid", "action_required": "awaiting", "processing": "processing", "created": "pending",
                  "failed": "failed", "canceled": "failed", "expired": "failed", "refunded": "refunded",
                  "charged_back": "charged_back"}
+WAITING_OFFLINE = ("waiting_payment", "waiting_transfer")    # OXXO / cash / SPEI slip issued, not paid yet
 ONLINE = "mercadopago"
+
+
+def decline_reason(p: Payment) -> str | None:
+    """The last attempt's status_detail when it failed (e.g. rejected_by_issuer), from the stored MP order."""
+    import json
+    try:
+        s = mp.summary(json.loads(p.raw)) if p.raw else {}
+    except ValueError:
+        return None
+    return s.get("payment_status_detail") if s.get("payment_status") in ("failed", "rejected") else None
 
 
 def view(p: Payment | None) -> dict | None:
     if p is None:
         return None
-    return {"id": p.id, "status": p.status, "status_detail": p.status_detail, "method": p.method,
+    return {"id": p.id, "status": p.status, "status_detail": p.status_detail, "method": p.method, "decline": decline_reason(p),
             "checkout_url": p.checkout_url if p.status in OPEN else None, "ticket_url": p.ticket_url,
             "reference": p.reference, "error": bool(p.error), "amount_cents": p.amount_cents,
             "expires_at": p.expires_at.isoformat() + "Z" if p.expires_at else None,
@@ -46,6 +57,8 @@ async def sync(db, p: Payment, data: dict) -> bool:
     if order is None:
         return False
     new = ORDER_PAYMENT.get(p.status)
+    if p.status == "action_required" and p.status_detail not in WAITING_OFFLINE:
+        new = "failed"           # waiting_retry: the card was declined; MP's page lets them try again
     if new is None or order.payment_status == new:
         return False
     if order.payment_status == "paid" and new in ("failed", "pending", "processing", "awaiting"):

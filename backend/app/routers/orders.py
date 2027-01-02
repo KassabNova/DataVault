@@ -119,7 +119,7 @@ async def pay_order(order_id: int, customer: Customer = Depends(require_customer
     if order.status not in OPEN or order.payment_status in ("paid", "refunded", "charged_back"):
         raise HTTPException(409, "Este pedido ya no se puede pagar en línea.")
     last = await pay_svc.latest(db, order.id)
-    if last and last.status == "action_required":
+    if last and last.status == "action_required" and last.status_detail in pay_svc.WAITING_OFFLINE:
         raise HTTPException(409, "Tienes un pago pendiente (OXXO o transferencia); complétalo o espera a que venza.")
     order.payment_method = pay_svc.ONLINE
     payment = await mp.start_payment(db, order, customer.email)

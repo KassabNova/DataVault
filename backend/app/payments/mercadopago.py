@@ -38,7 +38,8 @@ def _amount(cents: int) -> str:
 
 def order_body(*, amount_cents: int, external_reference: str, email: str, items: list[dict] | None = None,
                return_url: str | None = None, max_installments: int = 1, allow_cash: bool = True,
-               pending_days: int = 3, hold_days: int | None = None, description: str | None = None) -> dict:
+               pending_days: int = 3, hold_days: int | None = None, description: str | None = None,
+               binary: bool = False) -> dict:
     """Body for POST /v1/orders (Checkout Pro). `items` = [{title, quantity, unit_price_cents}]; they are sent only
     when they add up to the total (discounts can make them differ), otherwise MP shows the description alone.
 
@@ -46,12 +47,16 @@ def order_body(*, amount_cents: int, external_reference: str, email: str, items:
     - `allow_cash=False` excludes OXXO / convenience stores (`ticket`).
     - `pending_days` is how long an OXXO / SPEI payment can be paid (`default_payment_due_date`).
     - `hold_days` is how long the checkout link stays usable (`expiration_time`); defaults to `pending_days`.
+    - `binary` = `capture_mode: automatic`: a card is approved or rejected on the spot (the customer can retry on MP's
+      page). Without it (`automatic_async`) a declined or doubtful card can sit in `processing` for hours.
     """
     body: dict = {"type": "online", "processing_mode": "manual", "external_reference": external_reference,
                   "total_amount": _amount(amount_cents), "payer": {"email": email},
                   "expiration_time": f"P{hold_days or pending_days}D",
                   "config": {"default_payment_due_date": f"P{pending_days}D",
                              "payment_method": {"max_installments": max(1, int(max_installments))}}}
+    if binary:
+        body["capture_mode"] = "automatic"
     if description:
         body["description"] = description[:250]
     if items and sum(i["quantity"] * i["unit_price_cents"] for i in items) == amount_cents:
@@ -118,9 +123,11 @@ class Client:
 def summary(data: dict) -> dict:
     """The fields we keep from an MP order: id, status, checkout URL, and the first payment once there is one."""
     pays = ((data.get("transactions") or {}).get("payments") or [])
-    p = pays[0] if pays else {}
+    # with retries on MP's page an order holds one payment per attempt; the last attempt is the one that counts
+    p = max(pays, key=lambda x: x.get("attempt_number") or 0) if pays else {}
     pm = p.get("payment_method") or {}
     return {"mp_order_id": data.get("id"), "status": data.get("status"), "status_detail": data.get("status_detail"),
+            "payment_status": p.get("status"), "payment_status_detail": p.get("status_detail"),
             "checkout_url": data.get("checkout_url"), "mp_payment_id": p.get("id"), "payment_type": pm.get("type"),
             "ticket_url": pm.get("ticket_url"), "reference": pm.get("barcode_content") or pm.get("reference"),
             "live_mode": data.get("live_mode")}
@@ -163,6 +170,7 @@ async def start_payment(db, order, email: str, client: Client | None = None):
         return_url=f"{settings.public_base_url.rstrip('/')}/mis-pedidos/{order.id}",
         max_installments=int(await get_setting(db, "mp_max_installments")),
         allow_cash=bool(await get_setting(db, "mp_allow_cash")), pending_days=pending,
+        binary=bool(await get_setting(db, "mp_binary_mode")),
         description=f"Pedido #{order.id} · Sector Seven")
     try:
         data = await (client or Client()).create_order(body, p.idempotency_key)
