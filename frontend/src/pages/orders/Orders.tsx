@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../services/api'
 import { formatMXN } from '../../services/money'
+import { useSession } from '../../app/session'
 import { useToast } from '../../components/Toast'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { PaymentDialog } from '../pos/PaymentDialog'
@@ -126,6 +127,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
   const [busy, setBusy] = useState(false)
   const [receipt, setReceipt] = useState<ReceiptData | null>(null)
   const [refunding, setRefunding] = useState(false)
+  const { isOwner } = useSession()
 
   useEffect(() => {
     api.get<Order>(`/orders/${id}`).then(r => setOrder(r.data)).catch(e => toast(errorText(e), 'error'))
@@ -218,7 +220,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
             <>
               <p className="text-xs text-gray-500 mb-2">
                 {order.status === 'pending' && 'Junta los artículos y márcalo como listo: el cliente recibe un correo. '}
-                {paidOnline ? <span className="text-green-500 font-semibold">Ya está pagado con Mercado Pago: entrégalo sin cobrar.</span>
+                {paidOnline ? <span className="text-green-500 font-semibold">Ya está pagado con Mercado Pago: entrégalo sin cobrar.{!isOwner && ' Si el cliente quiere cancelar, lo aprueba el dueño.'}</span>
                   : blocked ? <span className="text-red-400 font-semibold">El pago en línea se reembolsó o tiene contracargo: no lo entregues; avísale al dueño.</span>
                   : <>Se cobra al entregar{!shift && '; para cobrar en efectivo abre la caja en Caja'}.</>}
               </p>
@@ -229,7 +231,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
                   ? <button disabled={busy} onClick={() => pickup([])} className={btn}>Entregar (ya pagado)</button>
                   : !blocked && <button disabled={busy} onClick={() => setPaying(true)} className={btn}>Entregar y cobrar {formatMXN(order.total_cents)}</button>}
                 {!paidOnline && <button disabled={busy} onClick={() => setStatus('cancelled')} className="ml-auto text-sm text-red-400 hover:underline">Cancelar pedido</button>}
-                {paidOnline && !refunding && <button disabled={busy} onClick={() => setRefunding(true)} className="ml-auto text-sm text-red-400 hover:underline">Cancelar y reembolsar</button>}
+                {paidOnline && !refunding && isOwner && <button disabled={busy} onClick={() => setRefunding(true)} className="ml-auto text-sm text-red-400 hover:underline">Cancelar y reembolsar</button>}
               </div>
               {paidOnline && refunding && (
                 <div className="mt-3 rounded border border-red-400/40 p-3 text-sm flex flex-wrap items-center gap-2">

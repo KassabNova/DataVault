@@ -14,6 +14,7 @@ interface Report {
   returns_count: number; returns_cents: number; net_total_cents: number; net_before_tax_cents: number; tax_cents: number
   average_ticket_cents: number; margin: { cost_cents: number; margin_cents: number; margin_pct: number | null; coverage_pct: number | null }
   by_method_cents: Record<string, number>; refunds_by_method_cents: Record<string, number>
+  mercadopago?: { payments: number; paid_cents: number; refunded_cents: number; fee_cents: number; fee_unknown: number }
   tax_by_rate: { rate_bp: number; total_cents: number; net_cents: number; tax_cents: number }[]
   by_category: Group[]; by_game: Group[]; by_day: { date: string; sales_count: number; total_cents: number; returns_cents: number; net_cents: number }[]
 }
@@ -97,6 +98,17 @@ export default function Reports() {
                 </tbody>
               </table>
             </Panel>
+            {rep.mercadopago && rep.mercadopago.payments > 0 && (
+              <Panel title="Pagos en línea (Mercado Pago)">
+                <table className="w-full text-sm"><tbody>
+                  <tr className="text-right"><td className="text-left py-1.5">Pagos aprobados</td><td>{rep.mercadopago.payments} · {formatMXN(rep.mercadopago.paid_cents)}</td></tr>
+                  <tr className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">Comisiones de Mercado Pago</td><td className="text-amber-400">−{formatMXN(rep.mercadopago.fee_cents)}{rep.mercadopago.paid_cents ? ` (${(100 * rep.mercadopago.fee_cents / rep.mercadopago.paid_cents).toFixed(1)} %)` : ''}</td></tr>
+                  <tr className="border-t dark:border-gray-700 text-right"><td className="text-left py-1.5">Reembolsado</td><td>{rep.mercadopago.refunded_cents ? `−${formatMXN(rep.mercadopago.refunded_cents)}` : '—'}</td></tr>
+                  <tr className="border-t dark:border-gray-700 text-right font-semibold"><td className="text-left py-1.5">Te queda</td><td>{formatMXN(rep.mercadopago.paid_cents - rep.mercadopago.fee_cents - rep.mercadopago.refunded_cents)}</td></tr>
+                </tbody></table>
+                {rep.mercadopago.fee_unknown > 0 && <p className="text-xs text-gray-500 mt-2">{rep.mercadopago.fee_unknown} pago(s) sin comisión todavía; se completa cada 30 min.</p>}
+              </Panel>
+            )}
             <Panel title="IVA por tasa (ventas menos devoluciones)">
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-gray-500 text-right"><th className="text-left py-1">Tasa</th><th>Base</th><th>IVA</th><th>Total</th></tr></thead>

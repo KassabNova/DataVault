@@ -25,4 +25,7 @@
   store credit); returns of MP-paid sales refund part of the payment through MP (or credit); MP-paid sales can't be
   voided; 180-day limit; `payment.refunded_cents` (ff9ae1f20300); cancelling or expiring an unpaid online order cancels
   its MP order; owners emailed on chargeback or payment after cancel (`payment_alert`). _R2_
-  - [ ] 5b. MP fees in reports: the Orders API responses we get carry no fee; needs MP's settlement report. Deferred.
+  - [x] 5b. MP fees: `fetch_fee` reads `fee_details` (collector) from GET /v1/payments/{reference_id} when a payment is
+    approved; `mp_reconcile` fills missing ones. Reportes → «Pagos en línea (Mercado Pago)»: approved, fees, refunded, net.
+    Chosen over the release (settlement) report: same numbers per payment, immediately, no CSV download.
+  - Owner decision 2027-01-02: refunds of MP-paid orders/sales are **owner only** (fees); customers ask staff.

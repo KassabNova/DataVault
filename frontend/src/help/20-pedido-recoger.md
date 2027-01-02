@@ -33,7 +33,7 @@ En línea solo se acepta **tarjeta** o **saldo de Mercado Pago**, que se aprueba
 ## Cancelar
 **Cancelar pedido** regresa los artículos a la venta y le manda un correo al cliente. Cancela solo si el cliente lo pidió o si el dueño lo autoriza.
 
-Un pedido **pagado en línea** se cancela con **Cancelar y reembolsar**. Pregúntale al cliente cómo quiere su dinero:
+Un pedido **pagado en línea** solo lo cancela **el dueño**, con **Cancelar y reembolsar** (cada reembolso le cuesta comisión a la tienda). Si el cliente quiere cancelar, toma su nombre y número de pedido y avísale al dueño. Pregúntale al cliente cómo quiere su dinero:
 - **A su tarjeta (Mercado Pago)**: se le regresa el pago completo; su banco puede tardar días en reflejarlo.
 - **Crédito de tienda**: el total queda en su cuenta para usarlo en caja o en otro pedido.
 

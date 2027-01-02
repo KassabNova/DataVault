@@ -129,6 +129,11 @@ class Client:
         """Cancel an order nobody has paid yet, so its checkout link can't be paid later."""
         return await self._call("POST", f"/v1/orders/{mp_order_id}/cancel", None, idempotency_key)
 
+    async def get_payment(self, payment_number: str) -> dict:
+        """The payment behind an order transaction (`reference_id`, the «Operación #» the buyer sees). Carries
+        `fee_details` (what MP charges us) and `transaction_details.net_received_amount`."""
+        return await self._call("GET", f"/v1/payments/{payment_number}")
+
     async def is_test_account(self) -> bool:
         """True when the token belongs to a Mercado Pago test user (tag `test_user`)."""
         me = await self._call("GET", "/users/me")
@@ -143,6 +148,7 @@ def summary(data: dict) -> dict:
     pm = p.get("payment_method") or {}
     return {"mp_order_id": data.get("id"), "status": data.get("status"), "status_detail": data.get("status_detail"),
             "payment_status": p.get("status"), "payment_status_detail": p.get("status_detail"),
+            "payment_number": str(p.get("reference_id") or "") or None,
             "checkout_url": data.get("checkout_url"), "mp_payment_id": p.get("id"), "payment_type": pm.get("type"),
             "ticket_url": pm.get("ticket_url"), "reference": pm.get("barcode_content") or pm.get("reference"),
             "live_mode": data.get("live_mode")}

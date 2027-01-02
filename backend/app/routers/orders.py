@@ -255,9 +255,12 @@ class CancelPaidIn(BaseModel):
 @router.post("/{order_id}/cancel-paid")
 async def cancel_paid(order_id: int, body: CancelPaidIn, db: AsyncSession = Depends(get_db),
                       staff: StaffUser = Depends(require_staff), who: Actor = Depends(actor)):
+    # Owner only: refunds cost the store Mercado Pago fees; customers ask staff and the owner approves.
     """E19 task 5: cancel an order already paid online, refunding to the customer's card (Mercado Pago) or as store
     credit (the customer chooses)."""
     from app.services import ledger
+    if staff.role != "owner":
+        raise HTTPException(403, "solo el dueño puede cancelar y reembolsar un pedido pagado en línea")
     order = await db.get(Order, order_id)
     if order is None:
         raise HTTPException(404, "Order not found")

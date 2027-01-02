@@ -12,7 +12,7 @@ routes: /tienda/ventas
 1. En **💰 Caja**, presiona **Devolución** (arriba a la derecha).
 2. Escribe el **número de ticket** (por ejemplo 2027-000123) y presiona **Buscar**.
 3. Elige qué artículos y cuántos regresa, y marca **Dañado** en cada uno. Lo dañado no regresa al inventario a la venta; apártalo para el dueño (se reclama al distribuidor).
-4. Elige cómo se le devuelve el dinero: efectivo (con caja abierta), tarjeta, transferencia o **crédito de tienda**. Si la venta se pagó **en línea con Mercado Pago**, las opciones son **A su tarjeta (Mercado Pago)** o **crédito de tienda**; pregúntale al cliente.
+4. Elige cómo se le devuelve el dinero: efectivo (con caja abierta), tarjeta, transferencia o **crédito de tienda**. Si la venta se pagó **en línea con Mercado Pago**, la devolución **la aprueba y registra el dueño**; las opciones son **A su tarjeta (Mercado Pago)** o **crédito de tienda**; pregúntale al cliente.
 5. Presiona **Reembolsar** y entrega el comprobante.
 
 - Los puntos que ganó con ese artículo se le quitan solos.

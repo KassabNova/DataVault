@@ -44,6 +44,17 @@ def _local_day(dt) -> str:
     return dt.replace(tzinfo=timezone.utc).astimezone(store_tz()).date().isoformat()
 
 
+async def _mp_fees(db, lo, hi) -> dict:
+    """E19: online payments approved in the period and what Mercado Pago charged for them (GET /v1/payments fees).
+    Counted on the payment date, even if the order is picked up later or was refunded (MP may keep the fee)."""
+    from app.models.payment import Payment
+    rows = (await db.execute(select(Payment).where(Payment.created_at >= lo, Payment.created_at < hi,
+                                                   Payment.status.in_(("processed", "refunded"))))).scalars().all()
+    return {"payments": len(rows), "paid_cents": sum(p.amount_cents for p in rows),
+            "refunded_cents": sum(p.refunded_cents or 0 for p in rows),
+            "fee_cents": sum(p.fee_cents or 0 for p in rows), "fee_unknown": sum(p.fee_cents is None for p in rows)}
+
+
 async def sales_report(db: AsyncSession, start: date, end: date) -> dict:
     """`start` and `end` are inclusive store-local days."""
     if end < start:
@@ -115,6 +126,7 @@ async def sales_report(db: AsyncSession, start: date, end: date) -> dict:
                    "margin_pct": summary["margin_pct"],
                    "coverage_pct": round(100 * costed / summary["net_cents"], 1) if summary["net_cents"] > 0 else None},
         "by_method_cents": dict(by_method), "refunds_by_method_cents": dict(refunds_by_method),
+        "mercadopago": await _mp_fees(db, lo, hi),
         "tax_by_rate": [{"rate_bp": k, **{f: v[f] for f in ("total_cents", "net_cents", "tax_cents")}}
                         for k, v in sorted(by_rate.items())],
         "by_category": sorted(({"id": k, "name": cat_names.get(k, k), **_finish(v)} for k, v in by_cat.items()),

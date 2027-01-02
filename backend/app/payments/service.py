@@ -92,7 +92,25 @@ async def refresh(db, p: Payment, client: mp.Client | None = None) -> bool:
     changed = await sync(db, p, data)
     if changed and p.status in PAID:
         await _email_paid(db, p)
+    if p.status in PAID and p.fee_cents is None:
+        await fetch_fee(db, p, client)
     return changed
+
+
+async def fetch_fee(db, p: Payment, client: mp.Client | None = None) -> int | None:
+    """What Mercado Pago kept from this payment (fees paid by us, the collector), from GET /v1/payments/{number}.
+    Errors leave it empty; the reconcile job tries again."""
+    import json
+    try:
+        number = mp.summary(json.loads(p.raw or "{}")).get("payment_number")
+        if not number:
+            return None
+        pay = await (client or mp.Client()).get_payment(number)
+    except (mp.MPError, ValueError):
+        return None
+    fees = [f for f in pay.get("fee_details") or [] if f.get("fee_payer", "collector") == "collector"]
+    p.fee_cents = round(sum(float(f.get("amount") or 0) for f in fees) * 100)
+    return p.fee_cents
 
 
 async def _email_paid(db, p: Payment) -> None:
@@ -123,6 +141,10 @@ async def reconcile(db, client: mp.Client | None = None, now: datetime | None = 
             out["changed"] += await refresh(db, p, c)
         except mp.MPError:
             out["errors"] += 1
+    for p in (await db.execute(select(Payment).where(Payment.status.in_(PAID + ("refunded",)), Payment.fee_cents.is_(None),
+                                                     Payment.mp_order_id.is_not(None)))).scalars().all():
+        if await fetch_fee(db, p, c) is not None:
+            out["fees"] = out.get("fees", 0) + 1
     orders = (await db.execute(select(Order).where(Order.payment_method == ONLINE, Order.status.in_(("pending", "confirmed")),
                                                    Order.payment_status.not_in(("paid", "refunded", "charged_back"))))).scalars().all()
     for order in orders:

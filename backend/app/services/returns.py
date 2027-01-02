@@ -65,6 +65,8 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
                                                              SalePayment.method == "mercadopago"))).first() is not None
     if refund_method == "mercadopago" and not (paid_mp and sale.order_id):
         raise ReturnError("esta venta no se pagó con Mercado Pago")
+    if paid_mp and not is_owner:
+        raise ReturnError("las devoluciones de ventas pagadas con Mercado Pago las aprueba el dueño")
     if await get_setting(db, "returns_damaged_only") and not is_owner and any(l.restock for l in lines):
         raise ReturnError("solo se aceptan devoluciones de producto dañado; márcalo como dañado o pide al dueño que la autorice")
     window = int(await get_setting(db, "return_window_days"))

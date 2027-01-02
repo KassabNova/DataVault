@@ -100,9 +100,10 @@ export function ReturnDialog({ shiftOpen, onDone, onClose, initial }: { shiftOpe
               </div>
               <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Motivo (opcional)" className={`${field} w-full mb-3`} />
               {onlyDamaged && chosen.some(([id]) => !damaged[Number(id)]) && <p className="text-xs text-red-400 mb-2">Regla de la tienda: solo se devuelve producto dañado. Marca «Dañado» o pide al dueño que la autorice.</p>}
-              {paidMp && <p className="text-xs text-gray-500 mb-2">Se pagó con Mercado Pago: el reembolso va a su tarjeta (puede tardar días en verlo) o como crédito de tienda.</p>}
+              {paidMp && !isOwner && <p className="text-xs text-red-400 mb-2">Esta venta se pagó con Mercado Pago: las devoluciones las aprueba el dueño. Toma los datos del cliente y avísale.</p>}
+              {paidMp && isOwner && <p className="text-xs text-gray-500 mb-2">Se pagó con Mercado Pago: el reembolso va a su tarjeta (puede tardar días en verlo) o como crédito de tienda.</p>}
               <p className="text-xs text-gray-500 mb-2">Lo marcado como dañado no regresa al inventario.{sale.customer && ` Los puntos que ganó con esto se le descuentan a ${sale.customer.name}.`}</p>
-              <button disabled={busy} onClick={submit} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded py-3">
+              <button disabled={busy || (paidMp && !isOwner)} onClick={submit} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded py-3">
                 Reembolsar ≈ {formatMXN(estimate)}
               </button>
             </>

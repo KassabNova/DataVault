@@ -33,6 +33,9 @@ class FakeMP:
             self.orders[oid] = {"id": oid, "status": "created", "status_detail": "created", "external_reference": body["external_reference"],
                                 "total_amount": body["total_amount"], "checkout_url": f"https://www.mercadopago.com.mx/checkout/v1/redirect?order_id={oid}"}
             return httpx.Response(201, json=self.orders[oid])
+        if req.method == "GET" and req.url.path.startswith("/v1/payments/"):
+            return httpx.Response(200, json={"id": req.url.path.rsplit("/", 1)[1], "transaction_amount": 464,
+                                             "fee_details": [{"amount": 19.77, "fee_payer": "collector", "type": "mercadopago_fee"}]})
         if req.method == "POST" and req.url.path.endswith("/refund"):
             oid = req.url.path.split("/")[3]
             body = json.loads(req.content or b"{}")
@@ -56,7 +59,7 @@ class FakeMP:
     def pay(self, oid: str, status: str, detail: str, ptype: str = "credit_card", **pm):
         o = self.orders[oid]
         o.update(status=status, status_detail=detail)
-        o["transactions"] = {"payments": [{"id": f"PAY{oid[6:]}", "status": status, "status_detail": detail,
+        o["transactions"] = {"payments": [{"id": f"PAY{oid[6:]}", "reference_id": f"9{oid[6:]}", "status": status, "status_detail": detail,
                                            "payment_method": {"id": "master" if ptype == "credit_card" else "oxxo", "type": ptype, **pm}}]}
         o.pop("checkout_url", None)
 
@@ -134,6 +137,11 @@ async def test_pay_online_card_approved_by_webhook(anon, client, fake, outbox, d
     assert any(m["X-Template"] == "order_paid" for m in outbox.messages())
     ev = (await db.execute(__import__("sqlalchemy").select(PaymentEvent))).scalars().all()
     assert len(ev) == 1 and ev[0].signature_ok and ev[0].result == "changed"
+    p = (await db.execute(__import__("sqlalchemy").select(Payment))).scalars().first()
+    await db.refresh(p)
+    assert p.fee_cents == 1977                                         # MP's fee, from GET /v1/payments/{number}
+    rep = (await client.get("/api/v1/admin/reports/sales")).json()["mercadopago"]
+    assert rep["payments"] == 1 and rep["fee_cents"] == 1977 and rep["paid_cents"] == order["total_cents"]
 
     # a replay of the same event is harmless; the paid email is not sent twice
     before = len(outbox.messages())
@@ -369,10 +377,8 @@ async def test_return_of_online_sale_refunds_part_through_mp(anon, client, fake,
     tok = (await accounts.login(db, "emp2@s7.mx", "clave-de-empleado")).token
     await db.commit()
     h = {"Authorization": f"Bearer {tok}"}
-    bad = await anon.post(f"/api/v1/sales/{sale['id']}/returns", headers=h, json={"refund_method": "mercadopago",
-                          "lines": [{"sale_line_id": line["id"], "quantity": 1, "restock": True}]})
-    assert bad.status_code == 409 and "dañado" in bad.text
-    ok = await anon.post(f"/api/v1/sales/{sale['id']}/returns", headers=h, json={"refund_method": "store_credit",
-                         "lines": [{"sale_line_id": line["id"], "quantity": 1, "restock": False}]})
-    assert ok.status_code == 201, ok.text
+    bad = await anon.post(f"/api/v1/sales/{sale['id']}/returns", headers=h, json={"refund_method": "store_credit",
+                          "lines": [{"sale_line_id": line["id"], "quantity": 1, "restock": False}]})
+    assert bad.status_code == 409 and "dueño" in bad.text                  # refunds of online sales: owner only
+    assert (await anon.post(f"/api/v1/orders/{order['id']}/cancel-paid", headers=h, json={"refund_to": "store_credit"})).status_code == 403
     assert len(fake.refunds) == 1
