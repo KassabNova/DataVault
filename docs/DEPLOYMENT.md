@@ -432,6 +432,7 @@ State checked on the development server on 2027-01-01. Open items after opening 
 - [ ] Condition guide (E15): review the texts, add photos when possible
 
 ### Remove test data
+- [ ] The demo year: `docker compose exec backend python -m scripts.demo_data purge --yes` (see NEXT.md)
 - [ ] The test «Buscamos» posting (Sheoldred DMU #107 at precio completo), live on /vende
 - [ ] Test stock: Sheoldred SKUs `CA-MTG-000001…5`, `CA-RB-000001` and the sealed SKUs that aren't real
 - [ ] Stock alerts of the test customer (ckassabandre@hotmail.com), the cancelled online quote #1, and that customer if it isn't a real account
