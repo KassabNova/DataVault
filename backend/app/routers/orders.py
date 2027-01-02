@@ -231,6 +231,8 @@ async def update_order_status(order_id: int, status: str, db: AsyncSession = Dep
         raise HTTPException(409, f"can't go from {order.status} to {status}")
     if status == "picked_up":
         raise HTTPException(409, "pick up an order by completing a POS sale for it")
+    if status == "cancelled" and order.payment_method == pay_svc.ONLINE and order.payment_status == "paid":
+        raise HTTPException(409, "este pedido ya está pagado en línea; para cancelarlo primero hay que reembolsar el pago")
     if status == "cancelled":
         await online_orders.release(db, order)
     previous = order.status
@@ -251,7 +253,7 @@ class PaymentIn(BaseModel):
 
 
 class PickupIn(BaseModel):
-    payments: list[PaymentIn] = Field(..., min_length=1)
+    payments: list[PaymentIn] = Field(default_factory=list)   # empty for an order already paid online
     expected_total_cents: int | None = None
 
 
@@ -266,12 +268,26 @@ async def pickup(order_id: int, body: PickupIn, db: AsyncSession = Depends(get_d
     if order.status not in OPEN:
         raise HTTPException(409, f"el pedido está {order.status}; no se puede entregar")
     lines = (await db.execute(select(OrderLine).where(OrderLine.order_id == order_id).order_by(OrderLine.id))).scalars().all()
+    paid_online = order.payment_method == pay_svc.ONLINE and order.payment_status == "paid"
+    if paid_online:
+        # E19 task 4: already paid with Mercado Pago. Nothing is charged at the counter; the sale records the MP payment.
+        mp_pay = (await db.execute(select(pay_svc.Payment).where(pay_svc.Payment.order_id == order.id,
+                                                                  pay_svc.Payment.status.in_(pay_svc.PAID))
+                                   .order_by(pay_svc.Payment.id.desc()))).scalars().first()
+        if mp_pay is None or mp_pay.amount_cents != order.total_cents:
+            raise HTTPException(409, "el pago en línea no coincide con el total del pedido; revísalo con el dueño")
+        payments = [sales_svc.PaymentRequest("mercadopago", order.total_cents, reference=mp_pay.mp_payment_id or mp_pay.mp_order_id)]
+    else:
+        if order.payment_status in ("refunded", "charged_back"):
+            raise HTTPException(409, "el pago en línea de este pedido se reembolsó o tiene contracargo; avísale al dueño")
+        if not body.payments:
+            raise HTTPException(422, "agrega un pago")
+        payments = [sales_svc.PaymentRequest(**p.model_dump()) for p in body.payments]
     try:
         sale = await sales_svc.complete_sale(
             db, [sales_svc.LineRequest(sku_id=l.sku_id, quantity=l.quantity, unit_shelf_cents=l.unit_price_cents) for l in lines],
-            [sales_svc.PaymentRequest(**p.model_dump()) for p in body.payments],
-            expected_total_cents=body.expected_total_cents, notes=f"Pedido #{order.id}",
-            staff_user_id=staff.id, customer_id=order.customer_id, order_id=order.id)
+            payments, expected_total_cents=body.expected_total_cents, notes=f"Pedido #{order.id}",
+            staff_user_id=staff.id, customer_id=order.customer_id, order_id=order.id, online_paid=paid_online)
     except sales_svc.TotalMismatch as exc:
         await db.rollback()
         raise HTTPException(409, {"message": str(exc), "expected": exc.expected, "actual": exc.actual})
@@ -284,7 +300,8 @@ async def pickup(order_id: int, body: PickupIn, db: AsyncSession = Depends(get_d
     for l in lines:
         l.picked = True
     order.status, order.sale_id, order.payment_status = "picked_up", sale.id, "paid"
-    order.payment_method = body.payments[0].method if len(body.payments) == 1 else "mixed"
+    if not paid_online:
+        order.payment_method = body.payments[0].method if len(body.payments) == 1 else "mixed"
     order.updated_at = datetime.utcnow()
     await log_action(db, "order", order.id, "pickup", {"sale_id": sale.id}, actor=who)
     await db.commit()

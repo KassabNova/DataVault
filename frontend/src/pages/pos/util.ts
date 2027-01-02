@@ -10,7 +10,7 @@ export const errorText = (e: unknown) => {
   return 'Algo salió mal'
 }
 
-const METHOD: Record<string, string> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', store_credit: 'Crédito tienda' }
+const METHOD: Record<string, string> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', store_credit: 'Crédito tienda', mercadopago: 'Mercado Pago' }
 export const methodLabel = (m: string) => METHOD[m] ?? m
 
 export type PaperSize = '80mm' | 'letter'

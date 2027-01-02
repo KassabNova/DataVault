@@ -7,7 +7,8 @@ routes: /tienda/repreciar
 ---
 ## Lunes
 - [ ] **Recibir mercancía** que llegó el fin de semana (guía *Recibir mercancía*).
-- [ ] **🏷️ Repreciar**: acepta o ignora los cambios de precio sugeridos y reimprime las etiquetas que cambien.
+- [ ] **🏷️ Repreciar**: acepta o ignora los cambios de precio sugeridos y reimprime las etiquetas que cambien (guía *Repreciar*).
+- [ ] **📈 Mercado → Mi stock baja**: cartas que tenemos y están bajando de precio (guía *Mercado*).
 - [ ] **🗄️ Ubicaciones**: si el Resumen dice «Carpetas por actualizar», acomoda las cartas que indica.
 - [ ] **🔢 Conteos**: cuenta una zona pequeña (el refri, un cajón, una vitrina). Así el inventario se mantiene correcto sin cerrar la tienda.
 

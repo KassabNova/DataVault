@@ -40,7 +40,7 @@ export default function ShopCheckout() {
   const [pickupTime, setPickupTime] = useState('')
   const [notes, setNotes] = useState('')
   const [loading, setLoading] = useState(false)
-  const [mp, setMp] = useState<{ mercadopago: boolean; max_installments: number; allow_cash: boolean } | null>(null)
+  const [mp, setMp] = useState<{ mercadopago: boolean; max_installments: number; allow_cash: boolean; allow_spei: boolean } | null>(null)
   const [payOnline, setPayOnline] = useState(false)
   useEffect(() => { api.get('/public/payments/options').then(r => { setMp(r.data); setPayOnline(r.data.mercadopago) }).catch(() => setMp(null)) }, [])
   const { account, signIn } = useSession()
@@ -138,7 +138,7 @@ export default function ShopCheckout() {
                 <div>
                   <p className="font-s7-mono text-[10px] uppercase tracking-[0.25em] text-gray-500 mb-2">¿Cómo pagas?</p>
                   <div className="space-y-1.5">
-                    {([[true, 'Pagar ahora con Mercado Pago', `Tarjeta${mp.max_installments > 1 ? ` (hasta ${mp.max_installments} meses)` : ''}${mp.allow_cash ? ', OXXO' : ''}, transferencia SPEI o tu saldo de Mercado Pago.`],
+                    {([[true, 'Pagar ahora con Mercado Pago', `Tarjeta${mp.max_installments > 1 ? ` (hasta ${mp.max_installments} meses)` : ''}${mp.allow_cash ? ', OXXO' : ''}${mp.allow_spei ? ', transferencia SPEI' : ''} o tu saldo de Mercado Pago.`],
                       [false, 'Pagar al recoger', 'En tienda: efectivo, tarjeta o transferencia.']] as [boolean, string, string][]).map(([v, title, help]) => (
                       <label key={String(v)} className={`flex gap-2 items-start border px-3 py-2 cursor-pointer ${payOnline === v ? 'border-s7-violet bg-s7-violet/20' : 'border-s7-line hover:border-s7-neon'}`}>
                         <input type="radio" name="pay" checked={payOnline === v} onChange={() => setPayOnline(v)} className="mt-1 accent-[#8b5cf6]" />
@@ -153,7 +153,7 @@ export default function ShopCheckout() {
                 {loading ? (payOnline ? 'Abriendo Mercado Pago…' : 'Apartando…') : payOnline ? 'Pagar y apartar' : 'Apartar pedido'}
               </button>
               <p className="text-[11px] text-gray-500 text-center">{payOnline
-                ? 'Te llevamos a Mercado Pago para pagar y regresas aquí. Si pagas en OXXO o transferencia, apartamos tus artículos mientras se acredita.'
+                ? `Te llevamos a Mercado Pago para pagar y regresas aquí.${mp?.allow_cash || mp?.allow_spei ? ' Si pagas en OXXO o transferencia, apartamos tus artículos mientras se acredita.' : ''}`
                 : 'Guardamos tus artículos hasta el día de recogida.'}</p>
             </>
           ) : (

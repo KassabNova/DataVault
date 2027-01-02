@@ -166,6 +166,8 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
   if (paying && order) return <PaymentDialog total={order.total_cents} shiftOpen={Boolean(shift)} busy={busy} onPay={pickup} onClose={() => setPaying(false)} />
 
   const live = order && ['pending', 'confirmed', 'ready'].includes(order.status)
+  const paidOnline = order?.payment_method === 'mercadopago' && order.payment_status === 'paid'
+  const blocked = order?.payment_method === 'mercadopago' && ['refunded', 'charged_back'].includes(order.payment_status)
   return (
     <Modal title={`Pedido #${id}`} onClose={onClose} wide>
       {!order ? <p className="text-gray-500 text-sm">Cargando…</p> : (
@@ -203,13 +205,17 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
             <>
               <p className="text-xs text-gray-500 mb-2">
                 {order.status === 'pending' && 'Junta los artículos y márcalo como listo: el cliente recibe un correo. '}
-                Se cobra al entregar{!shift && '; para cobrar en efectivo abre la caja en Caja'}.
+                {paidOnline ? <span className="text-green-500 font-semibold">Ya está pagado con Mercado Pago: entrégalo sin cobrar.</span>
+                  : blocked ? <span className="text-red-400 font-semibold">El pago en línea se reembolsó o tiene contracargo: no lo entregues; avísale al dueño.</span>
+                  : <>Se cobra al entregar{!shift && '; para cobrar en efectivo abre la caja en Caja'}.</>}
               </p>
               <div className="flex flex-wrap gap-2">
                 {order.status === 'pending' && <button disabled={busy} onClick={() => setStatus('confirmed')} className="border dark:border-gray-700 rounded px-4 py-2 text-sm">Confirmar</button>}
                 {order.status !== 'ready' && <button disabled={busy} onClick={() => setStatus('ready')} className="border dark:border-gray-700 rounded px-4 py-2 text-sm">Marcar listo y avisar</button>}
-                <button disabled={busy} onClick={() => setPaying(true)} className={btn}>Entregar y cobrar {formatMXN(order.total_cents)}</button>
-                <button disabled={busy} onClick={() => setStatus('cancelled')} className="ml-auto text-sm text-red-400 hover:underline">Cancelar pedido</button>
+                {paidOnline
+                  ? <button disabled={busy} onClick={() => pickup([])} className={btn}>Entregar (ya pagado)</button>
+                  : !blocked && <button disabled={busy} onClick={() => setPaying(true)} className={btn}>Entregar y cobrar {formatMXN(order.total_cents)}</button>}
+                {!paidOnline && <button disabled={busy} onClick={() => setStatus('cancelled')} className="ml-auto text-sm text-red-400 hover:underline">Cancelar pedido</button>}
               </div>
             </>
           )}

@@ -260,3 +260,30 @@ def test_binary_body_and_last_attempt():
     s = mp.summary({"id": "O", "status": "processed", "transactions": {"payments": [
         {"id": "P2", "attempt_number": 2, "status": "processed"}, {"id": "P1", "attempt_number": 1, "status": "failed"}]}})
     assert s["mp_payment_id"] == "P2" and s["payment_status"] == "processed"
+
+
+async def test_paid_online_order_is_delivered_without_charging(anon, client, fake):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me)
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    fake.pay(oid, "processed", "accredited")
+    await _hook(anon, oid)
+    # staff can't cancel it (refund first) and the POS can't use the online method
+    assert (await client.patch(f"/api/v1/orders/{order['id']}/status", params={"status": "cancelled"})).status_code == 409
+    no_shift_needed = await client.post(f"/api/v1/orders/{order['id']}/pickup", json={"payments": [], "expected_total_cents": order["total_cents"]})
+    assert no_shift_needed.status_code == 200, no_shift_needed.text
+    out = no_shift_needed.json()
+    assert out["status"] == "picked_up" and out["payment_method"] == "mercadopago"
+    sale = (await client.get(f"/api/v1/sales/{out['sale_id']}")).json()
+    assert [(p["method"], p["amount_cents"], p["reference"]) for p in sale["payments"]] == [("mercadopago", order["total_cents"], f"PAY{oid[6:]}")]
+    s = (await client.get(f"/api/v1/skus/{sku['id']}")).json()
+    assert s["quantity"] == 3 and s["reserved_quantity"] == 0
+
+
+async def test_pos_cannot_take_mercadopago_and_unpaid_needs_payment(anon, client, fake):
+    sku, me = await _setup(anon, client)
+    r = await client.post("/api/v1/sales", json={"lines": [{"sku_id": sku["id"], "quantity": 1}],
+                                                 "payments": [{"method": "mercadopago", "amount_cents": 23200}]})
+    assert r.status_code in (400, 422)
+    order = await _place(anon, sku, me, pay_online=False)
+    assert (await client.post(f"/api/v1/orders/{order['id']}/pickup", json={"payments": []})).status_code == 422

@@ -20,6 +20,7 @@ from app.services import inventory, loyalty
 from app.tournaments import fees
 
 PAYMENT_METHODS = ("cash", "card", "transfer", "store_credit")
+ONLINE_METHODS = ("mercadopago",)   # E19: only for an order already paid online (orders.pickup), never from the POS
 
 
 class SaleError(ValueError):
@@ -68,7 +69,8 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
                         ticket_discount_cents: int = 0, ticket_discount_bp: int | None = None,
                         expected_total_cents: int | None = None, notes: str | None = None,
                         staff_user_id: int | None = None, customer_id: int | None = None,
-                        order_id: int | None = None, points_redeem_cents: int = 0, redeem_code: str | None = None) -> Sale:
+                        order_id: int | None = None, points_redeem_cents: int = 0, redeem_code: str | None = None,
+                        online_paid: bool = False) -> Sale:
     """Caller commits on success and rolls back on error."""
     if not lines:
         raise SaleError("the ticket has no lines")
@@ -130,7 +132,7 @@ async def complete_sale(db: AsyncSession, lines: list[LineRequest], payments: li
         raise SaleError("add a payment")
     change = 0
     for p in payments:
-        if p.method not in PAYMENT_METHODS:
+        if p.method not in PAYMENT_METHODS and not (online_paid and p.method in ONLINE_METHODS):
             raise SaleError(f"unknown payment method {p.method}")
         if p.amount_cents <= 0:
             raise SaleError("payment amounts must be positive")

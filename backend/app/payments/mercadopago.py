@@ -37,14 +37,15 @@ def _amount(cents: int) -> str:
 
 
 def order_body(*, amount_cents: int, external_reference: str, email: str, items: list[dict] | None = None,
-               return_url: str | None = None, max_installments: int = 1, allow_cash: bool = True,
+               return_url: str | None = None, max_installments: int = 1, allow_cash: bool = True, allow_spei: bool = True,
                pending_days: int = 3, hold_days: int | None = None, description: str | None = None,
                binary: bool = False) -> dict:
     """Body for POST /v1/orders (Checkout Pro). `items` = [{title, quantity, unit_price_cents}]; they are sent only
     when they add up to the total (discounts can make them differ), otherwise MP shows the description alone.
 
     - `max_installments` caps the months a credit card can pick (MP has no way to drop a middle option).
-    - `allow_cash=False` excludes OXXO / convenience stores (`ticket`).
+    - `allow_cash=False` excludes OXXO / convenience stores (`ticket`, `atm`); `allow_spei=False` excludes SPEI
+      (`bank_transfer`). With both off every online payment is approved or declined at once.
     - `pending_days` is how long an OXXO / SPEI payment can be paid (`default_payment_due_date`).
     - `hold_days` is how long the checkout link stays usable (`expiration_time`); defaults to `pending_days`.
     - `binary` = `capture_mode: automatic`: a card is approved or rejected on the spot (the customer can retry on MP's
@@ -62,8 +63,9 @@ def order_body(*, amount_cents: int, external_reference: str, email: str, items:
     if items and sum(i["quantity"] * i["unit_price_cents"] for i in items) == amount_cents:
         body["items"] = [{"title": i["title"][:250], "quantity": i["quantity"], "unit_price": _amount(i["unit_price_cents"])}
                          for i in items]
-    if not allow_cash:
-        body["config"]["payment_method"]["not_allowed_types"] = ["ticket"]
+    blocked = ([] if allow_cash else ["ticket", "atm"]) + ([] if allow_spei else ["bank_transfer"])
+    if blocked:
+        body["config"]["payment_method"]["not_allowed_types"] = blocked
     if return_url:
         body["config"]["online"] = {"success_url": return_url, "pending_url": return_url, "failure_url": return_url,
                                     "auto_return": "all"}
@@ -169,7 +171,8 @@ async def start_payment(db, order, email: str, client: Client | None = None):
         items=[{"title": ln.description, "quantity": ln.quantity, "unit_price_cents": ln.unit_price_cents} for ln in lines],
         return_url=f"{settings.public_base_url.rstrip('/')}/mis-pedidos/{order.id}",
         max_installments=int(await get_setting(db, "mp_max_installments")),
-        allow_cash=bool(await get_setting(db, "mp_allow_cash")), pending_days=pending,
+        allow_cash=bool(await get_setting(db, "mp_allow_cash")), allow_spei=bool(await get_setting(db, "mp_allow_spei")),
+        pending_days=pending,
         binary=bool(await get_setting(db, "mp_binary_mode")),
         description=f"Pedido #{order.id} · Sector Seven")
     try:

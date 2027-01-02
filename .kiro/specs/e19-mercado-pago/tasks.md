@@ -18,6 +18,8 @@
   Setting `mp_binary_mode` (default on): cards are approved or declined at once. Live on the test account: APRO →
   paid; OTHE and CONT → declined («tu banco rechazó el pago»), retry with APRO → paid. Without binary mode OTHE and
   CONT stayed `processing / in_process` (MP: «en unas horas te avisaremos»).
-- [ ] 4. Orders and Caja: paid orders skip payment at pickup; sale with method «Mercado Pago» and the MP payment id. _R1.4_
+- [x] 4. Orders and Caja: paid orders show «Entregar (ya pagado)» (no charge, no open till needed); the sale records payment method
+  `mercadopago` with the MP payment id (allowed only from orders.pickup, never the POS); staff can't cancel a paid order
+  (refund first, task 5); refunded/charged-back orders can't be delivered. _R1.4_
 - [ ] 5. Refunds (total/partial, 180 days), cancel (also cancel the open MP order when staff cancels, so it can't be
   paid later), chargeback alerts, MP fees in reports. _R2_

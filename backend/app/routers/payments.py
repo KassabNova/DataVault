@@ -28,7 +28,7 @@ public_router = APIRouter(prefix="/api/v1/public/payments", tags=["payments"])
 @public_router.get("/options")
 async def options(db: AsyncSession = Depends(get_db)):
     return {"mercadopago": mp.configured(), "max_installments": int(await get_setting(db, "mp_max_installments")),
-            "allow_cash": bool(await get_setting(db, "mp_allow_cash")), "pending_days": int(await get_setting(db, "mp_pending_days"))}
+            "allow_cash": bool(await get_setting(db, "mp_allow_cash")), "allow_spei": bool(await get_setting(db, "mp_allow_spei")), "pending_days": int(await get_setting(db, "mp_pending_days"))}
 
 
 async def process_event(event_id: int, session_factory=async_session, client: mp.Client | None = None) -> str:

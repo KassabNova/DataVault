@@ -7,8 +7,9 @@ Owner (2027-01-02): "we will integrate with mercado pago". Today online orders a
 ## R1. Pay online
 1. At checkout the customer SHALL choose «Pagar ahora» (Mercado Pago Checkout Pro: card, OXXO, SPEI, Mercado Pago
    balance) or «Pagar al recoger» (current flow; owner can turn it off per category).
-5. Months (installments): the owner sets the maximum (setting `mp_max_installments`, default 1). OXXO / cash can be
-   turned off (`mp_allow_cash`); days to pay offline `mp_pending_days` (default 3).
+5. Months (installments): the owner sets the maximum (setting `mp_max_installments`, default 1). OXXO / cash
+   (`mp_allow_cash`) and SPEI (`mp_allow_spei`) are **off by default** (owner, 2027-01-02): online payment is card or
+   MP balance only, approved or declined at once; cash customers pay at pickup. Days to pay offline `mp_pending_days`.
 2. Stock is held as today while the payment is pending; OXXO/SPEI pending payments hold stock for
    `mp_pending_hours` (default 48), then the order expires and stock returns.
 3. Payment state SHALL come only from Mercado Pago webhooks verified with the signature secret (and a GET to the MP

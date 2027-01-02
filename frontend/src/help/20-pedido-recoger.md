@@ -22,7 +22,13 @@ Cuando el cliente llega:
 2. Presiona **Entregar y cobrar $…** y cobra igual que en la caja (efectivo, tarjeta, transferencia o crédito).
 3. Entrega la bolsa con el ticket. El pedido pasa a **Entregado**.
 
-> **Pagado en línea (Mercado Pago):** si el pedido tiene la etiqueta verde **Pagado en línea**, **no lo cobres otra vez** y avísale al dueño antes de entregarlo. (Esa parte del sistema todavía se está terminando.)
+## Pedido pagado en línea (Mercado Pago)
+Si el pedido tiene la etiqueta verde **Pagado en línea**, ya está cobrado:
+
+1. El botón dice **Entregar (ya pagado)**: presiónalo y entrega la bolsa. **No se cobra nada** y no hace falta tener la caja abierta.
+2. El ticket sale con forma de pago **Mercado Pago** y el número de pago.
+
+En línea solo se acepta **tarjeta** o **saldo de Mercado Pago**, que se aprueban al momento. Si el dueño activa OXXO o SPEI en Configuración y un pedido dice **Pago OXXO/SPEI pendiente**, el cliente todavía no paga: no lo entregues ni lo cobres en caja hasta que diga **Pagado en línea** (si paga en OXXO después, se cobraría dos veces). Si dice **Reembolsado** o **Contracargo**, no lo entregues y avisa al dueño.
 
 ## Cancelar
-**Cancelar pedido** regresa los artículos a la venta y le manda un correo al cliente. Cancela solo si el cliente lo pidió o si el dueño lo autoriza. Un pedido pagado en línea no se cancela desde aquí.
+**Cancelar pedido** regresa los artículos a la venta y le manda un correo al cliente. Cancela solo si el cliente lo pidió o si el dueño lo autoriza. Un pedido **pagado en línea** no se puede cancelar aquí: primero hay que reembolsar el pago (avísale al dueño).

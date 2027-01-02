@@ -28,7 +28,10 @@ def test_order_body():
     # items that don't add up (a discount) are left out; OXXO can be turned off
     b = mp.order_body(amount_cents=40000, external_reference="x", email="a@b.mx", allow_cash=False,
                       items=[{"title": "Booster", "quantity": 2, "unit_price_cents": 23200}])
-    assert "items" not in b and b["config"]["payment_method"]["not_allowed_types"] == ["ticket"]
+    assert "items" not in b and b["config"]["payment_method"]["not_allowed_types"] == ["ticket", "atm"]
+    b2 = mp.order_body(amount_cents=100, external_reference="x", email="a@b.mx", allow_cash=False, allow_spei=False)
+    assert b2["config"]["payment_method"]["not_allowed_types"] == ["ticket", "atm", "bank_transfer"]
+    assert "not_allowed_types" not in mp.order_body(amount_cents=100, external_reference="x", email="a@b.mx")["config"]["payment_method"]
     assert "online" not in b["config"]
 
 
@@ -73,6 +76,7 @@ async def test_start_payment_and_apply(db):
     assert b["external_reference"] == f"S7-{order.id}" and b["payer"]["email"] == "pay@test.mx"
     assert b["items"][0]["quantity"] == 2 and b["config"]["payment_method"]["max_installments"] == 3
     assert b["config"]["online"]["success_url"].endswith(f"/mis-pedidos/{order.id}")
+    assert b["config"]["payment_method"]["not_allowed_types"] == ["ticket", "atm", "bank_transfer"]   # defaults: cards only
     row = await db.get(Payment, p.id)
     assert (row.mp_order_id, row.status, row.method) == ("ORDTST01X", "created", "checkout_pro")
     assert row.checkout_url.startswith("https://www.mercadopago.com.mx/") and row.expires_at
