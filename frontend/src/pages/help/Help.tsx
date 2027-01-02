@@ -12,7 +12,7 @@ function PrintedGuide({ g }: { g: Guide }) {
       <p className="s7-help-kicker">Sector Seven · Manual de tienda · {g.group}</p>
       <h1>{g.title}</h1>
       {g.summary && <p className="s7-help-summary">{g.summary}</p>}
-      <GuideBody md={g.body} />
+      <GuideBody md={g.body} plain />
     </section>
   )
 }
@@ -36,7 +36,7 @@ export default function Help() {
   }
 
   return (
-    <div className="grid md:grid-cols-[260px_1fr] gap-6 items-start">
+    <div className="p-6 grid md:grid-cols-[260px_1fr] gap-6 items-start">
       <aside className="space-y-4 md:sticky md:top-4">
         <div>
           <h1 className="text-2xl font-bold">❓ Ayuda</h1>

@@ -1,7 +1,10 @@
 // Renders the Markdown subset the staff guides use (see guides.ts) as React elements.
 import type { ReactNode } from 'react'
 
-function inline(text: string): ReactNode[] {
+const EMOJI = /\p{Extended_Pictographic}\uFE0F?\s?/gu
+
+function inline(raw: string, plain = false): ReactNode[] {
+  const text = plain ? raw.replace(EMOJI, '') : raw
   const out: ReactNode[] = []
   const re = /\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`/g
   let last = 0, k = 0, m: RegExpExecArray | null
@@ -51,18 +54,20 @@ function blocks(md: string): Block[] {
   return out
 }
 
-export function GuideBody({ md }: { md: string }) {
+/** `plain` drops emoji (printed on paper they come out as empty boxes). */
+export function GuideBody({ md, plain = false }: { md: string; plain?: boolean }) {
+  const inl = (t: string) => inline(t, plain)
   return (
     <div className="s7-help">
       {blocks(md).map((b, i) => {
-        if ('text' in b && b.kind === 'h2') return <h2 key={i}>{inline(b.text)}</h2>
-        if ('text' in b && b.kind === 'h3') return <h3 key={i}>{inline(b.text)}</h3>
-        if ('text' in b && b.kind === 'p') return <p key={i}>{inline(b.text)}</p>
-        if ('text' in b && b.kind === 'quote') return <aside key={i} className="s7-help-note">{inline(b.text)}</aside>
+        if ('text' in b && b.kind === 'h2') return <h2 key={i}>{inl(b.text)}</h2>
+        if ('text' in b && b.kind === 'h3') return <h3 key={i}>{inl(b.text)}</h3>
+        if ('text' in b && b.kind === 'p') return <p key={i}>{inl(b.text)}</p>
+        if ('text' in b && b.kind === 'quote') return <aside key={i} className="s7-help-note">{inl(b.text)}</aside>
         if (!('items' in b)) return null
         const li = b.items.map((it, j) => (
-          <li key={j}>{b.kind === 'check' && <span className="s7-help-box" aria-hidden>☐</span>}{inline(it.text)}
-            {it.sub.length > 0 && <ul>{it.sub.map((s, k) => <li key={k}>{inline(s)}</li>)}</ul>}</li>))
+          <li key={j}>{b.kind === 'check' && <span className="s7-help-box" aria-hidden>☐</span>}{inl(it.text)}
+            {it.sub.length > 0 && <ul>{it.sub.map((s, k) => <li key={k}>{inl(s)}</li>)}</ul>}</li>))
         return b.kind === 'ol' ? <ol key={i}>{li}</ol> : <ul key={i} className={b.kind === 'check' ? 's7-help-check' : undefined}>{li}</ul>
       })}
     </div>
