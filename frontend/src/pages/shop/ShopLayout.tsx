@@ -1,3 +1,4 @@
+import { guideFor } from '../help/guides'
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from './ShopCart'
@@ -71,6 +72,7 @@ function StaffBar() {
   useEffect(() => { setGroup(current) }, [current]) // eslint-disable-line react-hooks/set-state-in-effect
   const pages = (g: StaffGroup) => STAFF_PAGES.filter(p => p.group === g && (!p.owner || isOwner))
   const here = pathname.replace(/\/+$/, '')
+  const help = guideFor(pathname)
   const tab = (on: boolean) => `s7-folder-tab flex items-center gap-2 px-4 py-2 border border-b-0 whitespace-nowrap transition-colors ${on ? 'bg-s7-panel border-s7-line text-white' : 'border-transparent text-gray-300 hover:text-white'}`
   return (
     <div className="border-t border-s7-line">
@@ -82,6 +84,9 @@ function StaffBar() {
           </button>
         ))}
         <span className="ml-auto flex items-center gap-3 pb-2 pl-4 text-xs text-gray-400 whitespace-nowrap">
+          <Link to={`/tienda/ayuda${help && here !== '/tienda/ayuda' ? `?g=${help.slug}` : ''}`} title={help ? `Ayuda: ${help.title}` : 'Ayuda'}
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-full border ${here === '/tienda/ayuda' ? 'border-s7-neon text-white' : 'border-s7-line hover:text-white hover:border-s7-neon'}`}>
+            <span aria-hidden className="font-bold">?</span> Ayuda</Link>
           <Link to="/" className="hover:text-white">Ver tienda ↗</Link>
           <a href="/kiosk" className="hover:text-white">Modo kiosko</a>
           <LangSwitcher /><ThemeToggle />

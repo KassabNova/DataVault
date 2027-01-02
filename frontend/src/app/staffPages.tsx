@@ -29,6 +29,7 @@ import TallerInbox from '../pages/taller/TallerInbox'
 import StaffLudoteca from '../pages/ludoteca/StaffLudoteca'
 import Locations from '../pages/locations/Locations'
 import PrivateRequests from '../pages/events/PrivateRequests'
+import Help from '../pages/help/Help'
 
 export type StaffGroup = 'inicio' | 'venta' | 'inventario' | 'juego' | 'admin'
 export interface StaffPage { path: string; old?: string; label: string; icon: string; group: StaffGroup; owner?: boolean; element: ReactElement }
@@ -42,6 +43,7 @@ export const STAFF_GROUPS: { id: StaffGroup; label: string; icon: string }[] = [
 
 export const STAFF_PAGES: StaffPage[] = [
   { path: '/tienda', label: 'Resumen', icon: '📊', group: 'inicio', element: <Dashboard /> },
+  { path: '/tienda/ayuda', label: 'Ayuda', icon: '❓', group: 'inicio', element: <Help /> },
   { path: '/tienda/caja', old: '/sales', label: 'Caja', icon: '💰', group: 'venta', element: <Pos /> },
   { path: '/tienda/ventas', old: '/sales/history', label: 'Ventas', icon: '🧾', group: 'venta', element: <SalesHistory /> },
   { path: '/tienda/cortes', old: '/sales/shifts', label: 'Cortes', icon: '🗄️', group: 'venta', element: <Shifts /> },

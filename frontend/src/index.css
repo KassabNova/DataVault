@@ -159,3 +159,34 @@ html[data-print-paper="label-62"] { --s7-label-w: 62mm; }
 @media (prefers-reduced-motion: reduce) {
   .s7-foil::after { background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 45%); }
 }
+
+/* Staff manual (pages/help): the guides on screen and printed on letter paper, one guide per page. */
+.s7-help { line-height: 1.6; }
+.s7-help h2 { font-size: 1.15rem; font-weight: 700; margin: 1.4rem 0 .5rem; }
+.s7-help h3 { font-weight: 600; margin: 1rem 0 .4rem; }
+.s7-help p { margin: 0 0 .75rem; }
+.s7-help ul, .s7-help ol { margin: 0 0 .9rem 1.4rem; }
+.s7-help ul { list-style: disc; }
+.s7-help ol { list-style: decimal; }
+.s7-help li { margin: .2rem 0; }
+.s7-help li > ul { margin: .2rem 0 .2rem 1.2rem; list-style: circle; }
+.s7-help ul.s7-help-check { list-style: none; margin-left: .2rem; }
+.s7-help-box { display: inline-block; width: 1.4em; font-size: 1.1em; }
+.s7-help-code { font-family: ui-monospace, monospace; font-size: .9em; padding: 0 .3em; border-radius: 3px; background: rgba(127, 127, 127, .18); }
+.s7-help-note { border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, .12); padding: .6rem .9rem; margin: 0 0 .9rem; border-radius: 0 4px 4px 0; }
+@media print {
+  html[data-print-paper="manual"] #s7-print { color: #000; background: #fff; font-family: system-ui, sans-serif; font-size: 11pt; }
+  html[data-print-paper="manual"] .s7-help-page { padding: 14mm 14mm 10mm; break-after: page; page-break-after: always; }
+  html[data-print-paper="manual"] .s7-help-page h1 { font-size: 20pt; font-weight: 800; margin: 0 0 4pt; }
+  html[data-print-paper="manual"] .s7-help-kicker { font-size: 8.5pt; letter-spacing: .12em; text-transform: uppercase; color: #555; margin: 0 0 6pt; }
+  html[data-print-paper="manual"] .s7-help-summary { color: #333; font-style: italic; margin: 0 0 10pt; }
+  html[data-print-paper="manual"] .s7-help h2 { font-size: 13pt; border-bottom: 1px solid #bbb; padding-bottom: 2pt; break-after: avoid; }
+  html[data-print-paper="manual"] .s7-help li, html[data-print-paper="manual"] .s7-help-note { break-inside: avoid; }
+  html[data-print-paper="manual"] .s7-help-note { border-left-color: #000; background: #eee; }
+  html[data-print-paper="manual"] .s7-help-code { background: #eee; }
+  html[data-print-paper="manual"] .s7-help-cover { text-align: center; padding-top: 60mm; }
+  html[data-print-paper="manual"] .s7-help-cover img { width: 70mm; margin: 0 auto 14mm; }
+  html[data-print-paper="manual"] .s7-help-cover h1 { font-size: 30pt; }
+  html[data-print-paper="manual"] .s7-help-toc h2 { font-size: 12pt; font-weight: 700; margin: 10pt 0 3pt; }
+  html[data-print-paper="manual"] .s7-help-toc ol { margin-left: 18pt; list-style: decimal; }
+}
