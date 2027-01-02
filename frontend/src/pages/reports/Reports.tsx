@@ -1,5 +1,6 @@
 // Sales report (E1 task 11, R13): any range of days, with returns, IVA by
 // rate, payment methods, categories, games and margin; CSV download. Owner only.
+import Analytics from './Analytics'
 import { useEffect, useState } from 'react'
 import { api } from '../../services/api'
 import { formatMXN } from '../../services/money'
@@ -133,6 +134,7 @@ export default function Reports() {
           )}
         </>
       )}
+      {range && <Analytics range={range} />}
       <Liability />
     </div>
   )

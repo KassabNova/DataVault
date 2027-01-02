@@ -4,7 +4,7 @@ Status on 2027-01-01. Epics and tasks live in `.kiro/specs/<epic>/tasks.md`; dec
 Go-live steps are in [DEPLOYMENT.md → Checklist](DEPLOYMENT.md#checklist-before-opening-to-the-public).
 
 ## Done
-E1–E4, E6, E8–E14, E16 and E17 are complete; E15 only waits on the owner's texts and photos.
+E1–E4, E6, E8–E14, E16, E17 and E23 are complete; E15 only waits on the owner's texts and photos.
 
 ## Waiting on the owner or the store server
 | Task | Waiting on |
@@ -28,7 +28,6 @@ E1–E4, E6, E8–E14, E16 and E17 are complete; E15 only waits on the owner's t
 | E20 Shipping (labels on the Brother QL-1110, 4×6) | Aggregator/carrier choice; needs E19 |
 | E21 Decklist to cart (`/mazo`) | Nothing; can start |
 | E22 Preventas | Deposit policy; online deposits need E19 |
-| E23 Sales analytics | Nothing; can start |
 | E24 WhatsApp notifications | Meta Business app + approved templates for the store's number |
 | E25 Buylist offers follow the trend | After go-live (owner) |
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
 import JobAlerts from '../components/JobAlerts'
+import { useSession } from '../app/session'
 import { formatMXN } from '../services/money'
 
 interface PriceSummary {
@@ -43,6 +44,7 @@ export default function Dashboard() {
     <div className="p-6">
       <JobAlerts />
       <h1 className="text-2xl font-bold mb-6">{t('dashboard.title')}</h1>
+      <Compare />
 
       {/* Top stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -239,6 +241,38 @@ function WantedCard() {
           <span>{w.name} <span className="text-xs text-gray-500">{w.any_printing ? 'cualquier impresión' : `${(w.set_code ?? '').toUpperCase()} ${w.collector_number ?? ''}${w.finish && w.finish !== 'normal' ? ` · ${w.finish}` : ''}`}</span></span>
           <span className="font-semibold">{w.customers}</span>
         </li>))}</ul>
+    </div>
+  )
+}
+
+
+interface CmpSide { total_cents: number; tickets: number; average_ticket_cents: number; margin_cents: number; margin_pct: number | null }
+type Cmp = Record<'today' | 'week', { now: CmpSide; before: CmpSide; label: string }>
+
+/** E23 R2 (owner): today and this week against the same days last week. */
+function Compare() {
+  const { isOwner } = useSession()
+  const [c, setC] = useState<Cmp | null>(null)
+  useEffect(() => { if (isOwner) api.get<Cmp>('/admin/reports/analytics/compare').then(r => setC(r.data)).catch(() => {}) }, [isOwner])
+  if (!c) return null
+  const delta = (a: number, b: number) => {
+    if (!b) return a ? <span className="text-green-400">nuevo</span> : <span className="text-gray-500">—</span>
+    const p = Math.round((100 * (a - b)) / b)
+    return <span className={p > 0 ? 'text-green-400' : p < 0 ? 'text-red-400' : 'text-gray-500'}>{p > 0 ? '▲' : p < 0 ? '▼' : '·'} {Math.abs(p)} %</span>
+  }
+  return (
+    <div className="grid md:grid-cols-2 gap-4 mb-6">
+      {(['today', 'week'] as const).map(k => (
+        <div key={k} className="bg-white dark:bg-gray-800 rounded p-4">
+          <div className="text-xs text-gray-500 mb-2">{k === 'today' ? 'Hoy' : 'Esta semana'} · {c[k].label}</div>
+          <div className="grid grid-cols-3 gap-2 text-sm">
+            <div><div className="text-[11px] text-gray-500">Ventas</div><div className="font-semibold">{formatMXN(c[k].now.total_cents)}</div>{delta(c[k].now.total_cents, c[k].before.total_cents)}</div>
+            <div><div className="text-[11px] text-gray-500">Tickets · promedio</div><div className="font-semibold">{c[k].now.tickets} · {formatMXN(c[k].now.average_ticket_cents)}</div>{delta(c[k].now.tickets, c[k].before.tickets)}</div>
+            <div><div className="text-[11px] text-gray-500">Margen</div><div className="font-semibold">{formatMXN(c[k].now.margin_cents)}{c[k].now.margin_pct != null ? ` · ${c[k].now.margin_pct} %` : ''}</div>{delta(c[k].now.margin_cents, c[k].before.margin_cents)}</div>
+          </div>
+          <a href="/tienda/reportes" className="text-xs text-indigo-400 mt-2 inline-block">Ver reportes →</a>
+        </div>
+      ))}
     </div>
   )
 }
