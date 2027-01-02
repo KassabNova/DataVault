@@ -22,16 +22,19 @@ def _iso(n):
 
 
 @router.get("/movers")
-async def movers(game: str | None = None, window: int = 7, dir: str = "up", min_cents: int = Query(200, ge=0),
+async def movers(game: str | None = None, window: int = 7, dir: str = "up", sort: str = "change", min_cents: int = Query(200, ge=0),
                  max_pct: float = Query(300, ge=0), set_id: str | None = None, set: str | None = None, rarity: str | None = None,
                  in_stock: bool = False, wanted: bool = False, q: str | None = None, page: int = Query(1, ge=1),
                  db: AsyncSession = Depends(get_db)):
-    if window not in WINDOWS or dir not in ("up", "down"):
-        raise HTTPException(422, "window 7|28|84, dir up|down")
+    if window not in WINDOWS or dir not in ("up", "down", "all"):
+        raise HTTPException(422, "window 7|28|84, dir up|down|all")
     chg, ref = WINDOWS[window]
-    where = [f"t.{chg} IS NOT NULL", f"t.cents >= :min", f"t.{ref} >= :min", "s.subject_type = 'card'",
-             f"t.{chg} {'>' if dir == 'up' else '<'} 0"]
-    if max_pct:
+    if dir == "all":            # every card with a price (search), whatever it did
+        where = ["t.cents >= :min", "s.subject_type = 'card'"]
+    else:
+        where = [f"t.{chg} IS NOT NULL", "t.cents >= :min", f"t.{ref} >= :min", "s.subject_type = 'card'",
+                 f"t.{chg} {'>' if dir == 'up' else '<'} 0"]
+    if max_pct and dir != "all":
         where.append(f"ABS(t.{chg}) <= :max")
     p = {"min": min_cents, "max": max_pct, "off": (page - 1) * PAGE, "lim": PAGE}
     for k, col in (("game", "c.game_id"), ("set_id", "c.set_id"), ("rarity", "c.rarity")):
@@ -54,11 +57,14 @@ async def movers(game: str | None = None, window: int = 7, dir: str = "up", min_
     base = (f"FROM hist.trend t JOIN hist.series s ON s.id = t.series JOIN card c ON c.id = s.subject_id "
             f"JOIN card_set cs ON cs.id = c.set_id WHERE {' AND '.join(where)}")
     total = (await db.execute(text(f"SELECT COUNT(*) {base}"), p)).scalar()
+    order = {"name": "c.name_en, cs.code, c.collector_number", "price_desc": "t.cents DESC", "price_asc": "t.cents ASC",
+             "change_desc": f"t.{chg} DESC NULLS LAST", "change_asc": f"t.{chg} ASC NULLS LAST"}.get(
+        sort, f"t.{chg} {'DESC' if dir != 'down' else 'ASC'}" + (" NULLS LAST" if dir == "all" else "") + ", t.cents DESC")
     rows = (await db.execute(text(
         f"SELECT s.id, c.id, c.name_en, c.game_id, cs.code, cs.name, c.collector_number, c.rarity, c.treatment, s.finish, "
         f"c.slug, COALESCE(c.local_thumb, c.image_url_small), t.cents, t.{ref}, t.{chg}, t.min84_cents, t.max84_cents, t.changed_on, "
         f"(SELECT COALESCE(SUM(k.quantity), 0) FROM sku k WHERE k.card_id = c.id AND k.finish = s.finish) "
-        f"{base} ORDER BY t.{chg} {'DESC' if dir == 'up' else 'ASC'}, t.cents DESC LIMIT :lim OFFSET :off"), p)).all()
+        f"{base} ORDER BY {order} LIMIT :lim OFFSET :off"), p)).all()
     rate = await get_setting(db, "usd_to_mxn")
     items = [{"series": r[0], "card_id": r[1], "name": r[2], "game_id": r[3], "set_code": r[4], "set_name": r[5],
               "number": r[6], "rarity": r[7], "treatment": r[8], "finish": r[9], "slug": r[10], "image": r[11],

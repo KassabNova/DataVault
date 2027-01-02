@@ -20,8 +20,21 @@ E1–E4, E6, E8–E14, E16 and E17 are complete; E15 only waits on the owner's t
   history starts 2027-01-01 (Mercado reads TCGCSV for every game until then).
 - `history.db` should level off around 0.4–0.5 GB after a year; the Monday `price_history_prune` job reports sizes.
 
+## Specced, not started (2027-01-02)
+| Epic | Waiting on |
+|---|---|
+| E18 CFDI (factura global diaria/semanal + individual) | RFC, régimen, CP, PAC choice, accountant's answers |
+| E19 Mercado Pago | MP account and Checkout Pro vs Bricks |
+| E20 Shipping (labels on the Brother QL-1110, 4×6) | Aggregator/carrier choice; needs E19 |
+| E21 Decklist to cart (`/mazo`) | Nothing; can start |
+| E22 Preventas | Deposit policy; online deposits need E19 |
+| E23 Sales analytics | Nothing; can start |
+| E24 WhatsApp notifications | Meta Business app + approved templates for the store's number |
+| E25 Buylist offers follow the trend | After go-live (owner) |
+
+Not doing for now: gift cards (owner).
+
 ## Ideas not specced yet
-- Buylist offers that follow the price trend (E17 «Open»).
 - Customer-facing history of our own shelf prices (never market prices).
 - Sistema panel with the price history sizes.
 

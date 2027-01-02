@@ -118,3 +118,30 @@ async def test_wanted_full_market(riftbound, snapshot, tmp_path, client, anon, d
         {"card_id": CARD, "finish": "foil", "quantity": 1, "offer_cents": 1000},
         {"card_id": "riftbound:ogn:002/298", "finish": "normal", "quantity": 1, "offer_cents": 1000}]})).json()
     assert t["credit_offer_cents"] == 1000 + 1150
+
+
+async def test_other_finishes_reverse_and_cold(db, client, anon):
+    """Pokémon reverse holo and Lorcana cold foil can be quoted online and bought at the counter."""
+    from datetime import datetime
+    from app.models.card import Card
+    from app.models.catalog import CurrentPrice
+    from app.models.game import CardSet, Game
+    for gid in ("pokemon", "lorcana"):
+        g = await db.get(Game, gid)
+        if g is None:
+            db.add(Game(id=gid, name=gid, catalog_source="tcgcsv", price_source="tcgcsv", enabled=True))
+        else:
+            g.enabled = True
+        db.add(CardSet(id=f"{gid}:fx", game_id=gid, code="fx", name="FX"))
+        db.add(Card(id=f"{gid}:fx:1", game_id=gid, set_id=f"{gid}:fx", collector_number="1", name_en="Uno"))
+    for cid, fin in (("pokemon:fx:1", "reverse"), ("lorcana:fx:1", "cold")):
+        db.add(CurrentPrice(subject_type="card", subject_id=cid, finish=fin, source="tcgcsv", market_cents=1000,
+                            currency="USD", fetched_at=datetime.utcnow(), stale=False))
+    await db.commit()
+    off = (await anon.get("/api/v1/public/buylist/offer/pokemon:fx:1", params={"finish": "reverse"})).json()
+    assert off["offer_cents"] > 0
+    tiles = (await anon.get("/api/v1/public/buylist/offers", params={"q": "Uno", "game": "lorcana"})).json()["items"]
+    assert [o["finish"] for o in tiles[0]["options"]] == ["cold"]
+    t = await client.post("/api/v1/trade-ins", json={"lines": [{"card_id": "lorcana:fx:1", "finish": "cold", "quantity": 1}]})
+    assert t.status_code == 201, t.text
+    assert t.json()["lines"][0]["finish"] == "cold" and t.json()["lines"][0]["offer_cents"] > 0

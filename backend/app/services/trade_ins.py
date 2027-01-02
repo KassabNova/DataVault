@@ -25,7 +25,7 @@ from app.services.skus import add_single_stock, price_suggestion
 from app.settings_registry import get_setting
 
 PAYOUTS = ("cash", "transfer", "credit")
-FINISHES = ("normal", "foil", "etched")
+from app.services.skus import FINISHES  # every finish we price: reverse holo, cold foil, 1st edition…  # noqa: E402
 
 
 class TradeInError(ValueError):

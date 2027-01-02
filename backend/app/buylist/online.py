@@ -21,7 +21,7 @@ from app.models.scan import BuylistQuote, BuylistQuoteItem, BuylistWanted, Trade
 from app.models.sku import Sku
 from app.settings_registry import get_setting
 
-FINISHES = ("normal", "foil", "etched")      # what a trade-in line can hold (E6)
+from app.services.skus import FINISHES   # every finish we price (reverse holo, cold foil, 1st edition…)
 MAX_LINES = 200
 PAGE = 24
 

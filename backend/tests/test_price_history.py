@@ -102,6 +102,9 @@ async def test_market_apis_filters_and_staff_only(db, client, anon):
     assert (await client.get("/api/v1/market/movers", params={"window": 7, "set": "MK"})).json()["total"] == 2
     assert (await client.get("/api/v1/market/movers", params={"window": 7, "set": "otro"})).json()["total"] == 0
     assert (await client.get("/api/v1/market/movers", params={"window": 7, "rarity": "Rare"})).json()["total"] == 0
+    allc = (await client.get("/api/v1/market/movers", params={"window": 7, "dir": "all", "min_cents": 0, "sort": "name"})).json()
+    assert [i["card_id"] for i in allc["items"]] == [f"riftbound:mk:{i}" for i in (1, 2, 3, 4)]
+    assert (await client.get("/api/v1/market/movers", params={"dir": "all", "q": "C4", "min_cents": 0})).json()["total"] == 1
     down = (await client.get("/api/v1/market/movers", params={"window": 7, "dir": "down"})).json()
     assert [i["card_id"] for i in down["items"]] == ["riftbound:mk:4"]
     h = (await client.get("/api/v1/market/history/riftbound:mk:1")).json()
