@@ -113,6 +113,10 @@ async def send(db: AsyncSession, to: str, template: str, locale: str = "es", **c
     """Send one email. Never raises on delivery failure: the failure is recorded
     in the outbox and False is returned, so a broken mail server can't break a
     sale or an account creation. Caller commits."""
+    if to.strip().lower().endswith(".invalid"):
+        # RFC 2606 reserved domain: the demo data's customers (scripts/demo_data.py) never get real mail
+        db.add(EmailOutbox(to_address=to, template=template, locale=locale, status="skipped", error="reserved .invalid address"))
+        return False
     from app.email.templates import store_info
     try:
         store = await store_info(db)

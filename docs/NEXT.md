@@ -41,3 +41,9 @@ Not doing for now: gift cards (owner).
 - Keep a recent `scripts.export_data` bundle off the server (DEPLOYMENT.md §10).
 - Push the local commits (`git rev-list --count origin/main..HEAD`).
 - `TCG_PUBLIC_BASE_URL` still points to localhost on the development machine.
+
+## Demo data (2027-01-02)
+A simulated year (2026-01-02 → 2027-01-01) is loaded so every view has data: 417 products, 198 customers
+(`@demo.invalid`, password `demo-sector-seven`), 3,306 sales, 76 card purchases, 187 online orders, 55 events,
+418 ludoteca visits, daily stock-value snapshots. Remove before go-live:
+`docker compose exec backend python -m scripts.demo_data purge --yes` (or `restore` for the full snapshot).

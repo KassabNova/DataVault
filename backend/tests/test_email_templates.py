@@ -26,3 +26,15 @@ def test_names_are_escaped_and_first_name_used():
     subject, text, html = render("order_ready", "es", name="<b>Ana</b> López", url="https://s7.test/x", order_id=3, pickup_date="2027-01-03")
     assert "<b>Ana</b>" not in html and "&lt;b&gt;Ana&lt;/b&gt;" in html
     assert "domingo 3 de enero" in text and "Hola <b>Ana</b>," in text
+
+
+async def test_reserved_invalid_addresses_are_never_sent(db, outbox):
+    from sqlalchemy import select
+
+    from app import email
+    from app.models.account import EmailOutbox
+    assert await email.send(db, "demo001.ana@demo.invalid", "welcome", "es", name="Ana", url="https://s7.test/v") is False
+    await db.commit()
+    assert outbox.messages() == []
+    row = (await db.execute(select(EmailOutbox))).scalars().first()
+    assert row.status == "skipped"
