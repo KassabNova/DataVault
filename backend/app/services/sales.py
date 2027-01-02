@@ -207,6 +207,8 @@ async def void_sale(db: AsyncSession, sale: Sale, reason: str | None, staff_user
         if shift is None or sale.shift_id != shift.id:
             raise SaleError("solo el dueño puede anular ventas de otro turno; usa una devolución")
     from app.models.sku import SaleReturn
+    if (await db.execute(select(SalePayment.id).where(SalePayment.sale_id == sale.id, SalePayment.method.in_(ONLINE_METHODS)))).first():
+        raise SaleError("esta venta se pagó con Mercado Pago; usa una devolución para reembolsar")
     if (await db.execute(select(SaleReturn.id).where(SaleReturn.sale_id == sale.id))).first():
         raise SaleError("esta venta ya tiene devoluciones; no se puede anular")
     lines = (await db.execute(select(SaleLine).where(SaleLine.sale_id == sale.id))).scalars().all()

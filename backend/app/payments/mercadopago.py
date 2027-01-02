@@ -116,6 +116,19 @@ class Client:
     async def get_order(self, mp_order_id: str) -> dict:
         return await self._call("GET", f"/v1/orders/{mp_order_id}")
 
+    async def refund(self, mp_order_id: str, idempotency_key: str, amount_cents: int | None = None,
+                     mp_payment_id: str | None = None) -> dict:
+        """Total refund (`{}`) or partial (that transaction and amount). MP allows 180 days after approval and needs
+        enough balance in our account; the same key returns the original answer."""
+        body: dict = {}
+        if amount_cents is not None:
+            body = {"transactions": [{"id": mp_payment_id, "amount": _amount(amount_cents)}]}
+        return await self._call("POST", f"/v1/orders/{mp_order_id}/refund", body, idempotency_key)
+
+    async def cancel(self, mp_order_id: str, idempotency_key: str) -> dict:
+        """Cancel an order nobody has paid yet, so its checkout link can't be paid later."""
+        return await self._call("POST", f"/v1/orders/{mp_order_id}/cancel", None, idempotency_key)
+
     async def is_test_account(self) -> bool:
         """True when the token belongs to a Mercado Pago test user (tag `test_user`)."""
         me = await self._call("GET", "/users/me")

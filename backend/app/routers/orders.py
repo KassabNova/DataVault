@@ -209,12 +209,12 @@ async def get_order(order_id: int, db: AsyncSession = Depends(get_db)):
     return await _staff_order(db, order)
 
 
-async def _notify(db: AsyncSession, order: Order, template: str) -> None:
+async def _notify(db: AsyncSession, order: Order, template: str, extra_ctx: dict | None = None) -> None:
     customer = await db.get(Customer, order.customer_id)
     if customer is None:
         return
     url = f"{settings.public_base_url.rstrip('/')}/mis-pedidos/{order.id}"
-    extra = {"paid": order.payment_status == "paid"} if template == "order_ready" else {}
+    extra = {"paid": order.payment_status == "paid"} if template == "order_ready" else dict(extra_ctx or {})
     await email.send(db, customer.email, template, customer.locale or "es", name=customer.name, url=url,
                      order_id=order.id, pickup_date=order.pickup_date, **extra)
 
@@ -232,15 +232,53 @@ async def update_order_status(order_id: int, status: str, db: AsyncSession = Dep
     if status == "picked_up":
         raise HTTPException(409, "pick up an order by completing a POS sale for it")
     if status == "cancelled" and order.payment_method == pay_svc.ONLINE and order.payment_status == "paid":
-        raise HTTPException(409, "este pedido ya está pagado en línea; para cancelarlo primero hay que reembolsar el pago")
+        raise HTTPException(409, "este pedido ya está pagado en línea; usa «Cancelar y reembolsar»")
     if status == "cancelled":
         await online_orders.release(db, order)
+        if order.payment_method == pay_svc.ONLINE:
+            await pay_svc.cancel_open(db, order.id)      # its Mercado Pago link can't be paid afterwards
     previous = order.status
     order.status = status
     order.updated_at = datetime.utcnow()
     await log_action(db, "order", order.id, "status", {"from": previous, "to": status}, actor=who)
     if status in ("ready", "cancelled"):
         await _notify(db, order, f"order_{status}")
+    await db.commit()
+    return await _staff_order(db, order)
+
+
+class CancelPaidIn(BaseModel):
+    refund_to: str = Field(..., pattern="^(mercadopago|store_credit)$")
+    reason: str | None = None
+
+
+@router.post("/{order_id}/cancel-paid")
+async def cancel_paid(order_id: int, body: CancelPaidIn, db: AsyncSession = Depends(get_db),
+                      staff: StaffUser = Depends(require_staff), who: Actor = Depends(actor)):
+    """E19 task 5: cancel an order already paid online, refunding to the customer's card (Mercado Pago) or as store
+    credit (the customer chooses)."""
+    from app.services import ledger
+    order = await db.get(Order, order_id)
+    if order is None:
+        raise HTTPException(404, "Order not found")
+    if order.status not in OPEN or order.payment_method != pay_svc.ONLINE or order.payment_status != "paid":
+        raise HTTPException(409, "solo se cancelan así pedidos abiertos pagados en línea")
+    amount = order.total_cents
+    if body.refund_to == "mercadopago":
+        try:
+            await pay_svc.refund(db, order.id, None, reason=body.reason or "pedido cancelado", staff_id=staff.id)
+        except pay_svc.RefundError as exc:
+            await db.rollback()
+            raise HTTPException(409, str(exc))
+    else:
+        await ledger.post(db, order.customer_id, "credit", amount, "refund", ref_type="order", ref_id=order.id,
+                          staff_id=staff.id, note=f"Pedido #{order.id} cancelado (pagado con Mercado Pago)")
+        order.payment_status = "refunded"
+    await online_orders.release(db, order)
+    order.status, order.updated_at = "cancelled", datetime.utcnow()
+    await log_action(db, "order", order.id, "status", {"from": "paid", "to": "cancelled", "refund_to": body.refund_to,
+                                                        "amount_cents": amount, "reason": body.reason}, actor=who)
+    await _notify(db, order, "order_cancelled", {"refund_cents": amount, "refund_to": body.refund_to})
     await db.commit()
     return await _staff_order(db, order)
 

@@ -31,4 +31,10 @@ Si el pedido tiene la etiqueta verde **Pagado en línea**, ya está cobrado:
 En línea solo se acepta **tarjeta** o **saldo de Mercado Pago**, que se aprueban al momento. Si el dueño activa OXXO o SPEI en Configuración y un pedido dice **Pago OXXO/SPEI pendiente**, el cliente todavía no paga: no lo entregues ni lo cobres en caja hasta que diga **Pagado en línea** (si paga en OXXO después, se cobraría dos veces). Si dice **Reembolsado** o **Contracargo**, no lo entregues y avisa al dueño.
 
 ## Cancelar
-**Cancelar pedido** regresa los artículos a la venta y le manda un correo al cliente. Cancela solo si el cliente lo pidió o si el dueño lo autoriza. Un pedido **pagado en línea** no se puede cancelar aquí: primero hay que reembolsar el pago (avísale al dueño).
+**Cancelar pedido** regresa los artículos a la venta y le manda un correo al cliente. Cancela solo si el cliente lo pidió o si el dueño lo autoriza.
+
+Un pedido **pagado en línea** se cancela con **Cancelar y reembolsar**. Pregúntale al cliente cómo quiere su dinero:
+- **A su tarjeta (Mercado Pago)**: se le regresa el pago completo; su banco puede tardar días en reflejarlo.
+- **Crédito de tienda**: el total queda en su cuenta para usarlo en caja o en otro pedido.
+
+En los dos casos los artículos vuelven a la venta y el cliente recibe un correo.

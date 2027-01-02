@@ -21,5 +21,8 @@
 - [x] 4. Orders and Caja: paid orders show «Entregar (ya pagado)» (no charge, no open till needed); the sale records payment method
   `mercadopago` with the MP payment id (allowed only from orders.pickup, never the POS); staff can't cancel a paid order
   (refund first, task 5); refunded/charged-back orders can't be delivered. _R1.4_
-- [ ] 5. Refunds (total/partial, 180 days), cancel (also cancel the open MP order when staff cancels, so it can't be
-  paid later), chargeback alerts, MP fees in reports. _R2_
+- [x] 5. Refunds and cancellations: «Cancelar y reembolsar» on paid orders (customer chooses card via MP total refund, or
+  store credit); returns of MP-paid sales refund part of the payment through MP (or credit); MP-paid sales can't be
+  voided; 180-day limit; `payment.refunded_cents` (ff9ae1f20300); cancelling or expiring an unpaid online order cancels
+  its MP order; owners emailed on chargeback or payment after cancel (`payment_alert`). _R2_
+  - [ ] 5b. MP fees in reports: the Orders API responses we get carry no fee; needs MP's settlement report. Deferred.

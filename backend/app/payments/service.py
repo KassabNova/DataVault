@@ -78,6 +78,9 @@ async def sync(db, p: Payment, data: dict) -> bool:
                      user="mercadopago")
     if new == "paid" and order.status == "cancelled":
         await log_action(db, "order", order.id, "paid_after_cancel", {"mp_order_id": p.mp_order_id}, user="mercadopago")
+        await alert_owners(db, order, "pagaron un pedido que ya estaba cancelado; reembólsalo")
+    if new == "charged_back":
+        await alert_owners(db, order, "el cliente desconoció el cargo (contracargo); revísalo en Mercado Pago")
     return True
 
 
@@ -128,9 +131,87 @@ async def reconcile(db, client: mp.Client | None = None, now: datetime | None = 
             continue
         order.status, order.updated_at = "cancelled", now
         await online_orders.release(db, order)
+        await cancel_open(db, order.id, c)
         await log_action(db, "order", order.id, "status", {"from": "pending", "to": "cancelled", "reason": "payment_expired"},
                          user="mercadopago")
         from app.routers.orders import _notify
         await _notify(db, order, "order_cancelled")
         out["expired"] += 1
     return out
+
+
+# --- refunds and cancellations (task 5) ------------------------------------------------------------------------------
+
+REFUND_DAYS = 180
+
+
+class RefundError(ValueError):
+    pass
+
+
+async def paid_payment(db, order_id: int) -> Payment | None:
+    return (await db.execute(select(Payment).where(Payment.order_id == order_id, Payment.status.in_(PAID + ("refunded",)))
+                             .order_by(Payment.id.desc()))).scalars().first()
+
+
+async def refund(db, order_id: int, amount_cents: int | None, *, reason: str, staff_id: int | None = None,
+                 client: mp.Client | None = None) -> Payment:
+    """Refund through Mercado Pago: the whole payment (`amount_cents=None`) or part of it. Caller commits.
+    Raises RefundError (nothing changed in MP) when it can't be done."""
+    import uuid
+    p = await paid_payment(db, order_id)
+    if p is None or not p.mp_order_id:
+        raise RefundError("este pedido no tiene un pago de Mercado Pago aprobado")
+    left = p.amount_cents - (p.refunded_cents or 0)
+    amount = left if amount_cents is None else amount_cents
+    if amount <= 0 or amount > left:
+        raise RefundError(f"se pueden reembolsar hasta ${left / 100:,.2f}")
+    if p.created_at and datetime.utcnow() - p.created_at > timedelta(days=REFUND_DAYS):
+        raise RefundError("Mercado Pago solo reembolsa hasta 180 días después del pago; da crédito de tienda")
+    full = amount == p.amount_cents and not p.refunded_cents
+    try:
+        data = await (client or mp.Client()).refund(p.mp_order_id, str(uuid.uuid4()), None if full else amount, p.mp_payment_id)
+    except mp.MPError as e:
+        raise RefundError(f"Mercado Pago no aceptó el reembolso ({e.status}): {str(e.body)[:200]}") from e
+    p.refunded_cents = (p.refunded_cents or 0) + amount
+    if isinstance(data, dict) and data.get("id"):
+        mp.apply(p, data)
+    if p.refunded_cents >= p.amount_cents:
+        p.status = "refunded"
+    order = await db.get(Order, order_id)
+    if order is not None and p.refunded_cents >= p.amount_cents:
+        order.payment_status = "refunded"
+    await log_action(db, "order", order_id, "refund", {"amount_cents": amount, "total_refunded_cents": p.refunded_cents,
+                                                        "mp_order_id": p.mp_order_id, "reason": reason},
+                     user="mercadopago" if staff_id is None else "staff")
+    return p
+
+
+async def cancel_open(db, order_id: int, client: mp.Client | None = None) -> int:
+    """Cancel the open (unpaid) Mercado Pago orders of one of our orders so they can't be paid afterwards. Errors are
+    logged, not raised: MP also expires them on its own. Caller commits."""
+    import uuid
+    n = 0
+    rows = (await db.execute(select(Payment).where(Payment.order_id == order_id, Payment.status.in_(OPEN),
+                                                   Payment.mp_order_id.is_not(None)))).scalars().all()
+    for p in rows:
+        try:
+            data = await (client or mp.Client()).cancel(p.mp_order_id, str(uuid.uuid4()))
+            if isinstance(data, dict) and data.get("id"):
+                mp.apply(p, data)
+            p.status = p.status if p.status not in OPEN else "canceled"
+            n += 1
+        except mp.MPError as e:
+            p.error = f"cancel: HTTP {e.status}"
+    return n
+
+
+async def alert_owners(db, order: Order, what: str) -> None:
+    """Email the owners about a chargeback (or another payment problem that needs a person)."""
+    from app import email
+    from app.config import settings
+    from app.models.account import StaffUser
+    owners = (await db.execute(select(StaffUser).where(StaffUser.role == "owner"))).scalars().all()
+    for o in owners:
+        await email.send(db, o.email, "payment_alert", o.locale or "es", name=o.name, what=what, order_id=order.id,
+                         url=f"{settings.public_base_url.rstrip('/')}/tienda/pedidos")

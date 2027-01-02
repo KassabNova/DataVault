@@ -23,6 +23,7 @@ class FakeMP:
     def __init__(self):
         self.orders: dict[str, dict] = {}
         self.calls: list[tuple[str, str]] = []
+        self.refunds: list[tuple[str, dict]] = []
 
     def handler(self, req: httpx.Request):
         self.calls.append((req.method, req.url.path))
@@ -32,6 +33,21 @@ class FakeMP:
             self.orders[oid] = {"id": oid, "status": "created", "status_detail": "created", "external_reference": body["external_reference"],
                                 "total_amount": body["total_amount"], "checkout_url": f"https://www.mercadopago.com.mx/checkout/v1/redirect?order_id={oid}"}
             return httpx.Response(201, json=self.orders[oid])
+        if req.method == "POST" and req.url.path.endswith("/refund"):
+            oid = req.url.path.split("/")[3]
+            body = json.loads(req.content or b"{}")
+            self.refunds.append((oid, body))
+            o = self.orders[oid]
+            if not body:
+                o.update(status="refunded", status_detail="refunded")
+            return httpx.Response(201, json=o)
+        if req.method == "POST" and req.url.path.endswith("/cancel"):
+            oid = req.url.path.split("/")[3]
+            o = self.orders[oid]
+            if o["status"] not in ("created", "action_required"):
+                return httpx.Response(409, json={"message": "cannot cancel"})
+            o.update(status="canceled", status_detail="canceled")
+            return httpx.Response(200, json=o)
         if req.method == "GET" and req.url.path.startswith("/v1/orders/"):
             o = self.orders.get(req.url.path.rsplit("/", 1)[1])
             return httpx.Response(200, json=o) if o else httpx.Response(404, json={"message": "not found"})
@@ -287,3 +303,76 @@ async def test_pos_cannot_take_mercadopago_and_unpaid_needs_payment(anon, client
     assert r.status_code in (400, 422)
     order = await _place(anon, sku, me, pay_online=False)
     assert (await client.post(f"/api/v1/orders/{order['id']}/pickup", json={"payments": []})).status_code == 422
+
+
+
+async def _paid_order(anon, client, fake, qty=2):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me, qty=qty)
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    fake.pay(oid, "processed", "accredited")
+    await _hook(anon, oid)
+    return sku, me, order, oid
+
+
+async def test_cancel_paid_order_refunds_to_card(anon, client, fake, outbox):
+    sku, me, order, oid = await _paid_order(anon, client, fake)
+    r = await client.post(f"/api/v1/orders/{order['id']}/cancel-paid", json={"refund_to": "mercadopago"})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "cancelled" and r.json()["payment_status"] == "refunded"
+    assert fake.refunds == [(oid, {})]                                   # total refund
+    s = (await client.get(f"/api/v1/skus/{sku['id']}")).json()
+    assert s["reserved_quantity"] == 0 and s["online_quantity"] == 5
+    msg = outbox.messages()[-1]
+    assert msg["X-Template"] == "order_cancelled" and "Mercado Pago a tu tarjeta" in msg.get_body(("plain",)).get_content()
+    assert (await client.post(f"/api/v1/orders/{order['id']}/cancel-paid", json={"refund_to": "mercadopago"})).status_code == 409
+
+
+async def test_cancel_paid_order_as_store_credit(anon, client, fake):
+    sku, me, order, oid = await _paid_order(anon, client, fake)
+    r = await client.post(f"/api/v1/orders/{order['id']}/cancel-paid", json={"refund_to": "store_credit"})
+    assert r.status_code == 200 and fake.refunds == []
+    from app.models.customer import Customer
+    async with __import__("app.database", fromlist=["x"]).async_session() as s:
+        c = await s.get(Customer, order["customer_id"])
+        assert c.credit_balance_cents == order["total_cents"]
+
+
+async def test_cancelling_unpaid_online_order_cancels_mp_order(anon, client, fake):
+    sku, me = await _setup(anon, client)
+    order = await _place(anon, sku, me)
+    oid = order["payment"]["checkout_url"].split("order_id=")[1]
+    assert (await client.patch(f"/api/v1/orders/{order['id']}/status", params={"status": "cancelled"})).status_code == 200
+    assert fake.orders[oid]["status"] == "canceled"
+
+
+async def test_return_of_online_sale_refunds_part_through_mp(anon, client, fake, db):
+    from app.settings_registry import set_setting
+    sku, me, order, oid = await _paid_order(anon, client, fake)
+    out = (await client.post(f"/api/v1/orders/{order['id']}/pickup", json={"payments": []})).json()
+    sale = (await client.get(f"/api/v1/sales/{out['sale_id']}")).json()
+    line = sale["lines"][0]
+    # a sale paid by MP can't be voided, and can't be refunded in cash
+    assert (await client.post(f"/api/v1/sales/{sale['id']}/void", json={"reason": "x"})).status_code in (409, 422)
+    r = await client.post(f"/api/v1/sales/{sale['id']}/returns", json={"refund_method": "mercadopago", "reason": "no le gustó",
+                                                                      "lines": [{"sale_line_id": line["id"], "quantity": 1, "restock": True}]})
+    assert r.status_code == 201, r.text
+    assert fake.refunds == [(oid, {"transactions": [{"id": f"PAY{oid[6:]}", "amount": "232.00"}]})]
+    # the owner's «damaged only» rule applies to employees
+    await set_setting(db, "returns_damaged_only", True)
+    await db.commit()
+    policy = (await client.get("/api/v1/sales/return-policy")).json()
+    assert policy == {"window_days": 30, "damaged_only": True}
+    from app.services import accounts
+    await accounts.create_staff(db, "Emp", "emp2@s7.mx", "employee", password="clave-de-empleado")
+    await db.commit()
+    tok = (await accounts.login(db, "emp2@s7.mx", "clave-de-empleado")).token
+    await db.commit()
+    h = {"Authorization": f"Bearer {tok}"}
+    bad = await anon.post(f"/api/v1/sales/{sale['id']}/returns", headers=h, json={"refund_method": "mercadopago",
+                          "lines": [{"sale_line_id": line["id"], "quantity": 1, "restock": True}]})
+    assert bad.status_code == 409 and "dañado" in bad.text
+    ok = await anon.post(f"/api/v1/sales/{sale['id']}/returns", headers=h, json={"refund_method": "store_credit",
+                         "lines": [{"sale_line_id": line["id"], "quantity": 1, "restock": False}]})
+    assert ok.status_code == 201, ok.text
+    assert len(fake.refunds) == 1

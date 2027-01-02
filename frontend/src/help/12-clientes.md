@@ -9,8 +9,12 @@ routes: /tienda/clientes
 Desde **💰 Caja** o **💸 Compras**, en el campo *Cliente*, presiona **+ Nuevo**: nombre, correo y teléfono. Los clientes también se registran solos en la tienda en línea.
 
 ## Puntos
-- Se ganan en cada compra con cliente: un porcentaje según la categoría y un bono extra si paga en **efectivo**. El ticket muestra «Gana ≈ N puntos».
-- También por asistir a torneos y una vez al año en su **cumpleaños** (si lo registró).
+- Se ganan en cada compra con cliente. El ticket muestra «Gana ≈ N puntos».
+  - **1 %** en cartas sueltas y producto sellado.
+  - **5 %** en accesorios, juegos de mesa, pintura, bebidas, snacks, comida y Taller 3D.
+  - **0 %** en inscripciones a eventos y servicios (acceso a la ludoteca).
+  - **+2 %** extra si paga en **efectivo**. Máximo 500 puntos por ticket.
+- **10 puntos** por asistir a un torneo y **50** en su cumpleaños (una vez al año).
 - Se canjean en la caja: 1 punto = $1, en múltiplos de 50 y hasta la mitad del ticket.
 - **No vencen.**
 

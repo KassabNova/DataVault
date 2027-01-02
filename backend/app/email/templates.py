@@ -459,17 +459,30 @@ def _order_paid_en(name, url, order_id=0, pickup_date="", staff=False):
                 signoff="Thanks for playing with us!", footer="You get this email because you placed an order at Sector Seven.")
 
 
-def _order_cancelled_es(name, url, order_id=0, pickup_date="", staff=False):
+def _refund_line_es(refund_cents, refund_to):
+    if not refund_cents:
+        return "No se te cobró nada."
+    if refund_to == "store_credit":
+        return f"Te dejamos <b>{_money(refund_cents)}</b> como crédito de tienda; úsalo en caja o en tu próximo pedido."
+    return (f"Te devolvemos <b>{_money(refund_cents)}</b> por Mercado Pago a tu tarjeta. Según tu banco, puede tardar "
+            "varios días en verse.")
+
+
+def _order_cancelled_es(name, url, order_id=0, pickup_date="", refund_cents=0, refund_to="", staff=False):
     return Mail(f"Pedido #{order_id} cancelado · {_BRAND}", f"pedido #{order_id}", "Cancelamos tu pedido",
-                [f"Hola {_first(name)},", f"Cancelamos tu pedido <b>#{order_id}</b> y liberamos los artículos. No se te cobró nada."],
+                [f"Hola {_first(name)},", f"Cancelamos tu pedido <b>#{order_id}</b> y liberamos los artículos. "
+                 + _refund_line_es(refund_cents, refund_to)],
                 mascot="tableflip", accent=PINK,
                 after=["¿Fue un error o quieres hacer otro? Escríbenos o visítanos en tienda."],
                 button=("Ver mi pedido", url), footer="Recibes este correo porque hiciste un pedido en Sector Seven.")
 
 
-def _order_cancelled_en(name, url, order_id=0, pickup_date="", staff=False):
+def _order_cancelled_en(name, url, order_id=0, pickup_date="", refund_cents=0, refund_to="", staff=False):
+    refund = ("You were not charged." if not refund_cents else
+              f"We left <b>{_money(refund_cents)}</b> as store credit." if refund_to == "store_credit" else
+              f"We are refunding <b>{_money(refund_cents)}</b> to your card through Mercado Pago; your bank may take a few days.")
     return Mail(f"Order #{order_id} cancelled · {_BRAND}", f"order #{order_id}", "We cancelled your order",
-                [f"Hi {_first(name)},", f"We cancelled your order <b>#{order_id}</b> and released the items. You were not charged."],
+                [f"Hi {_first(name)},", f"We cancelled your order <b>#{order_id}</b> and released the items. " + refund],
                 mascot="tableflip", accent=PINK, after=["Was it a mistake? Write to us or visit the store."],
                 button=("See my order", url), footer="You get this email because you placed an order at Sector Seven.")
 
@@ -587,6 +600,13 @@ def _buylist_quote_en(name, quote, valid_until, url):
                 footer="You get this email because you sent a list at sectorseven.mx/vende.")
 
 
+def _payment_alert_es(name, url, what="", order_id=0, staff=True):
+    return Mail(f"Atención: pedido #{order_id} · {_BRAND}", "pagos en línea", "Un pago necesita tu revisión",
+                [f"Hola {_first(name)},", f"Pedido <b>#{int(order_id)}</b>: {escape(what)}."],
+                mascot="tablet", accent=PINK, button=("Ver pedidos", url),
+                footer="Recibes este correo porque eres dueño en el sistema de Sector Seven.")
+
+
 TEMPLATES = {
     ("set_password", "es"): _set_password_es, ("set_password", "en"): _set_password_en,
     ("reset_password", "es"): _reset_es, ("reset_password", "en"): _reset_en,
@@ -605,6 +625,7 @@ TEMPLATES = {
     ("reengagement", "es"): _reengagement_es, ("reengagement", "en"): _reengagement_en,
     ("stock_alert", "es"): _stock_alert_es, ("stock_alert", "en"): _stock_alert_en,
     ("buylist_quote", "es"): _buylist_quote_es, ("buylist_quote", "en"): _buylist_quote_en,
+    ("payment_alert", "es"): _payment_alert_es,
 }
 
 

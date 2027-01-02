@@ -125,6 +125,7 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
   const [paying, setPaying] = useState(false)
   const [busy, setBusy] = useState(false)
   const [receipt, setReceipt] = useState<ReceiptData | null>(null)
+  const [refunding, setRefunding] = useState(false)
 
   useEffect(() => {
     api.get<Order>(`/orders/${id}`).then(r => setOrder(r.data)).catch(e => toast(errorText(e), 'error'))
@@ -139,6 +140,18 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
       const { data } = await api.patch<Order>(`/orders/${id}/status`, null, { params: { status } })
       setOrder(data); onChanged()
       toast(status === 'ready' ? 'Marcado como listo; le enviamos un correo al cliente' : status === 'cancelled' ? 'Pedido cancelado' : 'Pedido confirmado')
+    } catch (e) { toast(errorText(e), 'error') } finally { setBusy(false) }
+  }
+
+  const cancelPaid = async (refund_to: 'mercadopago' | 'store_credit') => {
+    if (!await confirm({ title: `Cancelar pedido #${id}`, danger: true, confirmText: 'Cancelar y reembolsar',
+      message: refund_to === 'mercadopago' ? 'Le devolvemos el pago a su tarjeta por Mercado Pago, los artículos vuelven a la venta y le avisamos por correo.'
+        : 'Le damos el total como crédito de tienda, los artículos vuelven a la venta y le avisamos por correo.' })) return
+    setBusy(true)
+    try {
+      const { data } = await api.post<Order>(`/orders/${id}/cancel-paid`, { refund_to })
+      setOrder(data); setRefunding(false); onChanged()
+      toast(refund_to === 'mercadopago' ? 'Pedido cancelado; reembolso enviado a Mercado Pago' : 'Pedido cancelado; crédito de tienda agregado')
     } catch (e) { toast(errorText(e), 'error') } finally { setBusy(false) }
   }
 
@@ -216,7 +229,16 @@ function OrderDialog({ id, onClose, onChanged }: { id: number; onClose: () => vo
                   ? <button disabled={busy} onClick={() => pickup([])} className={btn}>Entregar (ya pagado)</button>
                   : !blocked && <button disabled={busy} onClick={() => setPaying(true)} className={btn}>Entregar y cobrar {formatMXN(order.total_cents)}</button>}
                 {!paidOnline && <button disabled={busy} onClick={() => setStatus('cancelled')} className="ml-auto text-sm text-red-400 hover:underline">Cancelar pedido</button>}
+                {paidOnline && !refunding && <button disabled={busy} onClick={() => setRefunding(true)} className="ml-auto text-sm text-red-400 hover:underline">Cancelar y reembolsar</button>}
               </div>
+              {paidOnline && refunding && (
+                <div className="mt-3 rounded border border-red-400/40 p-3 text-sm flex flex-wrap items-center gap-2">
+                  <span className="mr-auto">¿Cómo le regresamos {formatMXN(order.total_cents)}? Pregúntale al cliente.</span>
+                  <button disabled={busy} onClick={() => cancelPaid('mercadopago')} className="border dark:border-gray-700 rounded px-3 py-1.5">A su tarjeta (Mercado Pago)</button>
+                  <button disabled={busy} onClick={() => cancelPaid('store_credit')} className="border dark:border-gray-700 rounded px-3 py-1.5">Crédito de tienda</button>
+                  <button onClick={() => setRefunding(false)} className="text-gray-500">No cancelar</button>
+                </div>
+              )}
             </>
           )}
         </>

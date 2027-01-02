@@ -166,6 +166,13 @@ async def daily_report(day: date | None = None, db: AsyncSession = Depends(get_d
             "returns_count": refunds[0], "returns_cents": refunds[1], "net_total_cents": totals[1] - refunds[1]}
 
 
+@router.get("/return-policy")
+async def return_policy(db: AsyncSession = Depends(get_db)):
+    from app.settings_registry import get_setting
+    return {"window_days": int(await get_setting(db, "return_window_days")),
+            "damaged_only": bool(await get_setting(db, "returns_damaged_only"))}
+
+
 @router.get("/{sale_id}")
 async def get_sale(sale_id: int, db: AsyncSession = Depends(get_db)):
     sale = await db.get(Sale, sale_id)

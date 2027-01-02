@@ -15,12 +15,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.sale import Sale
-from app.models.sku import SaleLine, SaleReturn, SaleReturnLine, Sku
+from app.models.sku import SaleLine, SalePayment, SaleReturn, SaleReturnLine, Sku
 from app.services import inventory, loyalty
 from app.services import shifts as shift_svc
 from app.settings_registry import get_setting
 
-REFUND_METHODS = ("cash", "card", "transfer", "store_credit")
+REFUND_METHODS = ("cash", "card", "transfer", "store_credit", "mercadopago")   # mercadopago: only a sale paid that way
 
 
 class ReturnError(ValueError):
@@ -61,6 +61,12 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
         raise ReturnError("método de reembolso no válido")
     if not lines:
         raise ReturnError("elige al menos un artículo")
+    paid_mp = (await db.execute(select(SalePayment.id).where(SalePayment.sale_id == sale.id,
+                                                             SalePayment.method == "mercadopago"))).first() is not None
+    if refund_method == "mercadopago" and not (paid_mp and sale.order_id):
+        raise ReturnError("esta venta no se pagó con Mercado Pago")
+    if await get_setting(db, "returns_damaged_only") and not is_owner and any(l.restock for l in lines):
+        raise ReturnError("solo se aceptan devoluciones de producto dañado; márcalo como dañado o pide al dueño que la autorice")
     window = int(await get_setting(db, "return_window_days"))
     if sale.created_at and datetime.utcnow() - sale.created_at > timedelta(days=window) and not is_owner:
         raise ReturnError(f"la venta tiene más de {window} días; solo el dueño puede aceptar la devolución")
@@ -113,6 +119,12 @@ async def create_return(db: AsyncSession, sale: Sale, lines: list[ReturnLineRequ
         await loyalty.settle_return(db, sale, ret.id, refund_method, total, refunded, staff_id)
     except loyalty.LoyaltyError as exc:
         raise ReturnError(str(exc)) from exc
+    if refund_method == "mercadopago":           # last step: everything else is validated before money moves
+        from app.payments import service as pay_svc
+        try:
+            await pay_svc.refund(db, sale.order_id, total, reason=f"devolución {sale.number}", staff_id=staff_id)
+        except pay_svc.RefundError as exc:
+            raise ReturnError(str(exc)) from exc
     await db.flush()
     return ret
 

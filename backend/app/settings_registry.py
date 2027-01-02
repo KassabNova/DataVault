@@ -179,6 +179,10 @@ register(SettingDef(key="loyalty_terms_text", kind="str", group="loyalty", label
                             "avisando con anticipación."))
 register(SettingDef(key="return_window_days", kind="int", default=30, min=0, max=365,
                     label="Días para aceptar devoluciones (después solo el dueño)", group="receipt"))
+register(SettingDef(key="returns_damaged_only", kind="bool", default=False, group="receipt",
+                    label="Solo devoluciones de producto dañado",
+                    description="El personal solo puede devolver artículos marcados como dañados (dentro de los días de arriba). "
+                                "El dueño puede aceptar cualquier devolución."))
 for _key, _label in (("store_name", "Nombre de la tienda"), ("address", "Dirección"),
                      ("rfc", "RFC"), ("footer", "Pie del ticket (política de devoluciones, facturación)")):
     register(SettingDef(key=f"receipt_{_key}", kind="str", default="", label=_label, group="receipt"))

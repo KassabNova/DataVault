@@ -23,6 +23,7 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String, nullable=False, default="new")   # new, then MP's order status
     status_detail: Mapped[str | None] = mapped_column(String)
     fee_cents: Mapped[int | None] = mapped_column(Integer)
+    refunded_cents: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime)
     checkout_url: Mapped[str | None] = mapped_column(String)
     ticket_url: Mapped[str | None] = mapped_column(String)
